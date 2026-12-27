@@ -1,0 +1,116 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "car_start",
+        "x": 24,
+        "y": 24,
+        "deletable": false,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_legal",
+              "next": {
+                "block": {
+                  "type": "car_head",
+                  "fields": {
+                    "PLACE": "blue"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "close"
+        },
+        "x": 24,
+        "y": 222,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "giveWay"
+        },
+        "x": 24,
+        "y": 372,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "junction"
+        },
+        "x": 24,
+        "y": 522,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_speed",
+              "inputs": {
+                "MPH": {
+                  "shadow": {
+                    "type": "math_number",
+                    "fields": {
+                      "NUM": 15
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "arriving"
+        },
+        "x": 24,
+        "y": 672,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever_stopped",
+        "fields": {
+          "PLACE": "blue"
+        },
+        "x": 24,
+        "y": 822,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_head",
+              "fields": {
+                "PLACE": "station"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

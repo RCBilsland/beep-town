@@ -1,0 +1,33 @@
+[
+  {
+    "image": "banner",
+    "show": "town",
+    "program": "solutions/2-safe-gap",
+    "drive": 3
+  },
+  {
+    "image": "lab",
+    "show": "lab",
+    "program": "resources/starter"
+  },
+  {
+    "image": "set-off",
+    "show": "blocks",
+    "program": "solutions/1-set-off"
+  },
+  {
+    "image": "safe-gap",
+    "show": "blocks",
+    "program": "solutions/2-safe-gap"
+  },
+  {
+    "image": "garage",
+    "show": "garage",
+    "program": "solutions/2-safe-gap"
+  },
+  {
+    "image": "into-town",
+    "show": "blocks",
+    "program": "solutions/3-into-town"
+  }
+]

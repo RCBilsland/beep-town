@@ -1,0 +1,33 @@
+---
+title: First drive
+hero_image: images/banner.png
+description:
+  Program a car to drive itself round a small town without bumping into anyone
+meta_title: Self-driving car coding projects for kids and teens | First drive
+meta_description: Program a self-driving car with blocks. Set off, keep a safe gap and drive into town.
+version: 1
+listed: false
+copyedit: false
+last_tested: "2026-12-27"
+steps:
+  - title: What you will make
+  - title: Open the lab
+  - title: Set off
+    completion:
+      - engaged
+  - title: Keep a safe gap
+  - title: Make it yours
+  - title: Drive into town
+    completion:
+      - internal
+  - title: Quick quiz
+    knowledge_quiz:
+      path: quiz1
+      version: 1
+      questions: 3
+      passing_score: 3
+    completion:
+      - external
+  - title: Challenge
+    challenge: true
+  - title: What next?

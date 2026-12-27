@@ -1,0 +1,52 @@
+[
+  {
+    "image": "banner",
+    "show": "town",
+    "program": "resources/shopping-trip-20",
+    "vehicle": "taxi",
+    "drive": 23
+  },
+  {
+    "image": "idea-school",
+    "show": "town",
+    "program": "resources/school-link-20",
+    "vehicle": "van",
+    "drive": 6
+  },
+  {
+    "image": "idea-hospital",
+    "show": "town",
+    "program": "resources/hospital-visitors-20",
+    "vehicle": "taxi",
+    "drive": 10
+  },
+  {
+    "image": "idea-shopping",
+    "show": "town",
+    "program": "resources/shopping-trip-20",
+    "vehicle": "tractor",
+    "drive": 14
+  },
+  {
+    "image": "garage",
+    "show": "garage",
+    "program": "resources/starter",
+    "vehicle": "taxi"
+  },
+  {
+    "image": "catch",
+    "show": "blocks",
+    "program": "solutions/1-catch"
+  },
+  {
+    "image": "map",
+    "show": "town",
+    "program": "resources/starter",
+    "view": "circuit"
+  },
+  {
+    "image": "finished",
+    "show": "blocks",
+    "program": "solutions/2-school-link"
+  }
+]

@@ -1,0 +1,1182 @@
+import { Sim, TICK, THINK_EVERY, RADAR_LENGTHS, SEE_LENGTHS, NOBODY } from './sim/sim.js';
+import { View } from './view.js';
+import { Sound } from './sound.js';
+import { createEditor, showLevel, save, load, reload, setUnits, light, resize, setRoads } from './blocks.js';
+import { PLACES } from './sim/town.js';
+import { VEHICLES, ratings } from './sim/vehicles.js';
+import { SharedTown } from './shared.js';
+import { compile } from './compile.js';
+import { EXAMPLES, sameBlocks, sayExample } from './programs.js';
+import { isSolved, projectCalled, readSolved } from './path.js';
+import { challengesOn as englishChallenges, progress } from './challenges.js';
+import { isRoadSide, mirrorProgram } from './sim/sides.js';
+import { LIGHTS } from './sim/lights.js';
+import { SIGNS } from './sim/signs.js';
+import { convertProgram, limitIn, speedText, unitOf } from './sim/units.js';
+import { p } from './sim/words.js';
+import { t, language, LANGUAGES } from './i18n.js';
+import { MAP_LIST, isCode, isMap, planFor } from './sim/maps.js';
+import { showCode, tidyCode } from './sim/mapcode.js';
+import { setUpMaking, whyNot } from './making.js';
+import { FIRST_ZOOM, LocalMap, ZOOMS, nextZoom } from './localmap.js';
+import { isAddress, squareAt } from './sim/addresses.js';
+import { setUpMenus } from './menus.js';
+import { setUpDivider, setUpFullScreen } from './layout.js';
+import { setUpFlying } from './flying.js';
+import { Glancing, setUpLooking, waitingAt } from './looking.js';
+
+const $ = (id) => document.getElementById(id);
+const store = {                          // kept on this device only
+  get(key) { try { return localStorage.getItem(`lab-${key}`); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(`lab-${key}`, value); } catch { /* storage is blocked */ } },
+};
+
+/** Shared worlds need our own server. A build for GitHub Pages has none, so it leaves them out. */
+const WORLDS = import.meta.env.MODE !== 'pages';
+if (!WORLDS) $('town-open').hidden = true;
+
+const linked = new URLSearchParams(location.search).get('map');   // someone's code, in the address
+const project = projectCalled(new URLSearchParams(location.search).get('project'));   // opened from the projects page
+const ownMap = isCode(tidyCode(linked ?? '')) ? tidyCode(linked) : project?.map ?? store.get('map');
+const ownSide = project ? 'left' : store.get('side');   // the projects are written for driving on the left
+let alone = new Sim({ map: isMap(ownMap) || isCode(ownMap) ? ownMap : 'town', side: isRoadSide(ownSide) ? ownSide : 'left' });
+let sim = alone;                         // or the shared town, while in one
+let town = null;
+const saved = store.get('vehicle');
+let ownCar = alone.addCar({ name: 'My car', model: Object.hasOwn(VEHICLES, saved ?? '') ? saved : 'sedan-cockpit' });
+let car = ownCar;
+const LEVELS = ['simple', 'starter', 'advanced'];
+// someone new starts with Simple; a program from before there were levels opens as it was
+let level = project ? project.level : LEVELS.includes(store.get('level')) ? store.get('level') : store.get('program') ? 'starter' : 'simple';
+store.set('level', level);
+let metric = store.get('units') === 'kmh';
+setUnits(metric);
+setRoads(sim.map);
+const workspace = createEditor($('editor'), level);
+const better = store.get('graphics') === 'better';
+const sound = new Sound(store.get('sound') !== 'off');
+let view;
+let running = false;
+let slow = false;
+let behind = 0;                          // simulated time still to run
+let last = 0;
+let test = null;
+let finished = false;
+let finishedAt = 0;                      // the challenge clock stops here
+let shownLog = null;
+let wantEmergencies = false;
+let shownCall = null;
+let shownStops = 0;
+
+// ---- program ----
+
+/** An example, for the units, side of the road and language in use. They are written for mph, the left and English. */
+function example(key) {
+  const { state, metric: written } = EXAMPLES[key];
+  const inUnits = !metric ? state : written ?? convertProgram(state, true).state;
+  return sayExample(sim.side === 'right' ? mirrorProgram(inUnits) : inUnits, t);
+}
+
+function openSaved() {
+  try {
+    const saved = JSON.parse(store.get('program'));
+    if (saved) return load(workspace, saved);
+  } catch (e) {
+    console.warn('The saved program could not be opened.', e);
+  }
+  return load(workspace, example(level === 'simple' ? 'rules' : 'first'));
+}
+
+function deploy() {
+  car.program = compile(workspace, metric, language);
+  car.error = null;
+  town?.program(car.program);
+}
+
+/** The blocks a project starts with, if it has any and the child does not have them already. */
+const STARTERS = import.meta.glob('../projects/*/en/resources/starter.json', { import: 'default' });
+const starter = await STARTERS[`../projects/${project?.id}/en/resources/starter.json`]?.().catch((e) => { console.error(e); });
+const mine = (() => { try { return JSON.parse(store.get('program')); } catch { return null; } })();
+if (starter && !mine) load(workspace, starter);
+else openSaved();
+// any other blocks may be a child's work, even if they are the same as an example, so ask before replacing them
+const offerStarter = Boolean(starter && mine && !sameBlocks(starter, mine));
+deploy();
+workspace.addChangeListener((e) => {
+  if (e.isUiEvent) return;
+  deploy();
+  if (!workspace.isDragging()) store.set('program', JSON.stringify(save(workspace)));
+});
+
+const levelOf = (e) => (e.simple ? 'simple' : e.advanced ? 'advanced' : 'starter');
+for (const [value, label] of [['simple', t('Simple')], ['starter', t('Starter')], ['advanced', t('Advanced')]]) {
+  const group = Object.assign(document.createElement('optgroup'), { label });
+  group.append(...Object.entries(EXAMPLES).filter(([, e]) => levelOf(e) === value).map(([key, e]) => new Option(t(e.name), key)));
+  $('example').append(group);
+}
+
+function setLevel(wanted) {
+  level = wanted;
+  store.set('level', level);
+  $('level').value = level;
+  showLevel(workspace, level);
+}
+$('level').value = level;
+$('level').onchange = (e) => setLevel(e.target.value);
+
+$('example').onchange = (e) => {
+  if (!e.target.value) return;
+  const needed = levelOf(EXAMPLES[e.target.value]);
+  if (level === 'simple' ? needed !== 'simple' : needed !== 'starter') setLevel(needed);   // Advanced has every Starter block
+  load(workspace, example(e.target.value));
+  deploy();
+  restart();
+  notice(t('Example opened. Press Ctrl+Z in the blocks to get yours back.'));
+  e.target.value = '';
+};
+
+// ---- projects ----
+
+window.name = 'self-driving-lab';        // so that the projects page comes back to this tab
+const latest = project ?? projectCalled(store.get('project'));
+if (latest) $('projects').href += `?project=${latest.id}`;
+$('start-new').onclick = () => {
+  $('start-dialog').close();
+  load(workspace, starter);
+  deploy();
+  restart();
+  notice(t('The project’s blocks are open. Press Ctrl+Z in the blocks to get yours back.'), '', 8);
+};
+$('start-keep').onclick = () => $('start-dialog').close();
+
+// ---- controls ----
+
+let noticeTimer;
+function notice(text, kind = '', seconds = 5) {
+  clearTimeout(noticeTimer);
+  $('notice').textContent = text;
+  $('notice').className = kind;
+  $('notice').hidden = !text;
+  if (text && seconds) noticeTimer = setTimeout(() => { $('notice').hidden = true; }, seconds * 1000);
+}
+
+const SLOW = 4000;                        // milliseconds before saying why it may be taking so long
+/**
+ * Says that a map is on its way, and counts what has arrived. The count is not read out, as it changes all the time.
+ * Call what this returns when it is over. `began` is in milliseconds since the page was opened.
+ */
+function showLoading(map, began = performance.now()) {
+  const arriving = view.arriving = { done: 0, total: 0 };
+  const count = Object.assign(document.createElement('span'), { className: 'count' });
+  const bar = Object.assign(document.createElement('progress'), { max: 1, value: 0 });
+  for (const part of [count, bar]) part.setAttribute('aria-hidden', 'true');
+  notice(t('Loading {map}…', { map: t(map.name) }), '', 0);
+  $('notice').append(' ', count, bar);
+  let told = false;
+  const update = () => {
+    if (!bar.isConnected) return;        // something else is being said
+    const { done, total } = arriving;
+    count.textContent = total ? t('{n} of {total}', { n: done, total }) : '';
+    bar.value = total ? done / total : 0;
+    if (told || performance.now() - began < SLOW) return;
+    told = true;
+    $('notice').append(Object.assign(document.createElement('span'), { className: 'slow', textContent: t('This can take longer on a slow connection.') }));
+  };
+  update();
+  const timer = setInterval(update, 150);
+  return () => clearInterval(timer);
+}
+
+function setRunning(on, tell = true) {
+  if (town && tell && on !== running) {
+    if (on) {
+      finished = false;
+      town.drive();
+    } else {
+      town.stop();
+    }
+  }
+  running = on;
+  behind = 0;
+  const label = !on ? t('Drive') : town ? t('Stop') : t('Pause');
+  $('drive').dataset.does = !on ? 'drive' : town ? 'stop' : 'pause';   // which picture it shows
+  $('drive').title = label;
+  $('drive').setAttribute('aria-label', label);
+}
+
+function restart() {
+  if (town) {
+    if (running) town.drive();
+    else {
+      town.forget();
+      town.program(car.program);         // and the vehicle, in case the host starts the car
+    }
+  } else {
+    sim.reset();
+  }
+  view?.resetCamera();
+  finished = false;
+  behind = 0;
+}
+
+$('drive').onclick = () => { notice(''); setRunning(!running); };
+$('restart').onclick = restart;
+$('step').onclick = () => {
+  setRunning(false);
+  for (let i = 0; i < THINK_EVERY; i++) sim.tick();
+};
+$('slow').onchange = (e) => { slow = e.target.checked; };
+/** Emergencies happen when the box is ticked, or when the challenge needs them. */
+function setEmergencies() {
+  if (town) {                            // a shared town has none
+    restart();
+    return;
+  }
+  const needed = Boolean(challenge.emergencies);
+  $('emergency').disabled = needed;
+  $('emergency').checked = needed || wantEmergencies;
+  // where the challenge is to make way, the traffic answers the calls whatever the child drives
+  sim.setEmergencies($('emergency').checked, { answer: !needed || Boolean(challenge.vehicle) });
+  restart();
+}
+$('emergency').onchange = (e) => {
+  wantEmergencies = e.target.checked;
+  setEmergencies();
+  if (wantEmergencies && isEmergency(car.model)) notice(t('Emergency calls will come to you. Blocks for answering them are in the Advanced Emergencies menu.'), '', 8);
+  else if (wantEmergencies) notice(t('The ambulance and police car will answer emergency calls. Other traffic makes way. Will your car?'), '', 8);
+};
+$('sensors').onchange = (e) => { view.showSensors = e.target.checked; };
+
+// ---- drawers at the sides of the picture ----
+
+/** A tab that slides its panel into view. Whether it is out is remembered on this device. */
+function setUpDrawer(id, key) {
+  const drawer = $(id);
+  const tab = drawer.querySelector('.drawer-tab');
+  const show = (on) => {
+    drawer.classList.toggle('open', on);
+    tab.setAttribute('aria-expanded', String(on));
+  };
+  show(store.get(key) === 'on');
+  tab.onclick = () => {
+    show(!drawer.classList.contains('open'));
+    store.set(key, drawer.classList.contains('open') ? 'on' : 'off');
+  };
+}
+setUpDivider(document.querySelector('main'), $('divider'), store);
+setUpFullScreen($('world'), $('full'), [document.querySelector('header'), $('editor'), $('divider')]);
+setUpDrawer('values-drawer', 'live');
+setUpDrawer('map-drawer', 'local-map');
+
+const localMap = new LocalMap($('local-map'));
+function setZoom(zoom) {
+  localMap.zoom = ZOOMS.includes(zoom) ? zoom : FIRST_ZOOM;
+  // a button that is turned off would lose the keyboard's place, so these are only marked as off
+  $('zoom-in').setAttribute('aria-disabled', String(localMap.zoom === ZOOMS[0]));
+  $('zoom-out').setAttribute('aria-disabled', String(localMap.zoom === ZOOMS.at(-1)));
+  store.set('map-zoom', localMap.zoom);
+}
+setZoom(Number(store.get('map-zoom')));
+$('zoom-in').onclick = () => setZoom(nextZoom(localMap.zoom, true));
+$('zoom-out').onclick = () => setZoom(nextZoom(localMap.zoom, false));
+let wheeled = 0;                         // a trackpad sends many small turns
+$('map-panel').addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (Math.sign(e.deltaY) !== Math.sign(wheeled)) wheeled = 0;
+  wheeled += e.deltaY * (e.deltaMode ? 30 : 1);
+  if (Math.abs(wheeled) < 60) return;
+  setZoom(nextZoom(localMap.zoom, wheeled < 0));
+  wheeled = 0;
+}, { passive: false });
+
+$('view').onchange = () => { if (!town?.watching) view.mode = $('view').value; };
+const LOOKS = { left: $('look-left'), right: $('look-right') };
+const looking = setUpLooking(LOOKS, () => view?.mode === 'driver');
+const glancing = new Glancing();
+$('glance').checked = (store.get('glance') ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on')) !== 'off';
+$('glance').onchange = (e) => store.set('glance', e.target.checked ? 'on' : 'off');
+$('sound').checked = sound.on;
+$('sound').onchange = (e) => {
+  store.set('sound', e.target.checked ? 'on' : 'off');
+  sound.set(e.target.checked);
+};
+$('units').value = metric ? 'kmh' : 'mph';
+$('units').onchange = (e) => {
+  const { state, sure } = convertProgram(save(workspace), e.target.value === 'kmh');
+  metric = e.target.value === 'kmh';
+  setUnits(metric);
+  reload(workspace, state);
+  showLevel(workspace, level);
+  store.set('units', e.target.value);
+  store.set('program', JSON.stringify(state));
+  deploy();
+  view?.setUnits(metric);
+  showGoals();
+  notice(`${t('Speeds are now in {unit}, and the ones in your blocks have been changed to match.', { unit: metric ? 'km/h' : 'mph' })}${sure ? ''
+    : ` ${t('Some of your blocks do sums with speeds, so check their numbers.')}`}`, '', sure ? 6 : 12);
+};
+setUpMenus($('menus'));
+$('language').append(...Object.entries(LANGUAGES).map(([id, { name, tag }]) => Object.assign(new Option(name, id, false, id === language), { lang: tag })));
+$('language').onchange = (e) => {
+  store.set('language', e.target.value);
+  location.reload();
+};
+$('graphics').value = better ? 'better' : 'simple';
+$('graphics').onchange = (e) => {
+  store.set('graphics', e.target.value);
+  location.reload();
+};
+
+// ---- addresses ----
+
+/** The blocks offer the roads of the map in use. */
+function showRoads() {
+  setRoads(sim.map);
+  showLevel(workspace, level);
+}
+
+const KINDS = {
+  parking: t('Car park'), crossing: t('Zebra crossing'), tunnel: t('Tunnel'), sea: t('Sea'), forest: t('Forest'), field: t('Field'),
+  levelCrossing: t('Level crossing'), railway: t('Railway'),
+  bridge: t('Bridge'), river: t('River'), narrow: t('Single track road'), oneWay: t('One way road'),
+  land: t('Open land'), road: t('Road'), building: t('Building'),
+};
+/** What is at a point of the map, and its address, for someone to read. */
+function describeSpot(x, z) {
+  const { kind, place, ring, roads, address, near } = sim.map.lookAt(x, z);
+  const square = squareAt(sim.map, x, z, sim.side === 'right');
+  const what = ring ?? (kind === 'junction' ? t('Junction of {roads}', { roads: roads.join(', ') }) : place ? capital(t(place.name)) : KINDS[kind]);
+  const where = ring || kind === 'junction' ? '' : near ? t('near {address}', { address }) : address;
+  return [what, where, square && t('square {square}', { square })].filter(Boolean).join(', ');
+}
+$('canvas').onclick = (e) => {
+  if (flying?.dragged) return;
+  const at = view?.map && view.pick(e.clientX, e.clientY);
+  if (at) notice(`${describeSpot(...at)}.`, '', 8);
+};
+
+// ---- maps ----
+
+for (const id of ['map', 'town-map']) $(id).append(...MAP_LIST.map((m) => new Option(t(m.name), m.id)));
+const ANY_CODE = 'code';                 // the choice of typing a code for a new shared world
+$('town-map').append(new Option(t('Type a map code…'), ANY_CODE));
+/** Puts a map made from a code in the lists, in place of the last one. */
+function listMade({ id, name }) {
+  for (const list of [$('map'), $('town-map')]) {
+    list.querySelector('.made')?.remove();
+    list.insertBefore(Object.assign(new Option(name, id), { className: 'made' }), list.querySelector(`[value="${ANY_CODE}"]`));
+  }
+  $('town-map').value = id;              // most likely the one to share
+  aboutMap();
+}
+/** The map chosen for a new shared world: one of ours, or a tidy code, which may be wrong. */
+const mapToShare = () => ($('town-map').value === ANY_CODE ? tidyCode($('town-map-code').value) : $('town-map').value);
+function aboutMap() {
+  const map = mapToShare();
+  const typing = $('town-map').value === ANY_CODE;
+  $('town-map-code-label').hidden = !typing;
+  $('town-map-code').required = typing;
+  const { name, about, most } = MAP_LIST.find((m) => m.id === map) ?? (isCode(map) ? planFor(map) : {});
+  $('town-map-about').textContent = most ? `${about ? t(about) : `${name}.`} ${t('Room for {n} cars.', { n: most })}` : map.length >= 10 ? whyNot(map) : '';
+}
+$('town-map').value = 'countryside';
+$('town-map').onchange = $('town-map-code').oninput = aboutMap;
+aboutMap();
+if (isCode(sim.map.id)) listMade(sim.map);
+$('map').value = sim.map.id;
+
+/** Draws a map, unless it is there already. */
+async function showMap(map) {
+  if (view.map === map) return;
+  const stop = showLoading(map);
+  try { await view.setMap(map); } finally { stop(); }
+  notice('');
+}
+
+/** Starts the child's own world again on another map, or on the other side of the road. */
+async function changeWorld({ map = alone.map.id, side = alone.side }, news) {
+  setRunning(false);
+  const controls = ['map', 'side', 'drive', 'step', 'restart', 'garage-open', 'town-open', 'make-open', 'challenge-pick'];
+  for (const c of controls) $(c).disabled = true;
+  let stop = () => {};
+  try {
+    if (map !== alone.map.id) {
+      stop = showLoading(isCode(map) ? planFor(map) : MAP_LIST.find((m) => m.id === map));
+      await new Promise((ready) => { setTimeout(ready, 30); });    // so that it can be seen before the work starts
+    }
+    const next = new Sim({ map, side });
+    const all = challengesOn(next.map, side);
+    const wanted = all.find((c) => c.id === challenge.id) ?? all.find((c) => c.maps) ?? all[0];
+    const nextCar = next.addCar({ name: 'My car', model: modelFor(wanted), program: car.program });
+    await Promise.all([view.fetchMap(next.map), ...next.vehicles.map((v) => view.prepare(v.model))]);
+    await view.setMap(next.map);         // last, so that everything below changes at the same moment as the picture
+    sim = alone = next;
+    car = ownCar = nextCar;
+    challenge = wanted;
+    store.set('map', map);
+    store.set('side', side);
+    store.set('challenge', challenge.id);
+    showRoads();
+    showVehicle();
+    listChallenges();
+    showGoals();
+    view.show(sim);
+    setEmergencies();
+    notice(news, '', 0);
+  } catch (error) {
+    console.error(error);
+    await showMap(alone.map).catch(() => {});
+    notice(t('That could not be loaded. Please try again.'), 'bad');
+  }
+  stop();
+  for (const c of controls) $(c).disabled = false;
+  if (isCode(alone.map.id)) listMade(alone.map);
+  $('map').value = alone.map.id;
+  $('side').value = alone.side;
+}
+
+$('map').onchange = (e) => {
+  if (isCode(e.target.value)) {
+    changeWorld({ map: e.target.value }, aboutMade(e.target.value, e.target.selectedOptions[0].text));
+    return;
+  }
+  const { id, name, about } = MAP_LIST.find((m) => m.id === e.target.value);
+  changeWorld({ map: id }, `${t(name)}: ${t(about)}`);
+};
+const aboutMade = (code, name) => t('{map} has the code {code}. It makes the same map for anyone who types it into Make a map.', { map: name, code: showCode(code) });
+setUpMaking({
+  now: () => ({ map: alone.map.id, side: alone.side }),
+  opening: () => setRunning(false),
+  drive: (code, name) => changeWorld({ map: code }, aboutMade(code, name)),
+});
+$('side').value = $('town-side').value = alone.side;
+$('side').onchange = (e) => {
+  const side = $('town-side').value = e.target.value;
+  changeWorld({ side }, `${side === 'left' ? t('Everyone now drives on the left, and the map is a mirror image.')
+    : t('Everyone now drives on the right, and the map is a mirror image.')} ${t('Your blocks have not changed, so check any that say left or right.')}`);
+};
+
+// ---- garage ----
+
+let picked = car.model;
+
+const isEmergency = (model) => Boolean(VEHICLES[model].beacons);
+
+/** The vehicle to use: the child's own, unless the challenge needs an emergency vehicle and it is not one. */
+function modelFor(c) {
+  const saved = store.get('vehicle');
+  const own = Object.hasOwn(VEHICLES, saved ?? '') ? saved : 'sedan-cockpit';
+  return c.vehicle && !isEmergency(own) ? c.vehicle : own;
+}
+
+function showVehicle() {
+  $('my-picture').src = `./previews/${car.model}.png`;
+  $('my-vehicle').textContent = t(VEHICLES[car.model].name);
+}
+
+function showProfile(id) {
+  picked = id;
+  $('profile-name').textContent = t(VEHICLES[id].name);
+  $('profile-top').textContent = t('Up to {speed}', { speed: speedText(VEHICLES[id].top, metric) });
+  $('bars').replaceChildren(...Object.entries(ratings(id)).flatMap(([name, value]) => {
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    const bar = document.createElement('i');
+    dt.textContent = t(name);
+    dd.setAttribute('aria-label', `${Math.round(value * 100)}%`);
+    bar.style.width = `${value * 100}%`;
+    dd.append(bar);
+    return [dt, dd];
+  }));
+}
+
+$('vehicles').append(...Object.keys(VEHICLES).map((id) => {
+  const label = document.createElement('label');
+  const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'vehicle', value: id });
+  const picture = Object.assign(new Image(), { src: `./previews/${id}.png`, alt: '', loading: 'lazy' });
+  input.onchange = () => showProfile(id);
+  label.append(input, picture, t(VEHICLES[id].name));
+  return label;
+}));
+showVehicle();
+$('garage-open').onclick = () => {
+  setRunning(false);
+  showProfile(car.model);
+  for (const input of $('vehicles').querySelectorAll('input')) input.disabled = Boolean(challenge.vehicle) && !isEmergency(input.value);
+  $('vehicles').querySelector(`[value="${car.model}"]`).checked = true;
+  $('garage').showModal();
+};
+$('garage-choose').onclick = async () => {
+  const model = picked;
+  $('garage-choose').disabled = true;
+  try {
+    await view.prepare(model);
+    car.model = model;
+    store.set('vehicle', model);
+    showVehicle();
+    restart();
+    notice(t('{vehicle}: up to {speed}. Does your program still work?', { vehicle: t(VEHICLES[model].name), speed: speedText(VEHICLES[model].top, metric) }), '', 8);
+  } catch (e) {
+    console.error(e);
+    notice(t('That vehicle could not be loaded. Please try again.'), 'bad');
+  }
+  $('garage-choose').disabled = false;
+  $('garage').close();
+};
+
+// ---- challenges ----
+
+const worded = new Map();
+/** The challenges on a map, worded for the side of the road and the language. They are always the same ones, so that they can be compared. */
+function challengesOn(map, side) {
+  const key = `${map.id} ${side}`;
+  if (!worded.has(key)) {
+    worded.set(key, englishChallenges(map, side).map((c) => ({
+      ...c, name: t(c.name), brief: t(c.brief, c.gaps), hint: t(c.hint), goals: c.goals.map((g) => ({ ...g, text: t(g.text) })),
+    })));
+  }
+  return worded.get(key);
+}
+/** Challenges that can be done where the car is now. Shared worlds have no emergencies, and no timed ones as cars start in different places. */
+const usable = () => challengesOn(sim.map, sim.side).filter((c) => !(town && (c.emergencies || c.seconds)));
+let challenge = usable().find((c) => c.id === (project ? Object.keys(project.challenges)[0] : store.get('challenge'))) ?? usable()[0];
+const solved = readSolved(store.get('solved'));
+const ticked = (c) => isSolved(solved, sim.map.id, c.id);
+
+function listChallenges() {
+  const option = (c) => new Option(`${usable().indexOf(c) + 1}. ${c.name}${ticked(c) ? ' ✓' : ''}`, c.id, false, c === challenge);
+  const list = usable();
+  const timed = Object.assign(document.createElement('optgroup'), { label: t('Against the clock') });
+  timed.append(...list.filter((c) => c.seconds).map(option));
+  const deliveries = Object.assign(document.createElement('optgroup'), { label: t('Deliveries') });
+  deliveries.append(...list.filter((c) => c.addresses && !c.seconds).map(option));
+  $('challenge-pick').replaceChildren(...list.filter((c) => !c.seconds && !c.addresses).map(option), deliveries, ...(timed.children.length ? [timed] : []));
+}
+
+/** The quickest clean finish of a timed challenge on this device, in seconds, or 0. */
+const best = ({ id }) => Number(store.get(`best-${id}`)) || 0;
+
+/** A board on the map for each parcel to deliver. Someone who only watches has none. */
+function showParcels() {
+  if (view?.map === sim.map) view.setParcels(town?.watching ? [] : challenge.addresses ?? []);
+}
+
+function showGoals() {
+  showParcels();
+  $('goals').replaceChildren(...challenge.goals.map(({ text: name }) => {
+    const li = document.createElement('li');
+    li.append(`${name} `, document.createElement('b'));
+    return li;
+  }));
+  $('clock').hidden = !challenge.seconds;
+  $('g-speed').hidden = !challenge.limit;
+  $('g-limit').hidden = !challenge.signs;
+  $('g-held').hidden = !challenge.emergencies || Boolean(challenge.vehicle);
+  $('g-speed').querySelector('span').textContent = t('Over {speed}', { speed: speedText(challenge.limit, metric) });
+  $('g-best').hidden = !best(challenge);
+  goal($('g-best'), `${best(challenge).toFixed(1)} s`, '');
+}
+
+/** A vehicle's name inside an English sentence. Other languages keep their capitals, as German needs them. */
+const inSentence = (model) => (language === 'en' ? VEHICLES[model].name.toLowerCase() : t(VEHICLES[model].name));
+
+/** What to do, with the rules that apply to a timed challenge. */
+const describe = (c) => `${c.name}: ${c.brief}${c.limit ? ` ${t('The speed limit is {speed}.', { speed: speedText(c.limit, metric) })}` : ''}`;
+
+car.model = modelFor(challenge);
+showVehicle();
+listChallenges();
+showGoals();
+setEmergencies();
+$('challenge-pick').onchange = async (e) => {
+  const wanted = challenge = usable().find((c) => c.id === e.target.value);
+  store.set('challenge', challenge.id);
+  showGoals();
+  setRunning(false);
+  setEmergencies();
+  notice(describe(challenge), '', 0);
+  const model = modelFor(challenge);
+  if (model === car.model) return;
+  $('drive').disabled = true;
+  try {
+    await view.prepare(model);
+    if (challenge !== wanted) return;    // another was chosen while the model loaded
+    car.model = model;
+    showVehicle();
+    restart();
+    if (challenge.vehicle) notice(`${describe(challenge)} ${t('You have been lent the {vehicle}.', { vehicle: inSentence(model) })}`, '', 0);
+  } catch (error) {
+    console.error(error);
+    notice(t('The vehicle for this challenge could not be loaded. Please try again.'), 'bad');
+  } finally {
+    if (challenge === wanted) $('drive').disabled = false;
+  }
+};
+$('hint').onclick = () => notice(challenge.hint, '', 12);
+
+/** Seconds since this car set off. */
+const clock = () => sim.time - car.since;
+
+function checkFinished({ done, clean, faults }) {
+  if (!done || finished) return;
+  finished = true;
+  finishedAt = clock();
+  if (clean && challenge.seconds && finishedAt > challenge.seconds) {
+    const times = { n: finishedAt.toFixed(1), target: challenge.seconds };
+    notice(challenge.addresses ? t('No mistakes, but it took {n} seconds and the target is {target}. Could a different order be shorter?', times)
+      : t('No mistakes, but it took {n} seconds and the target is {target}. Where did your car wait when it could have gone?', times), '', 12);
+  } else if (clean) {
+    let record = '';
+    if (challenge.seconds && (!best(challenge) || finishedAt < best(challenge) - 0.05)) {
+      if (best(challenge)) record = ` ${t('A new best time!')}`;
+      store.set(`best-${challenge.id}`, finishedAt);
+      showGoals();
+    }
+    solved.add(`${sim.map.id}:${challenge.id}`);
+    store.set('solved', [...solved].join());
+    listChallenges();
+    const list = usable();
+    const at = list.indexOf(challenge);
+    const next = [...list.slice(at), ...list.slice(0, at)].find((c) => !ticked(c));
+    notice(`${t('Solved: {challenge}, in {n} seconds!', { challenge: challenge.name, n: challenge.seconds ? finishedAt.toFixed(1) : Math.round(finishedAt) })}${record} ${next
+      ? t('Try “{challenge}” next.', { challenge: next.name }) : t('You have solved them all here.')}`, 'good', 12);
+  } else {
+    const list = [
+      faults.bumps && t('bumps: {n}', { n: faults.bumps }),
+      faults.pushedIn && t('pushed in: {n}', { n: faults.pushedIn }),
+      faults.offRoad && t('off the road: {n} s', { n: faults.offRoad.toFixed(1) }),
+      faults.heldUp && t('held up an emergency vehicle: {n}', { n: faults.heldUp }),
+      faults.jumped && t('red lights passed: {n}', { n: faults.jumped }),
+      faults.overLimit && t('over the speed limit: {n} s', { n: faults.overLimit.toFixed(1) }),
+      faults.speeding && t('reached {speed}', { speed: speedText(car.trip.fastest, metric) }),
+    ].filter(Boolean).join(', ');
+    notice(t('You got there, but not cleanly ({list}). Improve your program and press Restart ↻.', { list }), '', 12);
+  }
+}
+
+// ---- readings ----
+
+const text = (id, value) => { const el = $(id); if (el.textContent !== value) el.textContent = value; };
+
+function goal(li, value, state) {
+  const b = li.querySelector('b');
+  if (b.textContent !== value) b.textContent = value;
+  if (li.className !== state) li.className = state;
+}
+
+const capital = (name) => name[0].toUpperCase() + name.slice(1);
+
+/** The advanced senses and the program's memory, over the 3D view. */
+function showValues() {
+  const { others, bend, slope, closing, near, junction, signs, light: signal } = car.sensors;
+  const place = car.command.place && car.sensors.wayTo(car.command.place);
+  const doing = (o) => [
+    o.signal && (o.signal === 'left' ? t('indicating left') : t('indicating right')), o.slowing && t('slowing down'), o.flashing && t('lights flashing'),
+  ].filter(Boolean).map((s) => `, ${s}`).join('');
+  const lengths = (n) => t('{n} lengths', { n: n.toFixed(1) });
+  const away = (n) => t('{n} lengths away', { n: n.toFixed(1) });
+  const lines = [
+    ...[['ahead', t('Ahead')], ['behind', t('Behind')], ['oncoming', t('Oncoming')]].map(([place, name]) =>
+      `${name}: ${near[place] ? `${lengths(near[place].lengths)}${doing(near[place])}` : t('nobody')}`),
+    ...(junction >= RADAR_LENGTHS ? [] : [['left', t('Junction, left')], ['ahead', t('Junction, ahead')], ['right', t('Junction, right')]]).map(([side, name]) => {
+      const [first] = others[side];
+      if (!first) return `${name}: ${t('nobody')}`;
+      const when = first.lengths === 0 ? t('crossing') : first.seconds >= NOBODY ? t('stopped') : t('{n} s away', { n: first.seconds.toFixed(1) });
+      return `${name}: ${when}${doing(first)}`;
+    }),
+    ...(car.sensors.flashing < SEE_LENGTHS ? [`${t('Flashing lights')}: ${lengths(car.sensors.flashing)}`, `${t('Room to pull over')}: ${car.sensors.room ? t('yes') : t('no')}`] : []),
+    ...(car.sensors.emergency ? [`${t('Emergency')}: ${away(car.sensors.emergency.lengths)}`] : []),
+    ...(car.command.place ? [`${isAddress(car.command.place) ? car.command.place : capital(t(PLACES[car.command.place].name))}: ${place ? away(place.lengths) : t('not on this map')}`] : []),
+    `${t('Next sign')}: ${signs?.next ? `${t(SIGNS[signs.next])}, ${lengths(signs.lengths)}` : t('none near|sign')}`,
+    ...(signal ? [`${t('Traffic light')}: ${t(LIGHTS[signal.state])}, ${signal.seconds.toFixed(1)} s`] : []),
+    `${t('Bend ahead')}: ${Math.round(bend) || 0}`,
+    ...(sim.map.flat ? [] : [`${t('Steepness')}: ${Math.round(slope) || 0}`]),
+    `${t('Closing speed')}: ${speedText(closing, metric)}`,
+    ...[...car.memory.values()].map(({ name, v }) => `${name} = ${typeof v === 'number' ? Math.round(v * 10) / 10 : v ? t('true') : t('false')}`),
+  ];
+  const list = $('values');
+  while (list.children.length < lines.length) list.append(document.createElement('li'));
+  while (list.children.length > lines.length) list.lastChild.remove();
+  lines.forEach((line, i) => { if (list.children[i].textContent !== line) list.children[i].textContent = line; });
+}
+
+function showReadings() {
+  const { ahead, lane, mph } = car.sensors;
+  text('r-ahead', ahead >= RADAR_LENGTHS ? t('clear|gap') : t('{n} lengths', { n: ahead.toFixed(1) }));
+  const side = Math.round(Math.abs(lane));
+  text('r-lane', !car.laneView ? t('not found') : side < 3 ? t('ahead|lane') : lane < 0 ? t('{n} left', { n: side }) : t('{n} right', { n: side }));
+  text('r-mph', speedText(mph, metric));
+  text('r-limit', car.sensors.limit ? `${limitIn(car.sensors.limit, metric)} ${unitOf(metric).name}` : '–');
+
+  const { junction, clear, roundabout, light: signal } = car.sensors;
+  text('r-junction', junction >= RADAR_LENGTHS ? t('none near') : t('{n} lengths', { n: junction.toFixed(1) }));
+  text('r-junction-name', roundabout ? t('Roundabout') : t('Junction'));
+  text('r-clear', junction >= RADAR_LENGTHS ? '–' : signal && signal.state !== 'green' ? t(LIGHTS[signal.state]) : clear ? t('clear|way') : t('give way'));
+
+  const state = progress(challenge, car, sim.map, t);
+  state.goals.forEach((g, i) => goal($('goals').children[i], g.value, g.met ? 'ok' : ''));
+  view.showDelivered(state.goals.filter((g) => g.met).map((g) => g.text));
+  const { bumps, pushedIn, offRoad, speeding, heldUp, overLimit, jumped } = state.faults;
+  $('g-jumped').hidden = !sim.map.lights.length && !sim.map.railways.crossings.length;
+  goal($('g-jumped'), String(jumped), jumped ? 'no' : 'ok');
+  if (challenge.signs) goal($('g-limit'), `${overLimit.toFixed(1)} s`, overLimit ? 'no' : 'ok');
+  if (challenge.emergencies) goal($('g-held'), String(heldUp), heldUp ? 'no' : 'ok');
+  goal($('g-bumps'), String(bumps), bumps ? 'no' : 'ok');
+  goal($('g-give'), String(pushedIn), pushedIn ? 'no' : 'ok');
+  goal($('g-road'), `${offRoad.toFixed(1)} s`, offRoad ? 'no' : 'ok');
+  if (challenge.limit) goal($('g-speed'), speeding ? speedText(car.trip.fastest, metric) : t('no'), speeding ? 'no' : 'ok');
+  if (challenge.seconds) {
+    const taken = finished ? finishedAt : car.off ? 0 : clock();
+    goal($('g-time'), t('{n} of {total} s', { n: taken.toFixed(1), total: challenge.seconds }), taken > challenge.seconds ? 'no' : finished ? 'ok' : '');
+  }
+
+  $('values-drawer').hidden = level !== 'advanced' || Boolean(town?.watching);   // the other levels have no live values
+  if (!$('values-drawer').hidden && $('values-drawer').classList.contains('open')) showValues();
+
+  const newest = car.log.at(-1);
+  if (newest !== shownLog) {
+    shownLog = newest;
+    $('log').replaceChildren(...car.log.slice(-15).reverse().map((entry) => {
+      const li = document.createElement('li');
+      const time = document.createElement('time');
+      time.textContent = `${entry.time.toFixed(1)} s`;
+      const did = entry.did.join(', ') || t('do nothing');
+      const line = entry.because.length ? t('{why}, so {did}', { why: entry.because.join('; '), did }) : did;
+      li.append(time, line[0].toUpperCase() + line.slice(1));
+      return li;
+    }));
+  }
+
+  if (car.trip.stops.length !== shownStops) {
+    shownStops = car.trip.stops.length;
+    if (shownStops && !finished) {
+      notice(isAddress(car.lastStop) ? t('You stopped at {address}.', { address: car.lastStop }) : t('You stopped at the {place}.', { place: t(PLACES[car.lastStop].name) }), '', 3);
+    }
+  }
+  if (sim.call !== shownCall) {
+    const answered = shownCall?.vehicle === car && car.trip.answered > 0;
+    shownCall = sim.call;
+    if (finished) { /* leave the result showing */ }
+    else if (answered && !shownCall) notice(t('Well done, you answered the call!'), '', 4);
+    else if (shownCall?.vehicle === car) notice(t('Emergency! You have been called. Look for the warning sign.'), '', 5);
+    else if (shownCall) notice(t('Emergency! The {vehicle} is on its way.', { vehicle: inSentence(shownCall.vehicle.model) }), '', 4);
+  }
+  if (car.error) notice(t(car.error), 'bad');
+  checkFinished(state);
+}
+
+function showBubble() {
+  const at = car.said && view.labelPoint(car);
+  $('bubble').hidden = !at;
+  if (!at) return;
+  text('bubble', car.said);
+  $('bubble').style.transform = `translate(${at[0]}px, ${at[1]}px) translate(-50%, -100%)`;
+}
+
+/** The address of the car being shown, like a satnav. */
+function showWhere() {
+  const shown = carToShow();
+  $('where').hidden = shown.off || view.mode === 'circuit';
+  if (!$('where').hidden) text('where', sim.map.ringAt(shown.x, shown.z) ?? sim.map.addressAt(shown.x, shown.z).address);
+}
+
+// ---- shared town ----
+
+/** Shows a shared town, or with null goes back to the child's own. */
+async function enter(next) {
+  setRunning(false);
+  await showMap((next ?? alone).map);
+  town = next;
+  sim = next ?? alone;
+  if (next) next.car.model = car.model;
+  else ownCar.model = car.model;
+  car = next?.car ?? ownCar;
+  const wanted = next ? challenge.id : store.get('challenge') ?? challenge.id;   // after leaving, back to the one chosen before
+  challenge = usable().find((c) => c.id === wanted) ?? usable()[0];
+  car.model = modelFor(challenge);
+  showRoads();
+  view.show(sim);
+  setWatching(Boolean(next?.watching));
+  $('cars-open').hidden = !next?.host;
+  $('cars-list').replaceChildren();
+  shownLock = null;
+  showCars(false);
+  deploy();
+  showVehicle();
+  listChallenges();
+  showGoals();
+  $('step').disabled = $('slow').disabled = $('test').disabled = Boolean(next);
+  if (next) {
+    $('emergency').disabled = true;
+    $('emergency').checked = false;
+  }
+  setEmergencies();
+  $('town-open').hidden = !WORLDS || Boolean(next);
+  $('make-open').hidden = Boolean(next);
+  if (isCode(sim.map.id)) listMade(sim.map);
+  $('map').disabled = Boolean(next);
+  $('map').value = sim.map.id;
+  $('side').disabled = $('language').disabled = Boolean(next);   // a new language loads the page again
+  $('side').value = sim.side;
+  $('town').hidden = !next;
+  if (next) {
+    $('town-title-now').textContent = next.title;
+    $('town-code').textContent = next.code;
+    $('town-me').textContent = next.name;
+  }
+  // the address then opens the same world on another device
+  const url = new URL(location.href);
+  if (next) url.searchParams.set('world', next.code);
+  else url.searchParams.delete('world');
+  history.replaceState(null, '', url);
+}
+
+// ---- watching ----
+
+let followed = '';                       // the id of the car being watched, '' for the whole world, or FLY
+const FLY = 'fly';
+let flying = null;                       // set up once there is a view
+let shownCar = null;
+let shownList = '';
+
+/** Shows only what someone watching needs, or puts the page back. */
+function setWatching(on) {
+  document.body.classList.toggle('only-watching', on);
+  for (const part of document.querySelectorAll('.driving')) part.hidden = on;
+  for (const part of document.querySelectorAll('.watching')) part.hidden = !on;
+  $('town-you').hidden = on;
+  $('view').querySelector('[value="circuit"]').hidden = on;
+  if (on && $('view').value === 'circuit') $('view').value = 'chase';
+  followed = shownList = '';
+  shownCar = null;
+  $('view-label').hidden = on;
+  view.mode = on ? 'circuit' : $('view').value;
+}
+
+/** Keeps the list of cars up to date, with the children's first. */
+function listCars() {
+  const all = town.vehicles.filter((v) => v !== town.car);
+  const cars = all.filter((v) => v.name).map((v) => [v.id, v.name]);
+  // a car that is off the road for a moment stays chosen
+  if (followed && followed !== FLY && !all.some((v) => v.id === followed)) {
+    const name = [...$('watch').options].find((o) => o.value === followed)?.dataset.name;
+    cars.push([followed, t('{name} (off the road)', { name }), name]);
+  }
+  cars.sort((a, b) => a[1].localeCompare(b[1]));
+  const traffic = all.filter((v) => !v.name).map((v) => [v.id, t(VEHICLES[v.model].name)]);
+  const now = JSON.stringify([cars, traffic]);
+  if (now === shownList) return;
+  shownList = now;
+  const group = (label, list) => {
+    const g = Object.assign(document.createElement('optgroup'), { label });
+    g.append(...list.map(([id, text]) => new Option(text, id)));
+    [...g.children].forEach((o, i) => { o.dataset.name = list[i][2] ?? list[i][1]; });
+    return g;
+  };
+  $('watch').replaceChildren(new Option(t('Whole world'), ''), ...(town.host ? [new Option(t('Fly freely'), FLY)] : []), ...(cars.length ? [group(t('Cars'), cars)] : []), group(t('Traffic'), traffic));
+  $('watch').value = followed;
+}
+
+/** The car to show. While the chosen one is off the road, the whole world is shown instead. */
+function carToShow() {
+  if (!town?.watching) return car;
+  listCars();
+  const chosen = town.vehicles.find((v) => v.id === followed);
+  view.mode = chosen ? $('view').value : followed === FLY ? 'fly' : 'circuit';
+  if (chosen !== shownCar) view.resetCamera();
+  shownCar = chosen;
+  return chosen ?? car;
+}
+
+$('watch').onchange = (e) => {
+  followed = e.target.value;
+  $('view-label').hidden = !followed || followed === FLY;
+  notice('');
+  if (followed !== FLY) return;
+  view.startFlying();
+  flying.stop();
+  $('canvas').focus();                   // so that the arrow keys fly, and do not open menus
+  notice(t('Drag the picture to look round. Fly with the arrow keys or the buttons, and scroll to move closer. Page Up and Page Down change your height.'), '', 10);
+};
+
+// ---- hosting ----
+
+const STATES = { driving: t('driving'), waiting: t('waiting for a space'), stopped: t('stopped'), away: t('not connected') };
+
+/** The keys of worlds made on this device, so that their maker is still the host after closing the page. */
+function hostKeys() {
+  try { return JSON.parse(store.get('hosting')) ?? []; } catch { return []; }
+}
+
+/** This tab's place in a world, so that reloading the page does not lose it. */
+function myPlace(code) {
+  try {
+    const place = JSON.parse(sessionStorage.getItem('lab-place'));
+    return place?.code === code ? place : {};
+  } catch { return {}; }
+}
+
+function keepPlace(key) {
+  try { sessionStorage.setItem('lab-place', JSON.stringify(key)); } catch { /* storage is blocked */ }
+}
+
+function showCars(on) {
+  $('cars').hidden = !on;
+  $('cars-open').setAttribute('aria-expanded', String(on));
+}
+let shownLock = null;
+$('lock').onchange = (e) => town.manage(e.target.checked ? 'lock' : 'unlock');
+$('cars-open').onclick = () => showCars($('cars').hidden);
+
+/** Keeps the host's list up to date without replacing buttons that are about to be pressed. */
+function listDrivers() {
+  if ($('cars').hidden) return;
+  if (town.locked !== shownLock) $('lock').checked = shownLock = town.locked;
+  const rows = new Map([...$('cars-list').children].map((li) => [li.dataset.id, li]));
+  for (const { id, name, state } of town.drivers) {
+    let li = rows.get(id);
+    rows.delete(id);
+    if (!li) {
+      li = document.createElement('li');
+      li.dataset.id = id;
+      const who = document.createElement('span');
+      who.append(id === town.car.id ? t('{name} (you)', { name }) : name, document.createElement('small'));
+      li.append(who, ...[['stop', t('Stop'), p('Stop {name}')], ['restart', t('Restart'), p('Restart {name}')], ['remove', t('Remove'), p('Remove {name}')]].map(([action, label, about]) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+        b.setAttribute('aria-label', t(about, { name }));
+        b.onclick = () => town.manage(action, id);
+        return b;
+      }));
+      $('cars-list').append(li);
+    }
+    if (li.dataset.state === state) continue;
+    li.dataset.state = state;
+    li.querySelector('small').textContent = STATES[state];
+    const [stop, again, remove] = li.querySelectorAll('button');
+    stop.disabled = state === 'stopped' || state === 'away';
+    again.disabled = state === 'away';
+    remove.disabled = id === town.car.id;
+  }
+  for (const li of rows.values()) li.remove();
+  $('cars-none').hidden = town.drivers.length > 0;
+}
+
+const townEvents = {
+  prepare: (model) => view.prepare(model),
+  problem: (message) => notice(message, 'bad'),
+  started() {
+    setRunning(true, false);             // the host may have started it
+    finished = false;
+    view.resetCamera();
+    notice('');
+  },
+  waiting(on) {
+    if (!on) return;
+    setRunning(true, false);
+    notice(t('Waiting for a space on the road…'), '', 0);
+  },
+  stopped(why) {
+    setRunning(false, false);
+    if (why === 'host') notice(t('The host has stopped your car. Press Drive ▶ when you are ready to go again.'), '', 0);
+    if (why === 'still') notice(t('Your car stood still for 30 seconds, so it was taken off the road to let others past. Press Drive ▶ to go again.'), '', 0);
+  },
+  async removed() {
+    await enter(null);
+    notice(t('The host has removed your car from the shared world. You are back in your own world.'), '', 0);
+  },
+  async lost() {
+    await enter(null);
+    notice(t('The shared world has closed or cannot be reached. You are back in your own world.'), 'bad', 0);
+  },
+};
+
+async function join(which) {
+  $('town-problem').textContent = '';
+  $('town-new').disabled = $('town-join').disabled = true;
+  try {
+    const host = hostKeys().find((h) => h.code === which.code)?.key;
+    await enter(await SharedTown.join({ ...myPlace(which.code), ...which, host, watch: $('town-watch').checked }, ownCar, townEvents));
+    keepPlace(town.key);
+    if (town.hostKey) {
+      const others = hostKeys().filter((h) => h.code !== town.code);
+      store.set('hosting', JSON.stringify([{ code: town.code, key: town.hostKey }, ...others].slice(0, 30)));
+    }
+    $('town-dialog').close();
+    const welcome = town.side === 'left' ? p('Welcome to {title}. The map is {map}, driving on the left.') : p('Welcome to {title}. The map is {map}, driving on the right.');
+    notice(`${which.title === undefined ? t(welcome, { title: town.title, map: t(town.map.name) }) : t('{title} is ready. Its number is {code}.', town)} ${town.watching
+      ? t('You are watching. Choose a car at the top to follow it.') : t('Your car is called {name}. Press Drive ▶ to join the traffic.', town)}`, '', town.watching ? 12 : 0);
+  } catch (e) {
+    if (!e.refused) console.error(e);
+    $('town-problem').textContent = e.refused ? e.message : t('The world could not be reached. Please try again.');
+  }
+  $('town-new').disabled = $('town-join').disabled = false;
+}
+
+$('town-open').onclick = () => {
+  setRunning(false);
+  $('town-problem').textContent = '';
+  $('town-watch').checked = false;
+  $('town-dialog').showModal();
+};
+$('town-make').onsubmit = (e) => {
+  e.preventDefault();
+  const map = mapToShare();
+  if (isMap(map) || isCode(map)) join({ title: $('town-name').value, map, side: $('town-side').value });
+  else {
+    $('town-problem').textContent = whyNot(map);
+    $('town-map-code').focus();
+  }
+};
+$('town-form').onsubmit = (e) => {
+  e.preventDefault();
+  join({ code: $('town-wanted').value.trim() });
+};
+$('town-cancel').onclick = () => $('town-dialog').close();
+$('town-leave').onclick = async () => {
+  town.close();
+  await enter(null);
+  notice(t('You are back in your own world.'));
+};
+
+// ---- speed test ----
+
+$('test').onclick = () => {
+  restart();
+  setRunning(true);
+  test = { frames: [], triangles: 0, calls: 0, skip: 30, seconds: 20 };
+  notice(t('Speed test running for 20 seconds. Please leave this page in front.'), '', 0);
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (test && document.hidden) {
+    test = null;
+    notice(t('Speed test stopped because the page was hidden.'), 'bad');
+  }
+});
+
+function finishTest() {
+  const frames = test.frames.sort((a, b) => a - b);
+  const drawn = t('{n} triangles in {parts} parts', { n: Math.round(test.triangles / frames.length), parts: Math.round(test.calls / frames.length) });
+  test = null;
+  setRunning(false);
+  notice('');
+  const average = frames.length / frames.reduce((t, f) => t + f, 0);
+  const slowest = 1 / frames[Math.floor(frames.length * 0.95)];
+  $('verdict').textContent = slowest >= 30 ? t('This device keeps above 30 frames a second. That is smooth enough.')
+    : average >= 30 ? t('This device averages over 30 frames a second, but sometimes dips below.')
+      : t('This device is below 30 frames a second. The graphics need to be simpler for it.');
+  $('details').value = [
+    t('Average: {n} frames a second', { n: average.toFixed(1) }),
+    t('Slowest 5% of frames: {n} frames a second or less', { n: slowest.toFixed(1) }),
+    t('Graphics: {graphics}, view: {view}', { graphics: better ? t('Better') : t('Simple|graphics'), view: $('view').selectedOptions[0].text }),
+    t('Picture: {picture}, screen: {screen}', { picture: `${view.canvas.width} × ${view.canvas.height}`, screen: `${screen.width} × ${screen.height}` }),
+    t('Drawn each time: {drawn}, on average', { drawn }),
+    t('Graphics chip: {name}', { name: view.graphicsName }),
+    t('Processor cores: {cores}, memory: {memory} GB', { cores: navigator.hardwareConcurrency ?? t('unknown'), memory: navigator.deviceMemory ?? t('unknown') }),
+    t('Browser: {name}', { name: navigator.userAgent }),
+  ].join('\n');
+  $('report').showModal();
+}
+
+// ---- every frame ----
+
+let fpsFrames = 0;
+let fpsSince = 0;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.25);   // a very slow screen slows time, not the physics
+  last = now;
+  if (town) {
+    town.frame(dt);
+    listDrivers();
+    text('town-here', `${t('{n} of {total} drivers', { n: town.here, total: town.most })}${town.locked ? `, ${t('locked')}` : ''}`);
+  } else if (running) {
+    behind += slow ? dt / 4 : dt;
+    while (behind >= TICK) {
+      sim.tick();
+      behind -= TICK;
+    }
+  }
+  const shown = carToShow();
+  const inside = view.mode === 'driver';
+  const aloft = view.mode === 'fly';
+  if (aloft) view.fly(dt, flying.doing, flying.fast);
+  $('fly').hidden = !aloft;
+  if (!inside) looking.ahead();
+  const moving = running || Boolean(town);
+  const waiting = inside && moving && $('glance').checked && !looking.way && !shown.off ? waitingAt(sim.map, shown) : null;
+  view.looking = looking.way ?? glancing.look(waiting, sim.side === 'right', slow && !town ? dt / 4 : dt);
+  for (const [way, button] of Object.entries(LOOKS)) {
+    button.hidden = !inside;
+    button.setAttribute('aria-pressed', String(looking.way === way));
+  }
+  const part = running && !town ? behind / TICK : 1;
+  view.draw(shown, part, dt);
+  if ($('map-drawer').classList.contains('open')) localMap.draw(sim, aloft ? view.flyer : shown, part, { flip: view.flip, parcels: view.parcelsLeft });
+  sound.frame(sim.vehicles, view.camera, { playing: moving, inside, dt, flip: view.flip });
+  $('stage').classList.toggle('inside', inside);
+  $('stage').classList.toggle('flying', aloft);
+  showReadings();
+  showBubble();
+  showWhere();
+  light(workspace, car.ran);
+
+  if (test) {
+    if (test.skip > 0) test.skip--;
+    else {
+      test.frames.push(dt);
+      test.triangles += view.work.triangles;
+      test.calls += view.work.calls;
+      test.seconds -= dt;
+      if (test.seconds <= 0) finishTest();
+    }
+  }
+  fpsFrames++;
+  if (now - fpsSince > 1000) {
+    text('fps', t('{n} frames a second', { n: Math.round((fpsFrames * 1000) / (now - fpsSince)) }));
+    fpsFrames = 0;
+    fpsSince = now;
+  }
+}
+
+let arrived = false;
+try {
+  view = new View($('canvas'), sim, { better, metric });
+  const stop = showLoading(sim.map, 0);
+  flying = setUpFlying($('canvas'), Object.fromEntries([...$('fly').children].map((b) => [b.id.slice(4), b])), view.flight, () => view.mode === 'fly');
+  try { await Promise.all([view.load(), view.prepare(car.model)]); } finally { stop(); }
+  arrived = true;
+  new ResizeObserver(() => { view.resize(); resize(workspace); }).observe($('stage'));
+  view.resize();
+  showParcels();
+  for (const id of ['drive', 'step', 'restart', 'garage-open', 'town-open', 'make-open']) $(id).disabled = false;
+  notice(`${describe(challenge)} ${t('Press Drive ▶ to start.')}`, '', 0);
+  if (linked !== null) {
+    if (isCode(sim.map.id) && sim.map.id === tidyCode(linked)) {
+      store.set('map', sim.map.id);
+      notice(aboutMade(sim.map.id, sim.map.name), '', 0);
+    } else notice(t('That is not a map code. Please check each letter and number.'), 'bad', 0);
+    const url = new URL(location.href);  // so that choosing another map and loading the page again works
+    url.searchParams.delete('map');
+    history.replaceState(null, '', url);
+  }
+  if (project) {
+    for (const [key, value] of Object.entries({ map: sim.map.id, side: sim.side, challenge: challenge.id, project: project.id })) store.set(key, value);
+    const url = new URL(location.href);
+    url.searchParams.delete('project');
+    history.replaceState(null, '', url);
+    if (offerStarter) $('start-dialog').showModal();
+  }
+  const invited = new URLSearchParams(location.search).get('world');
+  if (invited && !WORLDS) notice(t('This page is not connected to a world server.'), 'bad', 0);
+  else if (invited) {
+    $('town-wanted').value = invited.slice(0, 4);
+    $('town-open').click();
+  }
+  requestAnimationFrame((now) => { last = now; fpsSince = now; requestAnimationFrame(frame); });
+} catch (e) {
+  console.error(e);
+  notice(view && !arrived ? t('The page could not be loaded. Check the connection, then load the page again.')
+    : t('The 3D view could not start. Check that this browser allows WebGL 2.'), 'bad', 0);
+}

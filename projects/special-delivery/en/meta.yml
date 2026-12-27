@@ -1,0 +1,33 @@
+---
+title: Special delivery
+hero_image: images/banner.png
+description:
+  Program a self-driving car to collect people and parcels and take them where they need to go
+meta_title: Self-driving car coding projects for kids and teens | Special delivery
+meta_description: Program a self-driving car with blocks. Head for a place, stop outside and decide where to go next.
+version: 1
+listed: false
+copyedit: false
+last_tested: "2026-12-27"
+steps:
+  - title: What you will make
+  - title: Open the lab
+  - title: Head for a place
+    completion:
+      - engaged
+  - title: Stop at the door
+  - title: Decide where to go next
+  - title: Plan a longer round
+    completion:
+      - internal
+  - title: Quick quiz
+    knowledge_quiz:
+      path: quiz1
+      version: 1
+      questions: 3
+      passing_score: 3
+    completion:
+      - external
+  - title: Challenge
+    challenge: true
+  - title: What next?

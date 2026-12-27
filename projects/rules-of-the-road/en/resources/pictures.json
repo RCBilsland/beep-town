@@ -1,0 +1,33 @@
+[
+  {
+    "image": "banner",
+    "show": "town",
+    "program": "solutions/2-bends",
+    "drive": 5
+  },
+  {
+    "image": "lab",
+    "show": "lab",
+    "program": "resources/starter"
+  },
+  {
+    "image": "limit",
+    "show": "blocks",
+    "program": "solutions/1-speed-limit"
+  },
+  {
+    "image": "bends",
+    "show": "blocks",
+    "program": "solutions/2-bends"
+  },
+  {
+    "image": "turn",
+    "show": "blocks",
+    "program": "resources/turn-only"
+  },
+  {
+    "image": "finished",
+    "show": "blocks",
+    "program": "solutions/3-good-manners"
+  }
+]

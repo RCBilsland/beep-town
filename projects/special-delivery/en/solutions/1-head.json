@@ -1,0 +1,58 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "car_start",
+        "x": 24,
+        "y": 24,
+        "deletable": false,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_legal",
+              "next": {
+                "block": {
+                  "type": "car_head",
+                  "fields": {
+                    "PLACE": "red"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "close"
+        },
+        "x": 24,
+        "y": 222,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "giveWay"
+        },
+        "x": 24,
+        "y": 372,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

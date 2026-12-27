@@ -1,0 +1,13 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "car_start",
+        "x": 24,
+        "y": 24,
+        "deletable": false
+      }
+    ]
+  }
+}

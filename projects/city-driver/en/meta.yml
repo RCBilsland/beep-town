@@ -1,0 +1,33 @@
+---
+title: City driver
+hero_image: images/banner.png
+description:
+  Repair a self-driving car, plan its quickest route, then design a service for a busy city
+meta_title: Self-driving car coding projects for kids and teens | City driver
+meta_description: Repair a self-driving car with blocks, find its quickest route, then design your own city service.
+version: 1
+listed: false
+copyedit: false
+last_tested: "2026-12-27"
+steps:
+  - title: What you will make
+  - title: Open the lab
+  - title: Find the fault
+    completion:
+      - engaged
+  - title: Busy junctions
+  - title: Plan the quickest route
+  - title: Design your service
+    completion:
+      - internal
+  - title: Quick quiz
+    knowledge_quiz:
+      path: quiz1
+      version: 1
+      questions: 3
+      passing_score: 3
+    completion:
+      - external
+  - title: Challenge
+    challenge: true
+  - title: What next?

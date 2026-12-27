@@ -1,0 +1,61 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "car_start",
+        "x": 24,
+        "y": 24,
+        "deletable": false,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_speed",
+              "inputs": {
+                "MPH": {
+                  "shadow": {
+                    "type": "math_number",
+                    "fields": {
+                      "NUM": 25
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "car_turn",
+                  "fields": {
+                    "WAY": "left"
+                  },
+                  "next": {
+                    "block": {
+                      "type": "car_exit",
+                      "fields": {
+                        "EXIT": "2"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "x": 24,
+        "y": 270,
+        "fields": {
+          "WHEN": "close"
+        },
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

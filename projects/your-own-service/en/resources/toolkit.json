@@ -1,0 +1,105 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "car_start",
+        "x": 24,
+        "y": 24,
+        "deletable": false,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_legal"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "close"
+        },
+        "x": 24,
+        "y": 174,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "giveWay"
+        },
+        "x": 24,
+        "y": 324,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "light"
+        },
+        "x": 24,
+        "y": 474,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "arriving"
+        },
+        "x": 24,
+        "y": 624,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "junction"
+        },
+        "x": 24,
+        "y": 774,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_speed",
+              "inputs": {
+                "MPH": {
+                  "shadow": {
+                    "type": "math_number",
+                    "fields": {
+                      "NUM": 15
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

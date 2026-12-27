@@ -1,0 +1,39 @@
+[
+  {
+    "image": "banner",
+    "show": "town",
+    "program": "solutions/1-head",
+    "drive": 5
+  },
+  {
+    "image": "lab",
+    "show": "lab",
+    "program": "resources/starter"
+  },
+  {
+    "image": "head",
+    "show": "blocks",
+    "program": "solutions/1-head"
+  },
+  {
+    "image": "stop",
+    "show": "blocks",
+    "program": "solutions/2-stop"
+  },
+  {
+    "image": "school-run",
+    "show": "blocks",
+    "program": "solutions/3-school-run"
+  },
+  {
+    "image": "map",
+    "show": "town",
+    "program": "resources/starter",
+    "view": "circuit"
+  },
+  {
+    "image": "finished",
+    "show": "blocks",
+    "program": "solutions/4-round"
+  }
+]

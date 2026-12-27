@@ -1,0 +1,50 @@
+[
+  {
+    "image": "banner",
+    "show": "town",
+    "map": "2T4RTBCC36",
+    "program": "solutions/island-post",
+    "vehicle": "van",
+    "drive": 30
+  },
+  {
+    "image": "idea-island",
+    "show": "town",
+    "map": "2T4RTBCC36",
+    "program": "solutions/island-post",
+    "vehicle": "van",
+    "drive": 12
+  },
+  {
+    "image": "idea-works",
+    "show": "town",
+    "map": "38JM1N468G",
+    "program": "solutions/works-shuttle",
+    "vehicle": "truck",
+    "drive": 10
+  },
+  {
+    "image": "idea-night",
+    "show": "town",
+    "map": "2JG00CS1AF",
+    "program": "solutions/night-taxi",
+    "vehicle": "taxi",
+    "drive": 10
+  },
+  {
+    "image": "make",
+    "show": "make",
+    "map": "2T4RTBCC36",
+    "program": "resources/toolkit"
+  },
+  {
+    "image": "toolkit",
+    "show": "blocks",
+    "program": "resources/toolkit"
+  },
+  {
+    "image": "finished",
+    "show": "blocks",
+    "program": "solutions/island-post"
+  }
+]

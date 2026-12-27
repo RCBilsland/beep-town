@@ -1,0 +1,33 @@
+---
+title: Rules of the road
+hero_image: images/banner.png
+description:
+  Teach a self-driving car to read road signs and wait its turn at country junctions
+meta_title: Self-driving car coding projects for kids and teens | Rules of the road
+meta_description: Program a self-driving car with blocks. Read the speed limit, slow down for bends and give way at junctions.
+version: 1
+listed: false
+copyedit: false
+last_tested: "2026-12-27"
+steps:
+  - title: What you will make
+  - title: Open the lab
+  - title: Obey the speed limit
+    completion:
+      - engaged
+  - title: Slow down for bends
+  - title: Turn off the main road
+  - title: Arrive slowly
+    completion:
+      - internal
+  - title: Quick quiz
+    knowledge_quiz:
+      path: quiz1
+      version: 1
+      questions: 3
+      passing_score: 3
+    completion:
+      - external
+  - title: Challenge
+    challenge: true
+  - title: What next?

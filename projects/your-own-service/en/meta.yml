@@ -1,0 +1,33 @@
+---
+title: Your own service
+hero_image: images/banner.png
+description:
+  Make a map, then invent a self-driving service for the people who live there
+meta_title: Self-driving car coding projects for kids and teens | Your own service
+meta_description: Make your own map, then invent a self-driving service with blocks for the people who live there.
+version: 1
+listed: false
+copyedit: false
+last_tested: "2026-12-27"
+steps:
+  - title: What you will make
+  - title: Get ideas
+  - title: Make your map
+    completion:
+      - engaged
+  - title: Plan your service
+  - title: Build your service
+  - title: Test and improve
+    completion:
+      - internal
+  - title: Quick quiz
+    knowledge_quiz:
+      path: quiz1
+      version: 1
+      questions: 3
+      passing_score: 3
+    completion:
+      - external
+  - title: Share your service
+    challenge: true
+  - title: What next?

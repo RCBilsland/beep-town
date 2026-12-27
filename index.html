@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-driving lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <header>
+    <h1>Self-driving lab</h1>
+    <nav id="menus" aria-label="Menus">
+      <div class="menu">
+        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Language" title="Language"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2 10h16M10 2c-6 5-6 11 0 16M10 2c6 5 6 11 0 16"/><circle cx="10" cy="10" r="8"/></svg></button>
+        <div class="items" role="menu" aria-label="Language" hidden>
+          <div role="none"><select id="language" hidden></select></div>
+        </div>
+      </div>
+      <div class="menu driving">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">World</button>
+        <div class="items" role="menu" aria-label="World" hidden>
+          <div role="group" aria-label="Map">
+            <h2>Map</h2>
+            <select id="map" hidden></select>
+            <button id="make-open" type="button" role="menuitem" class="item" disabled>Make a map</button>
+          </div>
+          <button id="town-open" type="button" role="menuitem" class="item apart" disabled>Shared world</button>
+        </div>
+      </div>
+      <div class="menu driving">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">Examples</button>
+        <div class="items" role="menu" aria-label="Examples" hidden>
+          <div role="none"><select id="example" data-actions hidden><option value="" hidden></option></select></div>
+        </div>
+      </div>
+      <div class="menu driving">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">Blocks</button>
+        <div class="items" role="menu" aria-label="Blocks" hidden>
+          <div role="none"><select id="level" hidden><option value="simple">Simple</option><option value="starter">Starter</option><option value="advanced">Advanced</option></select></div>
+        </div>
+      </div>
+      <div class="menu watching" hidden>
+        <button type="button" aria-haspopup="menu" aria-expanded="false">Watch</button>
+        <div class="items" role="menu" aria-label="Watch" hidden>
+          <div role="none"><select id="watch" hidden></select></div>
+        </div>
+      </div>
+      <div class="menu">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">View</button>
+        <div class="items" role="menu" aria-label="View" hidden>
+          <div role="none" id="view-label">
+            <select id="view" hidden>
+              <option value="chase">Behind the car</option>
+              <option value="driver">Driver’s seat</option>
+              <option value="above">From above</option>
+              <option value="circuit">Whole map</option>
+            </select>
+          </div>
+          <div role="none" class="apart"><input type="checkbox" id="glance" aria-label="Look both ways at junctions" checked hidden></div>
+          <div role="none" class="driving"><input type="checkbox" id="sensors" aria-label="Show sensors" checked hidden></div>
+        </div>
+      </div>
+      <div class="menu">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">Settings</button>
+        <div class="items" role="menu" aria-label="Settings" hidden>
+          <div role="group" class="driving" aria-label="Drive on the">
+            <h2>Drive on the</h2>
+            <select id="side" hidden><option value="left">Left</option><option value="right">Right</option></select>
+          </div>
+          <div role="group" class="driving" aria-label="Speeds in">
+            <h2>Speeds in</h2>
+            <select id="units" hidden><option value="mph">mph</option><option value="kmh">km/h</option></select>
+          </div>
+          <div role="group" aria-label="Graphics">
+            <h2>Graphics</h2>
+            <select id="graphics" hidden><option value="simple">Simple</option><option value="better">Better</option></select>
+          </div>
+          <div role="none" class="apart"><input type="checkbox" id="sound" aria-label="Sound" hidden></div>
+          <div role="none" class="driving"><input type="checkbox" id="emergency" aria-label="Emergencies" hidden></div>
+          <button id="test" type="button" role="menuitem" class="item driving">Speed test</button>
+        </div>
+      </div>
+    </nav>
+    <a id="projects" href="./projects.html" target="lab-projects">Projects</a>
+    <div id="town" hidden>
+      <span><strong id="town-title-now"></strong>, number <strong id="town-code"></strong></span>
+      <span id="town-you">You are <strong id="town-me"></strong></span>
+      <span id="town-here"></span>
+      <button id="cars-open" type="button" aria-expanded="false" aria-controls="cars" hidden>Manage cars</button>
+      <button id="town-leave" type="button">Leave</button>
+    </div>
+  </header>
+  <main>
+    <section id="editor" class="driving" aria-label="Your program"></section>
+    <div id="divider" class="driving" role="separator" tabindex="0" aria-label="Line between the blocks and the world" title="Drag to change the sizes. Double-click to put it back." aria-valuemin="10" aria-valuemax="90"></div>
+    <section id="world" aria-label="Your car">
+      <div id="stage">
+        <canvas id="canvas" tabindex="-1"></canvas>
+        <div id="values-drawer" class="drawer" hidden>
+          <div id="values-panel" class="drawer-panel"><ul id="values" aria-label="What the car senses and remembers"></ul></div>
+          <button class="drawer-tab" type="button" aria-expanded="false" aria-controls="values-panel">Live values</button>
+        </div>
+        <div id="map-drawer" class="drawer">
+          <button class="drawer-tab" type="button" aria-expanded="false" aria-controls="map-panel">Local map</button>
+          <div id="map-panel" class="drawer-panel">
+            <canvas id="local-map" role="img" aria-label="The roads around the car"></canvas>
+            <div id="map-zoom">
+              <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+              <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+            </div>
+          </div>
+        </div>
+        <p id="bubble" hidden></p>
+        <p id="where" hidden></p>
+        <button id="look-left" class="look" type="button" aria-label="Look left" title="Look left (left arrow key)" aria-keyshortcuts="ArrowLeft" hidden>◀</button>
+        <button id="look-right" class="look" type="button" aria-label="Look right" title="Look right (right arrow key)" aria-keyshortcuts="ArrowRight" hidden>▶</button>
+        <div id="fly" role="group" aria-label="Fly the camera" hidden>
+          <button id="fly-turnLeft" type="button" aria-label="Turn left" title="Turn left">◀</button>
+          <button id="fly-forward" type="button" aria-label="Fly forwards" title="Fly forwards">▲</button>
+          <button id="fly-turnRight" type="button" aria-label="Turn right" title="Turn right">▶</button>
+          <button id="fly-down" type="button" aria-label="Go lower" title="Go lower">⇩</button>
+          <button id="fly-back" type="button" aria-label="Fly backwards" title="Fly backwards">▼</button>
+          <button id="fly-up" type="button" aria-label="Go higher" title="Go higher">⇧</button>
+        </div>
+        <section id="cars" aria-label="Manage cars" hidden>
+          <label class="check"><input type="checkbox" id="lock"> Lock, so nobody new can join</label>
+          <p id="cars-none">Nobody has joined yet.</p>
+          <ul id="cars-list"></ul>
+        </section>
+        <button id="full" type="button"><svg class="more" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="less" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+        <p id="notice" role="status">Loading…</p>
+      </div>
+      <div id="controls" class="driving">
+        <button id="drive" type="button" class="primary icon" data-does="drive" aria-label="Drive" title="Drive" disabled><svg class="drive" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg><svg class="pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><svg class="stop" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
+        <button id="step" type="button" class="icon" aria-label="One decision" title="One decision" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5v14l11-7zM17 5h3v14h-3z"/></svg></button>
+        <button id="restart" type="button" class="icon" aria-label="Restart" title="Restart" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="line" d="M18.4 8A7.5 7.5 0 1 0 19.5 12"/><path d="M20.8 3.5v7h-7z"/></svg></button>
+        <label class="check"><input type="checkbox" id="slow"> Slow motion</label>
+        <button id="garage-open" type="button" disabled><img id="my-picture" alt=""><span id="my-vehicle"></span></button>
+        <span id="fps"></span>
+      </div>
+      <div id="panel" class="driving">
+        <dl id="readings">
+          <div><dt>Car ahead</dt><dd id="r-ahead">–</dd></div>
+          <div><dt>Lane centre</dt><dd id="r-lane">–</dd></div>
+          <div><dt>My speed</dt><dd id="r-mph">–</dd></div>
+          <div><dt id="r-junction-name">Junction</dt><dd id="r-junction">–</dd></div>
+          <div><dt>At the line</dt><dd id="r-clear">–</dd></div>
+          <div><dt>Speed limit</dt><dd id="r-limit">–</dd></div>
+        </dl>
+        <div id="challenge">
+          <div id="challenge-head">
+            <select id="challenge-pick" aria-label="Challenge"></select>
+            <button id="hint" type="button">Hint</button>
+          </div>
+          <div>
+            <ul id="goals"></ul>
+            <ul id="clock"><li id="g-time">Time <b></b></li><li id="g-best">Best <b></b></li></ul>
+          </div>
+          <ul id="faults">
+            <li id="g-bumps">Bumps <b></b></li>
+            <li id="g-give">Pushed in <b></b></li>
+            <li id="g-road">Off the road <b></b></li>
+            <li id="g-held">Held up <b></b></li>
+            <li id="g-jumped">Red lights passed <b></b></li>
+            <li id="g-limit">Over the limit <b></b></li>
+            <li id="g-speed"><span></span> <b></b></li>
+          </ul>
+        </div>
+        <div id="why">
+          <h2>Why did it do that?</h2>
+          <ol id="log"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="start-dialog" aria-labelledby="start-title">
+    <h2 id="start-title">Start the project</h2>
+    <p>You already have some blocks here. Do you want to keep them, or start with the project’s own blocks?</p>
+    <div class="end"><button id="start-keep" type="button">Keep my blocks</button> <button id="start-new" type="button" class="primary">Use the project’s blocks</button></div>
+  </dialog>
+  <dialog id="garage" aria-labelledby="garage-title">
+    <h2 id="garage-title">Choose your vehicle</h2>
+    <div id="vehicles" role="radiogroup" aria-labelledby="garage-title"></div>
+    <div id="profile">
+      <div><strong id="profile-name"></strong><p id="profile-top"></p></div>
+      <dl id="bars"></dl>
+      <form method="dialog"><button type="submit">Cancel</button><button id="garage-choose" type="button" class="primary">Use this vehicle</button></form>
+    </div>
+  </dialog>
+  <dialog id="town-dialog" aria-labelledby="town-title">
+    <h2 id="town-title">Shared world</h2>
+    <p>Drive your car among other people’s. Everyone with the same number is in the same world.</p>
+    <form id="town-form">
+      <label>World number <input id="town-wanted" required maxlength="4" pattern="[0-9]{4}" title="4 digits" inputmode="numeric" autocomplete="off"></label>
+      <button id="town-join" type="submit" class="primary">Join</button>
+    </form>
+    <p id="town-problem" role="alert"></p>
+    <details>
+      <summary>Make a new world</summary>
+      <form id="town-make">
+        <label>World name <input id="town-name" required maxlength="30" autocomplete="off" placeholder="Class 5 Monday"></label>
+        <label>Map <select id="town-map"></select></label>
+        <label id="town-map-code-label" hidden>Map code <input id="town-map-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></label>
+        <label>Drive on the <select id="town-side"><option value="left">Left</option><option value="right">Right</option></select></label>
+        <button id="town-new" type="submit">Make</button>
+      </form>
+      <p id="town-map-about"></p>
+      <p>It is given a 4 digit number for everyone else to type.</p>
+    </details>
+    <label class="check"><input type="checkbox" id="town-watch"> Only watch, without a car of my own</label>
+    <div><button id="town-cancel" type="button">Cancel</button></div>
+  </dialog>
+  <dialog id="make-dialog" aria-labelledby="make-title">
+    <h2 id="make-title">Make a map</h2>
+    <form id="make-form">
+      <div id="make-choices"></div>
+      <p id="make-limited" hidden>Some choices are turned off because they do not go with the others.</p>
+      <canvas id="make-picture" role="img"></canvas>
+      <div id="make-which"><strong id="make-name"></strong> <button id="make-another" type="button">Another like this</button></div>
+      <div id="make-share">
+        <label>Map code <input id="make-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></label>
+        <button id="make-copy" type="button">Copy link</button>
+      </div>
+      <p>The code makes exactly the same map on any device. To open someone else’s map, type their code here.</p>
+      <p id="make-problem" role="status"></p>
+      <div id="make-end"><button id="make-cancel" type="button">Cancel</button> <button id="make-drive" type="submit" class="primary">Drive here</button></div>
+    </form>
+  </dialog>
+  <dialog id="report">
+    <h2>Speed test</h2>
+    <p id="verdict"></p>
+    <textarea id="details" rows="8" readonly aria-label="Speed test details"></textarea>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+  <script type="module" src="./src/start.js"></script>
+</body>
+</html>

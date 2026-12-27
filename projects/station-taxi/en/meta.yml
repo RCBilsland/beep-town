@@ -1,0 +1,33 @@
+---
+title: Station taxi
+hero_image: images/banner.png
+description:
+  Design a self-driving taxi that takes its passengers to the train and is safe at level crossings
+meta_title: Self-driving car coding projects for kids and teens | Station taxi
+meta_description: Design a self-driving taxi with blocks. Choose the vehicle, plan the round, then test and improve it.
+version: 1
+listed: false
+copyedit: false
+last_tested: "2026-12-27"
+steps:
+  - title: What you will make
+  - title: Choose your vehicle
+  - title: Catch the train
+    completion:
+      - engaged
+  - title: Watch for trains
+  - title: Design your round
+  - title: Test and improve
+    completion:
+      - internal
+  - title: Quick quiz
+    knowledge_quiz:
+      path: quiz1
+      version: 1
+      questions: 3
+      passing_score: 3
+    completion:
+      - external
+  - title: Challenge
+    challenge: true
+  - title: What next?

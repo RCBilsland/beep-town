@@ -1,0 +1,68 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "car_start",
+        "x": 24,
+        "y": 24,
+        "deletable": false,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_legal"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "x": 24,
+        "y": 174,
+        "fields": {
+          "WHEN": "close"
+        },
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "x": 24,
+        "y": 324,
+        "fields": {
+          "WHEN": "bend"
+        },
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_speed",
+              "inputs": {
+                "MPH": {
+                  "shadow": {
+                    "type": "math_number",
+                    "fields": {
+                      "NUM": 20
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "car_say",
+                  "fields": {
+                    "TEXT": "Bend ahead!"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

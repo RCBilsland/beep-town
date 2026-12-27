@@ -1,0 +1,151 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {
+        "type": "car_start",
+        "x": 24,
+        "y": 24,
+        "deletable": false,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_legal",
+              "next": {
+                "block": {
+                  "type": "car_head",
+                  "fields": {
+                    "PLACE": "red"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "close"
+        },
+        "x": 24,
+        "y": 222,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "giveWay"
+        },
+        "x": 24,
+        "y": 372,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "arriving"
+        },
+        "x": 24,
+        "y": 522,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever_stopped",
+        "fields": {
+          "PLACE": "red"
+        },
+        "x": 24,
+        "y": 672,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_head",
+              "fields": {
+                "PLACE": "school"
+              },
+              "next": {
+                "block": {
+                  "type": "car_say",
+                  "fields": {
+                    "TEXT": "Next stop, school!"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever_stopped",
+        "fields": {
+          "PLACE": "school"
+        },
+        "x": 24,
+        "y": 870,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_head",
+              "fields": {
+                "PLACE": "shop"
+              },
+              "next": {
+                "block": {
+                  "type": "car_say",
+                  "fields": {
+                    "TEXT": "Off to the shop!"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever_stopped",
+        "fields": {
+          "PLACE": "shop"
+        },
+        "x": 24,
+        "y": 1068,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_head",
+              "fields": {
+                "PLACE": "campsite"
+              },
+              "next": {
+                "block": {
+                  "type": "car_say",
+                  "fields": {
+                    "TEXT": "Dinner for the campers!"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}
