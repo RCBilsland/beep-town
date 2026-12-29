@@ -15,7 +15,7 @@ It is your car, so choose how it looks and what you can see.
 
 --- task ---
 
-Click the button with the picture of your car. Choose a vehicle, then click **Use this vehicle**.
+Click the button with the picture of your car. Choose a vehicle and a **Body colour**, then click **Use this vehicle**. Some vehicles, such as the police car, keep their own colours.
 
 --- /task ---
 
