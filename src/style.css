@@ -181,11 +181,12 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
   #view-bar .drawn { gap: 3px; margin-bottom: 3px; }
   #view-bar .item { min-height: 32px; }
 }
-#fly { position: absolute; left: 10px; bottom: 10px; display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+#fly { position: absolute; left: 10px; bottom: 10px; display: grid; grid-template-columns: repeat(4, 44px); gap: 4px; }
 #fly button {
   height: 44px; padding: 0; border: 0; background: rgb(35 42 74 / 0.6); color: #fff; font-size: 1.1rem;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
+#fly svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #fly button:hover { background: rgb(35 42 74 / 0.85); }
 #fly button:active { background: #ffd23f; color: var(--ink); }
 #canvas:focus { outline: none; }

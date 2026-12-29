@@ -976,7 +976,7 @@ $('watch').onchange = (e) => {
   view.startFlying();
   flying.stop();
   $('canvas').focus();                   // so that the arrow keys fly, and do not open menus
-  notice(t('Drag the picture to look round. Fly with the arrow keys or the buttons, and scroll to move closer. Page Up and Page Down change your height.'), '', 10);
+  notice(t('Drag the picture to look round. Fly with the arrow keys or the buttons, and scroll to move closer. Page Up and Page Down change your height. R and F look up and down.'), '', 10);
 };
 
 // ---- hosting ----
