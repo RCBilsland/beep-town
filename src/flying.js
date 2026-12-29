@@ -2,6 +2,7 @@
 // keys, the buttons or the wheel to move. It works in the picture's own directions, so left is always left.
 
 const TURN = 1.4;                        // radians a second
+const TILT = 0.9;                        // the same, for looking up and down
 const LOWEST = 0.25;                     // above the ground
 const BEYOND = 4;                        // squares past the edges of the map
 const STEEPEST = 1.5;                    // just short of straight up or down
@@ -13,6 +14,7 @@ const BUSY = '.menu, select, input, textarea, dialog';
 const KEYS = {
   ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight', PageUp: 'up', PageDown: 'down',
   KeyW: 'forward', KeyS: 'back', KeyA: 'left', KeyD: 'right', KeyE: 'up', KeyQ: 'down',
+  KeyR: 'lookUp', KeyF: 'lookDown',
 };
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
@@ -23,7 +25,7 @@ export class Flight {
     this.stop();
   }
 
-  stop() { this.going = { ahead: 0, across: 0, up: 0, turn: 0 }; }
+  stop() { this.going = { ahead: 0, across: 0, up: 0, turn: 0, tilt: 0 }; }
 
   /** Takes off from where a camera is. */
   from({ position: { x, y, z }, rotation }) {
@@ -50,12 +52,13 @@ export class Flight {
   /** doing: a set of the things in KEYS. `ground(x, z)` is the height of the land, and W, H and high are the size of the space. */
   move(dt, doing, fast, { W, H, high, flip, ground }) {
     const way = (more, less) => (doing.has(more) ? 1 : 0) - (doing.has(less) ? 1 : 0);
-    const wanted = { ahead: way('forward', 'back'), across: way('right', 'left'), up: way('up', 'down') * 0.7, turn: way('turnLeft', 'turnRight') };
+    const wanted = { ahead: way('forward', 'back'), across: way('right', 'left'), up: way('up', 'down') * 0.7, turn: way('turnLeft', 'turnRight'), tilt: way('lookUp', 'lookDown') };
     const ease = 1 - Math.exp(-EASE * dt);
     for (const part of Object.keys(wanted)) this.going[part] += (wanted[part] - this.going[part]) * ease;
-    const { ahead, across, up, turn } = this.going;
+    const { ahead, across, up, turn, tilt } = this.going;
     const step = this.pace * (fast ? 2.5 : 1) * dt;
     this.heading += turn * TURN * dt;
+    this.pitch = clamp(this.pitch + tilt * TILT * dt, -STEEPEST, STEEPEST);
     const [sin, cos] = [Math.sin(this.heading), Math.cos(this.heading)];
     this.x += (-sin * ahead + cos * across) * step;
     this.z += (-cos * ahead - sin * across) * step;

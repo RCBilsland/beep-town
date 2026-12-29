@@ -618,7 +618,7 @@ Several people can drive their own cars in the same world. This is how it works 
 - Someone who only watches does not use one of the places for cars. They see the whole world across the page, or can follow any car from behind, from the driver's seat or from above. The **Watch** menu includes the traffic. Up to 6 people can watch, by ticking **Only watch** when making or joining a world. They cannot see programs, sensors or speech.
 - **Flying:** a host who is only watching can also choose **Fly freely** in the **Watch** menu, to take the camera anywhere over the map. It sets off from wherever the view was. Following a car or choosing **Whole world** lands it again.
   - Drag the picture to look round, and scroll to move towards or away from the middle of it.
-  - The up and down arrow keys fly forwards and backwards, and left and right turn. Page Up and Page Down change the height. W, A, S and D also move, with E and Q for up and down, and Shift goes faster. There are buttons for touch screens.
+  - The up and down arrow keys fly forwards and backwards, and left and right turn. Page Up and Page Down change the height. W, A, S and D also move, with E and Q for up and down, and Shift goes faster. R and F tilt the camera to look up and down. There are buttons for touch screens.
   - The local map follows the camera. Nobody else can see where it is. It can pass through buildings, but not the ground.
 - The person who made the world is its host, whether watching or driving. The **Manage cars** tab, at the top right of the picture, slides out a list of every driver. Click it again to put it away. The host can:
   - **Stop** a car, which takes it off the road. Its driver is told, and can press **Drive** again.

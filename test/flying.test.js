@@ -50,6 +50,15 @@ test('looking round never turns it over, and scrolling goes towards the middle o
   assert.ok(flight.y < 2.1);
 });
 
+test('the keys and buttons tilt it up and down, without turning it over or moving it', () => {
+  const up = go(start(), 0.5, ['lookUp']);
+  assert.ok(up.pitch > -0.4);
+  assert.deepEqual([up.x, up.y, up.z, up.heading], [10, 3, 7, 0]);
+  assert.ok(go(start(), 0.5, ['lookDown']).pitch < -0.6);
+  assert.equal(go(start(), 10, ['lookUp']).pitch, 1.5);
+  assert.equal(go(start(), 10, ['lookDown']).pitch, -1.5);
+});
+
 test('it sets off from where the camera was', () => {
   const flight = new Flight();
   flight.from({ position: { x: 1, y: 2, z: 3 }, rotation: { x: -0.4, y: 0.7 } });
