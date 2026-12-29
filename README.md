@@ -40,7 +40,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **The site is public.** Children's programs and ticks stay in their own browser, and Beep Town sends nothing, except in shared worlds. GitHub [logs the IP address of each visitor](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
 - **Limits:** [a site can be up to 1 GB, with about 100 GB of downloads a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). This one is about 23 MB in all, and a visitor only downloads the parts they use.
 - `npm run build:pages` makes the same files in `dist-pages`, to look at first. `dist` is not touched.
-- `licences.txt` in each build has the licences of Blockly, Three.js, PeerJS, what PeerJS uses and the Nunito font, which must go with them.
+- `licences.txt` in each build has the licences of Blockly, Three.js, PeerJS, what PeerJS uses and the Nunito font, which must go with them. The About box links to it. Blockly's licence is also in `public/blockly-media`, with its pictures and sounds.
 
 ## What is in it
 
