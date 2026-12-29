@@ -4,6 +4,7 @@ import { Sound } from './sound.js';
 import { createEditor, showLevel, save, load, reload, setUnits, light, resize, setRoads } from './blocks.js';
 import { PLACES } from './sim/town.js';
 import { VEHICLES, ratings } from './sim/vehicles.js';
+import { OWN_PAINT, PAINTS, canPaint, paintsFor, readPaints } from './paint.js';
 import { SharedTown } from './shared.js';
 import { compile } from './compile.js';
 import { EXAMPLES, sameBlocks, sayExample } from './programs.js';
@@ -477,6 +478,8 @@ $('side').onchange = (e) => {
 // ---- garage ----
 
 let picked = car.model;
+let paints = readPaints(store.get('paints'));   // vehicle -> the colour the child has painted it
+let trying = { ...paints };              // the same while choosing, until the child decides
 
 const isEmergency = (model) => Boolean(VEHICLES[model].beacons);
 
@@ -487,8 +490,23 @@ function modelFor(c) {
   return c.vehicle && !isEmergency(own) ? c.vehicle : own;
 }
 
+/** Shows a vehicle's picture. A painted one is made from its model, and the old picture stays until it is ready. */
+async function showPicture(image, model, paint = null) {
+  const wanted = image.dataset.shows = `${model} ${paint}`;
+  const plain = `./previews/${model}.png`;
+  if (paint === null || !view) {
+    image.src = plain;
+    return;
+  }
+  let src = plain;
+  try { src = await view.picture(model, paint); } catch (e) { console.error(e); }
+  if (image.dataset.shows === wanted) image.src = src;
+}
+
+/** Shows which vehicle the car is, and gives it its colour. */
 function showVehicle() {
-  $('my-picture').src = `./previews/${car.model}.png`;
+  car.paint = paints[car.model] ?? null;
+  showPicture($('my-picture'), car.model, car.paint);
   $('my-vehicle').textContent = t(VEHICLES[car.model].name);
 }
 
@@ -506,12 +524,38 @@ function showProfile(id) {
     dd.append(bar);
     return [dt, dd];
   }));
+  showPaints(id);
 }
+
+/** The colours for a vehicle, starting with its own. */
+function showPaints(model) {
+  const name = (paint) => (paint === null ? t('Original') : t(PAINTS[paint].name));
+  const now = trying[model] ?? null;
+  $('paint-name').textContent = canPaint(model) ? name(now) : t('This vehicle keeps its own colours.');
+  $('paints').replaceChildren(...(canPaint(model) ? [null, ...paintsFor(model)] : []).map((paint) => {
+    const label = document.createElement('label');
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'paint', value: paint ?? '', checked: paint === now });
+    input.setAttribute('aria-label', name(paint));
+    label.title = name(paint);
+    label.style.setProperty('--paint', (paint === null ? OWN_PAINT[model] : PAINTS[paint]).shown);
+    input.onchange = () => {
+      if (paint === null) delete trying[model];
+      else trying[model] = paint;
+      $('paint-name').textContent = name(paint);
+      showPicture(pictures.get(model), model, paint);
+    };
+    label.append(input);
+    return label;
+  }));
+}
+
+const pictures = new Map();              // vehicle -> its picture in the garage
 
 $('vehicles').append(...Object.keys(VEHICLES).map((id) => {
   const label = document.createElement('label');
   const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'vehicle', value: id });
   const picture = Object.assign(new Image(), { src: `./previews/${id}.png`, alt: '', loading: 'lazy' });
+  pictures.set(id, picture);
   input.onchange = () => showProfile(id);
   label.append(input, picture, t(VEHICLES[id].name));
   return label;
@@ -519,6 +563,11 @@ $('vehicles').append(...Object.keys(VEHICLES).map((id) => {
 showVehicle();
 $('garage-open').onclick = () => {
   setRunning(false);
+  trying = { ...paints };
+  for (const [model, picture] of pictures) {
+    const wanted = `${model} ${trying[model] ?? null}`;
+    if ((picture.dataset.shows ?? `${model} null`) !== wanted) showPicture(picture, model, trying[model]);
+  }
   showProfile(car.model);
   for (const input of $('vehicles').querySelectorAll('input')) input.disabled = Boolean(challenge.vehicle) && !isEmergency(input.value);
   $('vehicles').querySelector(`[value="${car.model}"]`).checked = true;
@@ -529,6 +578,15 @@ $('garage-choose').onclick = async () => {
   $('garage-choose').disabled = true;
   try {
     await view.prepare(model);
+    paints = { ...trying };
+    store.set('paints', JSON.stringify(paints));
+    if (model === car.model) {           // a new colour changes nothing about the drive
+      showVehicle();
+      town?.program(car.program);        // which sends the colour too
+      $('garage-choose').disabled = false;
+      $('garage').close();
+      return;
+    }
     car.model = model;
     store.set('vehicle', model);
     showVehicle();
@@ -1177,6 +1235,7 @@ try {
   flying = setUpFlying($('canvas'), Object.fromEntries([...$('fly').children].map((b) => [b.id.slice(4), b])), view.flight, () => view.mode === 'fly');
   try { await Promise.all([view.load(), view.prepare(car.model)]); } finally { stop(); }
   arrived = true;
+  showVehicle();                         // now that a painted one can have its picture taken
   new ResizeObserver(() => { view.resize(); resize(workspace); }).observe($('stage'));
   view.resize();
   showParcels();

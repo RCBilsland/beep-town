@@ -7,7 +7,7 @@
 //                                         the maker gets a host key, and sends { host } to come back as host
 //                                         { id, secret } takes up a place again after closing the page
 //   live  { code, id, secret }           a line of JSON for each picture, until closed
-//   do    { code, id, secret, program?, model?, drive? }
+//   do    { code, id, secret, program?, model?, paint?, drive? }
 //   host  { code, id, secret, driver, action }   stop, restart or remove someone's car; only for the host
 //         { code, id, secret, action }           lock or unlock the world
 //
@@ -16,6 +16,7 @@
 import { Sim, TICK } from './sim/sim.js';
 import { isCode, isMap } from './sim/maps.js';
 import { isRoadSide } from './sim/sides.js';
+import { isPaint } from './paint.js';
 import { VEHICLES } from './sim/vehicles.js';
 import { p, speaker } from './sim/words.js';
 import { randomInt, randomKey } from './wire.js';
@@ -73,7 +74,7 @@ class Town {
     let name;
     do name = `${pick(MOODS)} ${pick(ANIMALS)}`; while (names.has(name));
     const id = `c${this.nextId++}`;
-    const car = { id, name, program: {}, model: 'sedan-cockpit' };
+    const car = { id, name, program: {}, model: 'sedan-cockpit', paint: null };
     return this.#admit({ id, name, car, host });
   }
 
@@ -101,7 +102,7 @@ class Town {
     Object.assign(m, { driving: false, wants: false, note });
   }
 
-  act(m, { program, model, drive }) {
+  act(m, { program, model, paint, drive }) {
     if (!m.car) throw new Refused(400, p('You are only watching this world.'));
     if (program !== undefined) {
       const list = (v) => v === undefined || Array.isArray(v);
@@ -112,7 +113,11 @@ class Town {
     if (model !== undefined && model !== m.car.model) {
       if (!Object.hasOwn(VEHICLES, model)) throw new Refused(400, p('There is no such vehicle.'));
       this.stop(m);                      // a vehicle never changes size on the road
-      m.car.model = model;
+      Object.assign(m.car, { model, paint: null });
+    }
+    if (paint !== undefined) {
+      if (!isPaint(m.car.model, paint)) throw new Refused(400, p('That vehicle cannot be that colour.'));
+      m.car.paint = paint;
     }
     if (drive === false) this.stop(m);
     if (drive === true) {
@@ -172,7 +177,7 @@ class Town {
       locked: this.locked,
       here: this.drivers.filter((m) => m.stream).length,
       vehicles: sim.vehicles.map((v) => ({
-        id: v.id, name: v.name, model: v.model, x: round(v.x), z: round(v.z), heading: round(v.heading), speed: round(v.speed),
+        id: v.id, name: v.name, model: v.model, paint: v.paint ?? null, x: round(v.x), z: round(v.z), heading: round(v.heading), speed: round(v.speed),
         steer: round(v.steer), roll: round(v.roll), road: v.road, signal: v.signal, slowing: v.slowing, lights: v.lights, gear: v.gear, manual: v.manual,
       })),
     };

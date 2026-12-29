@@ -1,7 +1,8 @@
 // Draws the world with Three.js. It only reads the simulation, never changes it.
 
 import { DANGER, GEARBOXES, nextGear, revsAt } from './sim/gearbox.js';
-import { findLamps, lampColour, YELLOW } from './lamps.js';
+import { findLamps, isYellow, lampColour } from './lamps.js';
+import { applyPaint } from './paint.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -17,6 +18,7 @@ import { makeNames } from './names.js';
 import { makeSignPicture, signShapes } from './signs.js';
 import { t } from './i18n.js';
 import { Flight } from './flying.js';
+import { Studio } from './studio.js';
 import { CAR_LENGTH, MPH, RADAR_LENGTHS, TICK } from './sim/sim.js';
 
 const SKY = 0xbfdef2;
@@ -309,6 +311,8 @@ export class View {
     this.map = null;
     this.land = new THREE.Group();        // everything that belongs to the map
     this.paints = new Map();
+    this.pictures = new Map();            // vehicle and colour -> the address of its picture
+    this.studio = null;
     this.models = new Map([['made/lighthouse', makeLighthouse()]]);
     this.coming = new Map();              // model -> the promise of it, while it is on its way
     this.arriving = { done: 0, total: 0 };   // how many models have come, of those asked for. Replace it to count again
@@ -416,6 +420,19 @@ export class View {
     await Promise.all([this.#fetch(`vehicles/${model}`), this.#fetch(`vehicles/${COCKPIT}`)]);
   }
 
+  /** A small picture of a vehicle in a colour, to match those in public/previews. Returns its address. */
+  async picture(model, paint) {
+    const key = `${model} ${paint}`;
+    if (!this.pictures.has(key)) {
+      await this.#fetch(`vehicles/${model}`);
+      this.studio ??= new Studio();
+      const parts = [];
+      this.models.get(`vehicles/${model}`).traverse((o) => { if (o.isMesh) parts.push({ mesh: o, matrix: o.matrixWorld }); });
+      this.pictures.set(key, this.studio.take(this.#join(parts, [model, paint])));
+    }
+    return this.pictures.get(key);
+  }
+
   #material(source) {
     const m = new THREE.MeshLambertMaterial({ map: source.map, side: THREE.DoubleSide });
     if (!source.map && source.color) m.color.copy(source.color);
@@ -440,15 +457,16 @@ export class View {
     }
   }
 
-  /** Joins meshes that share a material, to keep the number of draw calls low. */
-  #join(meshes) {
+  /** Joins meshes that share a material, to keep the number of draw calls low. A vehicle can be painted on the way. */
+  #join(meshes, [model, paint] = [null, null]) {
     const groups = new Map();
     for (const { mesh, matrix, drape } of meshes) {
       const key = `${mesh.material.name}`;
       if (!groups.has(key)) groups.set(key, { material: mesh.material, parts: [] });
-      const g = mesh.geometry.clone().applyMatrix4(matrix);
+      const g = (paint && mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(matrix);
       g.deleteAttribute('tangent');
       if (drape) this.#drape(g, drape);
+      if (paint && g.attributes.uv) applyPaint(g.attributes, model, paint);
       groups.get(key).parts.push(g);
     }
     return [...groups.values()].map(({ material, parts }) => {
@@ -730,7 +748,8 @@ export class View {
 
   #nodeFor(v) {
     let node = this.nodes.get(v);
-    if (node?.model === v.model) return node;
+    const paint = v.paint ?? null;
+    if (node?.model === v.model && node.paint === paint) return node;
     if (node) this.#discard(node);
     const profile = VEHICLES[v.model];
     const root = new THREE.Group();
@@ -738,7 +757,7 @@ export class View {
     const shell = new THREE.Group();      // the outside
     root.add(shell);
     const fixed = [];
-    node = { model: v.model, root, shell, dash: null, wheels: [], steering: null, lamps: null, casing: null, dial: null, eye: null, showDial: null, mph: 0, revs: 0, gear: 0, setUnits: null };
+    node = { model: v.model, paint, root, shell, dash: null, wheels: [], steering: null, lamps: null, casing: null, dial: null, eye: null, showDial: null, mph: 0, revs: 0, gear: 0, setUnits: null };
     const addInside = (o, into) => {
       if (o.name === 'driver-eye') node.eye = o.position.clone();
       if (o.name === 'dial-mount') {
@@ -773,8 +792,8 @@ export class View {
         fixed.push({ mesh: o.name === 'interior' ? this.#takeMirror(node, o, shell) : o, matrix: o.matrixWorld });
       }
     });
-    shell.add(...this.#join(fixed));
-    node.lamps = this.#makeLamps(fixed, profile, YELLOW.includes(v.model));
+    shell.add(...this.#join(fixed, [v.model, paint]));
+    node.lamps = this.#makeLamps(fixed, profile, isYellow(v.model, paint));
     shell.add(node.lamps.mesh);
     node.beacons = profile.beacons ? [1, -1].map((side) => this.#makeBeacon(profile.beacons, side)) : [];
     if (node.beacons.length) shell.add(...node.beacons);
@@ -861,7 +880,7 @@ export class View {
     node.root.add(dash);
   }
 
-  /** Removes a vehicle's drawn parts when it changes model. */
+  /** Removes a vehicle's drawn parts when it changes model or colour. */
   #discard({ root, wheels, steering }) {
     this.world.remove(root);
     const shared = new Set([...wheels.map((w) => w.part), steering].filter(Boolean).map((m) => m.geometry));

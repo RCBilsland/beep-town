@@ -55,6 +55,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Addresses:** every road has a name and every part of it a number, so a car can be sent anywhere. See below.
 - **Decisions:** if and else, comparisons, and / or / not, and basic sums.
 - **Garage:** 20 vehicles, each with its own top speed, acceleration, brakes and cornering. Press the vehicle's picture beside the controls. The choice is remembered on that device.
+- **Body colours:** 15 of the vehicles can be painted in the garage. Each remembers its colour on that device, and others see it in a shared world. The taxi and the emergency vehicles keep their own colours, so that everyone knows what they are.
 - **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭) and Restart (↻), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Slow motion**, **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
 - **Menus:** Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app and which version it is. The number comes from `version` in `package.json`. The speed test is there too.
 - **Views:** click the button at the top left of the picture, and choose a view from those that pop out: behind the car, the driver's seat, from above or the whole map. The button then shows the picture of the view in use.
@@ -124,6 +125,8 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/localmap.js` | The local map, drawn flat from the same map data |
 | `src/mirror.js` | The rear view mirror in the driver's view |
 | `src/look.js` | How the blocks look: shape, lettering, colours, pictures, and the menu of picture buttons |
+| `src/paint.js` | The body colours, and which vehicles can have them |
+| `src/studio.js` | Takes the small pictures of painted vehicles |
 | `src/lamps.js` | Finds the headlamps and rear lamps in each vehicle's model, and chooses their colours |
 | `src/engines.js` | What each vehicle sounds like, and which can be heard |
 | `src/sound.js` | Plays the sounds from where the vehicles are |

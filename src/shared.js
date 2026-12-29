@@ -110,6 +110,10 @@ export class SharedTown {
     });
   }
 
+  #looks() {
+    return { model: this.car.model, paint: this.car.paint ?? null };
+  }
+
   /** For the host: stop, restart or remove someone's car, or lock or unlock the world. */
   manage(action, driver) {
     this.#ask({ driver, action }, 'host');
@@ -119,13 +123,13 @@ export class SharedTown {
   program(program) {
     this.car.program = program;
     clearTimeout(this.later);
-    this.later = setTimeout(() => this.#ask({ program, model: this.car.model }), 250);
+    this.later = setTimeout(() => this.#ask({ program, ...this.#looks() }), 250);
   }
 
   drive() {
     clearTimeout(this.later);
     this.forget();
-    this.#ask({ program: this.car.program, model: this.car.model, drive: true });
+    this.#ask({ program: this.car.program, ...this.#looks(), drive: true });
   }
 
   stop() {
@@ -194,7 +198,10 @@ export class SharedTown {
         this.events.prepare(news.model).then(() => { model.ready = true; }, () => { /* it stays out of sight */ });
       }
       const { x, z, heading, ...rest } = news;
-      if (mine) delete rest.model;
+      if (mine) {                        // this page knows best what the child has chosen
+        delete rest.model;
+        delete rest.paint;
+      }
       Object.assign(v, rest);
       const far = v.x === undefined || (mine && v.off) || Math.hypot(v.x - x, v.z - z) > JUMP;
       v.from = far ? { x, z, heading } : { x: v.x, z: v.z, heading: v.heading };

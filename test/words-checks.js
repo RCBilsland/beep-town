@@ -8,6 +8,7 @@ import { mirrorProgram } from '../src/sim/sides.js';
 import { MAP_LIST } from '../src/sim/maps.js';
 import { isAddress } from '../src/sim/addresses.js';
 import { PLACES } from '../src/sim/town.js';
+import { PAINTS } from '../src/paint.js';
 import { VEHICLES, ratings } from '../src/sim/vehicles.js';
 
 const { BLOCKS, englishToolbox } = await import('../src/blocks.js');
@@ -70,4 +71,5 @@ export const PHRASES = [...new Set([
   ...MAP_LIST.flatMap((m) => [m.name, m.about]),
   ...Object.values(PLACES).map((place) => place.name),
   ...Object.values(VEHICLES).map((v) => v.name), ...Object.keys(ratings('taxi')),
+  ...Object.values(PAINTS).map((paint) => paint.name),
 ])].filter(worded);

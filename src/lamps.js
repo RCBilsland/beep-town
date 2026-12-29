@@ -37,8 +37,10 @@ export function findLamps(parts) {
   return lamps;
 }
 
-/** Vehicles painted yellow, where amber would be hard to see. */
-export const YELLOW = ['taxi', 'suv-luxury'];
+const YELLOW = ['taxi', 'suv-luxury'];
+
+/** Whether a vehicle is yellow, where amber would be hard to see. `paint` is null for the colours it came with. */
+export const isYellow = (model, paint = null) => (paint === null ? YELLOW.includes(model) : paint === 'yellow');
 
 /** The colour of one lamp now, or null if it is not lit and is not part of the model. */
 export function lampColour({ end, side, own, yellow = false }, { signal, slowing, blink }) {

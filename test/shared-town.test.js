@@ -61,12 +61,17 @@ test('two children see each other drive in one town', async (t) => {
   assert.notEqual(a.name, b.name);
   a.car.program = gap(follow, 25);
   b.car.program = visit(25, head('school'));
-  b.car.model = 'taxi';
+  b.car.model = 'van';
+  b.car.paint = 'pink';
   a.drive();
   b.drive();
   const other = (me, them) => [...me.others.values()].find((v) => v.name === them.name);
   await until(() => other(a, b) && other(b, a) && a.here === 2 && a.driving && b.driving, 'each sees the other');
-  assert.equal(other(a, b).model, 'taxi');
+  assert.deepEqual([other(a, b).model, other(a, b).paint], ['van', 'pink']);
+  b.car.paint = null;                    // a new colour does not stop the car
+  b.program(b.car.program);
+  await until(() => other(a, b).paint === null, 'the other car has its own colours again');
+  assert.ok(b.driving);
   const { x, z } = other(a, b);
   await until(() => Math.hypot(other(a, b).to.x - x, other(a, b).to.z - z) > 0.5, 'the other car moves');
   // each gets its own readings, and the place it is heading for
@@ -262,6 +267,8 @@ test('bad requests are refused and do no harm', async (t) => {
   assert.equal(await say(await post('do', { ...a.key, secret: 'guess', drive: true })), 404);
   assert.equal(await say(await post('do', { ...a.key, model: '__proto__' })), 400);
   assert.equal(await say(await post('do', { ...a.key, model: 'kart-oobi' })), 400);
+  for (const paint of ['plaid', '__proto__', 5, {}]) assert.equal(await say(await post('do', { ...a.key, paint })), 400);
+  assert.equal(await say(await post('do', { ...a.key, model: 'taxi', paint: 'red' })), 400);
   assert.equal(await say(await post('do', { ...a.key, program: { tick: 'x' } })), 400);
   assert.equal(await say(await post('do', 'not json')), 400);
   assert.equal(await say(await post('do', { ...a.key, program: { tick: ['x'.repeat(70000)] } })), 413);
