@@ -20,6 +20,7 @@ import { makeSignPicture, signShapes } from './signs.js';
 import { t } from './i18n.js';
 import { Flight } from './flying.js';
 import { Studio } from './studio.js';
+import { Arriving, download } from './download.js';
 import { CAR_LENGTH, MPH, RADAR_LENGTHS, TICK } from './sim/sim.js';
 
 const SKY = 0xbfdef2;
@@ -284,21 +285,6 @@ function centreHood(geometry, side) {
 
 THREE.Cache.enabled = true;              // each kit has one picture for all its models, which is then only fetched once
 
-/** The bytes of a file. It is asked for twice if need be, as one lost file should not stop a whole map. */
-async function download(url) {
-  const once = async () => {
-    const answer = await fetch(url);
-    if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
-    return answer.arrayBuffer();
-  };
-  try {
-    return await once();
-  } catch {
-    await new Promise((ready) => { setTimeout(ready, 1000); });
-    return once();
-  }
-}
-
 export class View {
   constructor(canvas, sim, { better = false, metric = false } = {}) {
     this.metric = metric;                 // whether the dials are in km/h
@@ -320,7 +306,7 @@ export class View {
     this.studio = null;
     this.models = new Map([['made/lighthouse', makeLighthouse()]]);
     this.coming = new Map();              // model -> the promise of it, while it is on its way
-    this.arriving = { done: 0, total: 0 };   // how many models have come, of those asked for. Replace it to count again
+    this.arriving = new Arriving();       // how much has come of the models asked for. Replace it to start again
     this.nodes = new Map();               // vehicle -> its drawn parts
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: better, powerPreference: 'high-performance' });
@@ -399,18 +385,16 @@ export class View {
     this.land.add(this.moving.group);
   }
 
-  /** Gets a model once, however many ask for it, and counts it in `arriving`. */
+  /** Gets a model once, however many ask for it, and adds it to `arriving`. */
   async #fetch(name) {
     if (this.models.has(name)) return;
-    const count = this.arriving;
-    count.total++;
     if (!this.coming.has(name)) {
-      const data = download(`./models/${name}.glb`);
-      const ready = data.then((bytes) => this.#unpack(name, bytes)).finally(() => this.coming.delete(name));
-      this.coming.set(name, { data, ready });
+      const file = download(`./models/${name}.glb`);
+      const ready = file.data.then((bytes) => this.#unpack(name, bytes)).finally(() => this.coming.delete(name));
+      this.coming.set(name, { file, ready });
     }
-    const { data, ready } = this.coming.get(name);
-    data.then(() => { count.done++; }, () => {});
+    const { file, ready } = this.coming.get(name);
+    this.arriving.add(file);
     await ready;
   }
 

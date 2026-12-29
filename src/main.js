@@ -16,6 +16,7 @@ import { SIGNS } from './sim/signs.js';
 import { convertProgram, limitIn, speedText, unitOf } from './sim/units.js';
 import { p } from './sim/words.js';
 import { t, language, LANGUAGES } from './i18n.js';
+import { Arriving } from './download.js';
 import { MAP_LIST, isCode, isMap, planFor } from './sim/maps.js';
 import { showCode, tidyCode } from './sim/mapcode.js';
 import { setUpMaking, whyNot } from './making.js';
@@ -169,11 +170,12 @@ function notice(text, kind = '', seconds = 5) {
 
 const SLOW = 4000;                        // milliseconds before saying why it may be taking so long
 /**
- * Says that a map is on its way, and counts what has arrived. The count is not read out, as it changes all the time.
+ * Says that a map is on its way, and how much of it has arrived. The number is not read out, as it changes all the time.
  * Call what this returns when it is over. `began` is in milliseconds since the page was opened.
  */
 function showLoading(map, began = performance.now()) {
-  const arriving = view.arriving = { done: 0, total: 0 };
+  const arriving = view.arriving = new Arriving();
+  const percent = new Intl.NumberFormat(LANGUAGES[language].tag, { style: 'percent' });
   const count = Object.assign(document.createElement('span'), { className: 'count' });
   const bar = Object.assign(document.createElement('progress'), { max: 1, value: 0 });
   for (const part of [count, bar]) part.setAttribute('aria-hidden', 'true');
@@ -182,15 +184,14 @@ function showLoading(map, began = performance.now()) {
   let told = false;
   const update = () => {
     if (!bar.isConnected) return;        // something else is being said
-    const { done, total } = arriving;
-    count.textContent = total ? t('{n} of {total}', { n: done, total }) : '';
-    bar.value = total ? done / total : 0;
+    bar.value = arriving.part;
+    count.textContent = percent.format(Math.floor(arriving.part * 100) / 100);
     if (told || performance.now() - began < SLOW) return;
     told = true;
     $('notice').append(Object.assign(document.createElement('span'), { className: 'slow', textContent: t('This can take longer on a slow connection.') }));
   };
   update();
-  const timer = setInterval(update, 150);
+  const timer = setInterval(update, 50);
   return () => clearInterval(timer);
 }
 

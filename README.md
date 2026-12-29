@@ -121,6 +121,7 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `projects/pictures.js` | Takes a project's pictures from Beep Town |
 | `src/blocks.js`, `src/compile.js` | The blocks, and turning them into program data |
 | `src/view.js` | The 3D drawing |
+| `src/download.js` | Downloads models, and knows how much of them has arrived |
 | `src/layout.js` | The line between the blocks and the world, and full screen |
 | `src/flying.js` | The camera that a watching host can fly |
 | `src/localmap.js` | The local map, drawn flat from the same map data |
