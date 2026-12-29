@@ -71,7 +71,7 @@ try {
       await run('document.getElementById("make-open").click()');
       await wait(500);
     }
-    const hidden = { town: '#stage > :not(#canvas) { display: none !important }', blocks: '.blocklyMainBackground { fill: #fff !important; stroke: none !important } .blocklyToolbox, .blocklyZoom, .blocklyTrash, .blocklyScrollbarVertical, .blocklyScrollbarHorizontal, .blocklyFlyout { display: none !important }' }[show] ?? '';
+    const hidden = { town: '#stage > :not(#canvas) { display: none !important }', blocks: 'header { visibility: hidden } body { background: #fff !important } .blocklyMainBackground { fill: #fff !important; stroke: none !important } .blocklyToolbox, .blocklyZoom, .blocklyTrash, .blocklyScrollbarVertical, .blocklyScrollbarHorizontal, .blocklyFlyout { display: none !important }' }[show] ?? '';
     await run(`document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(hidden)} }))`);
     await wait(300);
     const what = { town: '#canvas', blocks: '#editor .blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas', garage: '#garage', make: '#make-dialog', lab: 'body' }[show];

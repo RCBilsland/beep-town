@@ -26,6 +26,7 @@ const ANSWERS = {
   light: visit(25, ...rounds('shop', { shop: 'lighthouse' })),
   trains: town(25, turn('left'), exit(2)),
   cargo: visit(25, ...rounds('shop', { shop: 'docks' })),
+  toys: visit(25, ...rounds('factory', { factory: 'shop' })),
   catch: visit(25, ...rounds('blue', { blue: 'station' })),
   camp: visit(25, ...rounds('shop', { shop: 'campsite' })),
   keeper: visit(25, ...rounds('shop', { shop: 'lighthouse' })),

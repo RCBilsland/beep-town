@@ -1,5 +1,6 @@
 // The drop-down menus at the top of the page. The page's own lists and tick boxes, which main.js uses,
 // stay in index.html but out of sight. Each menu is drawn from them as it opens, so it is always up to date.
+// The view menu, which floats over the picture, works in the same way. Its button holds a picture for each choice.
 
 let open = null;                         // the menu that is showing
 const buttonOf = (menu) => menu.querySelector('button');
@@ -30,6 +31,11 @@ function choices(select) {
       },
     });
     if (lang) b.lang = lang;
+    const picture = buttonOf(select.closest('.menu')).querySelector(`svg[data-for="${value}"]`)?.cloneNode(true);
+    if (picture) {
+      picture.removeAttribute('hidden');
+      b.prepend(picture);
+    }
     return b;
   };
   return [...select.children].filter((c) => !c.hidden).flatMap((c) => {
@@ -72,14 +78,16 @@ function show(menu) {
   buttonOf(menu).setAttribute('aria-expanded', 'true');
   list.hidden = false;
   // keep it on the screen, and let a long one scroll
-  list.style.left = '0';
+  const stage = menu.closest('#stage');  // the style sheet places a menu that floats over the picture
+  if (!stage) list.style.left = '0';
   const { left, right, top } = list.getBoundingClientRect();
-  list.style.left = `${Math.max(8 - left, Math.min(0, innerWidth - 8 - right))}px`;
-  list.style.maxHeight = `${innerHeight - top - 8}px`;
+  if (!stage) list.style.left = `${Math.max(8 - left, Math.min(0, innerWidth - 8 - right))}px`;
+  list.style.maxHeight = `${(stage?.getBoundingClientRect().bottom ?? innerHeight) - top - 8}px`;
   list.scrollTop = 0;
 }
 
 export function setUpMenus(bar) {
+  const alone = bar.querySelectorAll('.menu').length === 1;
   for (const menu of bar.querySelectorAll('.menu')) {
     buttonOf(menu).onclick = () => (open === menu ? hide() : show(menu));
     // before the item does its work, which may open a dialog or draw this part of the page again
@@ -97,7 +105,11 @@ export function setUpMenus(bar) {
   bar.addEventListener('keydown', (e) => {
     const menu = e.target.closest('.menu');
     if (!menu || e.ctrlKey || e.metaKey || e.altKey) return;
-    const { key } = e;
+    let { key } = e;
+    if (alone && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+      if (!open) return;                 // the driver looks round instead
+      key = key === 'ArrowLeft' ? 'ArrowUp' : 'ArrowDown';
+    }
     const at = itemsOf(menu).indexOf(document.activeElement);
     if (key === 'Escape' && open) {
       hide();

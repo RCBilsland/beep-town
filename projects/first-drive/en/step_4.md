@@ -55,7 +55,7 @@ Check that **1. A clean lap** is chosen in the list under the town.
 
 **Test:** Click **Restart**, then **Drive**, and let your car go once round the main road.
 
-When it gets back to where it started without a bump, the lab tells you that you have solved the challenge.
+When it gets back to where it started without a bump, Beep Town tells you that you have solved the challenge.
 
 --- /task ---
 

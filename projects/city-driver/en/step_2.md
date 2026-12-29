@@ -1,4 +1,4 @@
-## Open the lab
+## Open Beep Town
 
 <div style="display: flex; flex-wrap: wrap">
 <div style="flex-basis: 200px; flex-grow: 1; margin-right: 15px;">
@@ -15,13 +15,13 @@ Big city has traffic lights, one way roads, two roundabouts and a lot of junctio
 
 --- task ---
 
-Click **Open the lab** at the top of this page.
+Click **Open Beep Town** at the top of this page.
 
 If it asks about blocks you already have, choose **Use the project’s blocks** to start this project from the beginning.
 
 --- /task ---
 
-<div class="print-only">Ask the person running your club for the address of the lab.</div>
+<div class="print-only">Ask the person running your club for the address of Beep Town.</div>
 
 --- task ---
 
@@ -33,7 +33,7 @@ Everybody repairs the same car, so that you can compare results. You can choose 
 
 --- task ---
 
-Open the **View** menu and choose **Whole map**. Find the **hospital**, the **school** and the **town hall**.
+Click the **View** button, at the top left of the world, and choose **Whole map**. Find the **hospital**, the **school** and the **town hall**.
 
 --- /task ---
 
@@ -45,7 +45,7 @@ Read the program, but do not click **Drive** yet. Which three places will the ca
 
 --- task ---
 
-Choose **Behind the car** in the **View** menu.
+Choose **Behind the car** from the **View** button.
 
 --- /task ---
 

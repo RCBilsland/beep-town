@@ -1,4 +1,4 @@
-## Open the lab
+## Open Beep Town
 
 <div style="display: flex; flex-wrap: wrap">
 <div style="flex-basis: 200px; flex-grow: 1; margin-right: 15px;">
@@ -8,20 +8,20 @@ This project uses a bigger map, called Countryside. You start with a car that ke
 </div>
 <div>
 
-![The lab, with a short program on the left and a country road on the right](images/lab.png){:width="360px"}
+![Beep Town, with a short program on the left and a country road on the right](images/lab.png){:width="360px"}
 
 </div>
 </div>
 
 --- task ---
 
-Click **Open the lab** at the top of this page.
+Click **Open Beep Town** at the top of this page.
 
 If it asks about blocks you already have, choose **Use the project’s blocks** to start this project from the beginning.
 
 --- /task ---
 
-<div class="print-only">Ask the person running your club for the address of the lab.</div>
+<div class="print-only">Ask the person running your club for the address of Beep Town.</div>
 
 --- task ---
 

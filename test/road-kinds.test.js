@@ -24,7 +24,7 @@ test('between them the larger maps have bridges over roads, rivers and the sea, 
   const having = (has) => maps.filter(has).map((m) => m.id);
   assert.deepEqual(having((m) => m.decks.some((d) => d.over.length)), ['city', 'desert']);
   assert.deepEqual(having((m) => m.decks.some((d) => d.sea)), ['coast']);
-  assert.deepEqual(having((m) => [...m.cells.values()].some((c) => c.mark === 'b')), ['countryside']);
+  assert.deepEqual(having((m) => [...m.cells.values()].some((c) => c.mark === 'b')), ['countryside', 'industrial']);
   assert.deepEqual(having((m) => m.edges.some((e) => e.against)), ['countryside', 'hills']);
   assert.deepEqual(having((m) => m.edges.some((e) => e.oneWay)), ['city', 'harbour', 'railway']);
 });

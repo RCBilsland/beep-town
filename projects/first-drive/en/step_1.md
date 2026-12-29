@@ -20,7 +20,7 @@ title: What you will need
 ---
 
 - A computer, Chromebook or tablet with a web browser
-- The self-driving lab, which opens from this page
+- Beep Town, which opens from this page
 
 The project takes about an hour. You do not need to have written a program before.
 

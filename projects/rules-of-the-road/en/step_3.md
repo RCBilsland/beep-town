@@ -37,7 +37,7 @@ Click **Signs** in the blocks menu, then drag `drive at the speed limit`{:class=
 
 --- task ---
 
-Let your car drive a whole lap. The lab tells you when you have solved **Read the signs**.
+Let your car drive a whole lap. Beep Town tells you when you have solved **Read the signs**.
 
 --- /task ---
 

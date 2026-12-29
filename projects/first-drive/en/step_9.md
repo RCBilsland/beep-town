@@ -12,6 +12,6 @@ The next project is [Rules of the road](./projects.html?project=rules-of-the-roa
 
 <div class="no-print">
 
-See [all the projects](./projects.html), or go back to the lab and try more of the challenges in the list.
+See [all the projects](./projects.html), or go back to Beep Town and try more of the challenges in the list.
 
 </div>

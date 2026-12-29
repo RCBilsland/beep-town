@@ -41,7 +41,7 @@ Write down the **map code**. It is the only way to get the same map again on ano
 
 --- task ---
 
-Click **Drive here**, then open the **View** menu and choose **Whole map**. Find the houses, the school, the shop and the hospital.
+Click **Drive here**, then click the **View** button, at the top left of the world, and choose **Whole map**. Find the houses, the school, the shop and the hospital.
 
 --- /task ---
 

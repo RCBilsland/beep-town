@@ -21,9 +21,11 @@ import { setUpMaking, whyNot } from './making.js';
 import { FIRST_ZOOM, LocalMap, ZOOMS, nextZoom } from './localmap.js';
 import { isAddress, squareAt } from './sim/addresses.js';
 import { setUpMenus } from './menus.js';
+import { lettering } from './look.js';
 import { setUpDivider, setUpFullScreen } from './layout.js';
 import { setUpFlying } from './flying.js';
 import { Glancing, setUpLooking, waitingAt } from './looking.js';
+import { version } from '../package.json';
 
 const $ = (id) => document.getElementById(id);
 const store = {                          // kept on this device only
@@ -31,9 +33,11 @@ const store = {                          // kept on this device only
   set(key, value) { try { localStorage.setItem(`lab-${key}`, value); } catch { /* storage is blocked */ } },
 };
 
-/** Shared worlds need our own server. A build for GitHub Pages has none, so it leaves them out. */
-const WORLDS = import.meta.env.MODE !== 'pages';
-if (!WORLDS) $('town-open').hidden = true;
+/** GitHub Pages has no server of ours, so there the browser that makes a shared world runs it. */
+const DIRECT = import.meta.env.MODE === 'pages';
+const DIGITS = DIRECT ? 6 : 4;           // in a world's number
+Object.assign($('town-wanted'), { maxLength: DIGITS, pattern: `[0-9]{${DIGITS}}`, title: t('{n} digits', { n: DIGITS }) });
+$('town-direct').hidden = !DIRECT;
 
 const linked = new URLSearchParams(location.search).get('map');   // someone's code, in the address
 const project = projectCalled(new URLSearchParams(location.search).get('project'));   // opened from the projects page
@@ -52,8 +56,10 @@ store.set('level', level);
 let metric = store.get('units') === 'kmh';
 setUnits(metric);
 setRoads(sim.map);
-const workspace = createEditor($('editor'), level);
 const better = store.get('graphics') === 'better';
+document.body.classList.toggle('better', better);
+await lettering();
+const workspace = createEditor($('editor'), level);
 const sound = new Sound(store.get('sound') !== 'off');
 let view;
 let running = false;
@@ -289,7 +295,18 @@ $('map-panel').addEventListener('wheel', (e) => {
   wheeled = 0;
 }, { passive: false });
 
-$('view').onchange = () => { if (!town?.watching) view.mode = $('view').value; };
+/** The button for the views has the picture of the one in use. */
+function showView() {
+  const { value, selectedOptions: [{ text: name }] } = $('view');
+  for (const picture of $('view-open').querySelectorAll('svg')) picture.toggleAttribute('hidden', picture.dataset.for !== value);
+  $('view-open').title = `${t('View')}: ${name}`;
+  $('view-open').setAttribute('aria-label', $('view-open').title);
+}
+$('view').onchange = () => {
+  showView();
+  if (!town?.watching) view.mode = $('view').value;
+};
+showView();
 const LOOKS = { left: $('look-left'), right: $('look-right') };
 const looking = setUpLooking(LOOKS, () => view?.mode === 'driver');
 const glancing = new Glancing();
@@ -315,7 +332,8 @@ $('units').onchange = (e) => {
   notice(`${t('Speeds are now in {unit}, and the ones in your blocks have been changed to match.', { unit: metric ? 'km/h' : 'mph' })}${sure ? ''
     : ` ${t('Some of your blocks do sums with speeds, so check their numbers.')}`}`, '', sure ? 6 : 12);
 };
-setUpMenus($('menus'));
+setUpMenus($('bar'));
+setUpMenus($('view-bar'));
 $('language').append(...Object.entries(LANGUAGES).map(([id, { name, tag }]) => Object.assign(new Option(name, id, false, id === language), { lang: tag })));
 $('language').onchange = (e) => {
   store.set('language', e.target.value);
@@ -797,7 +815,7 @@ async function enter(next) {
   showRoads();
   view.show(sim);
   setWatching(Boolean(next?.watching));
-  $('cars-open').hidden = !next?.host;
+  $('cars-drawer').hidden = !next?.host;
   $('cars-list').replaceChildren();
   shownLock = null;
   showCars(false);
@@ -811,7 +829,7 @@ async function enter(next) {
     $('emergency').checked = false;
   }
   setEmergencies();
-  $('town-open').hidden = !WORLDS || Boolean(next);
+  $('town-open').hidden = Boolean(next);
   $('make-open').hidden = Boolean(next);
   if (isCode(sim.map.id)) listMade(sim.map);
   $('map').disabled = Boolean(next);
@@ -847,9 +865,10 @@ function setWatching(on) {
   $('town-you').hidden = on;
   $('view').querySelector('[value="circuit"]').hidden = on;
   if (on && $('view').value === 'circuit') $('view').value = 'chase';
+  showView();
   followed = shownList = '';
   shownCar = null;
-  $('view-label').hidden = on;
+  $('view-menu').hidden = on;
   view.mode = on ? 'circuit' : $('view').value;
 }
 
@@ -890,7 +909,7 @@ function carToShow() {
 
 $('watch').onchange = (e) => {
   followed = e.target.value;
-  $('view-label').hidden = !followed || followed === FLY;
+  $('view-menu').hidden = !followed || followed === FLY;
   notice('');
   if (followed !== FLY) return;
   view.startFlying();
@@ -921,16 +940,16 @@ function keepPlace(key) {
 }
 
 function showCars(on) {
-  $('cars').hidden = !on;
+  $('cars-drawer').classList.toggle('open', on);
   $('cars-open').setAttribute('aria-expanded', String(on));
 }
 let shownLock = null;
 $('lock').onchange = (e) => town.manage(e.target.checked ? 'lock' : 'unlock');
-$('cars-open').onclick = () => showCars($('cars').hidden);
+$('cars-open').onclick = () => showCars(!$('cars-drawer').classList.contains('open'));
 
 /** Keeps the host's list up to date without replacing buttons that are about to be pressed. */
 function listDrivers() {
-  if ($('cars').hidden) return;
+  if (!$('cars-drawer').classList.contains('open')) return;
   if (town.locked !== shownLock) $('lock').checked = shownLock = town.locked;
   const rows = new Map([...$('cars-list').children].map((li) => [li.dataset.id, li]));
   for (const { id, name, state } of town.drivers) {
@@ -995,9 +1014,10 @@ async function join(which) {
   $('town-new').disabled = $('town-join').disabled = true;
   try {
     const host = hostKeys().find((h) => h.code === which.code)?.key;
-    await enter(await SharedTown.join({ ...myPlace(which.code), ...which, host, watch: $('town-watch').checked }, ownCar, townEvents));
+    const link = DIRECT ? (await import('./peers.js')).direct(which) : undefined;
+    await enter(await SharedTown.join({ ...myPlace(which.code), ...which, host, watch: $('town-watch').checked }, ownCar, townEvents, link));
     keepPlace(town.key);
-    if (town.hostKey) {
+    if (town.hostKey && !DIRECT) {       // a world in this page does not outlast it
       const others = hostKeys().filter((h) => h.code !== town.code);
       store.set('hosting', JSON.stringify([{ code: town.code, key: town.hostKey }, ...others].slice(0, 30)));
     }
@@ -1033,10 +1053,19 @@ $('town-form').onsubmit = (e) => {
 };
 $('town-cancel').onclick = () => $('town-dialog').close();
 $('town-leave').onclick = async () => {
+  if (town.link.hosting && !confirm(t('This page runs the world. If you leave, it closes for everyone.'))) return;
   town.close();
   await enter(null);
   notice(t('You are back in your own world.'));
 };
+
+/** Asks before closing a page that others are using. */
+addEventListener('beforeunload', (e) => { if (town?.link.hosting) e.preventDefault(); });
+
+// ---- about ----
+
+$('about-version').textContent = t('Version {number}', { number: version });
+$('about-open').onclick = () => $('about').showModal();
 
 // ---- speed test ----
 
@@ -1169,9 +1198,8 @@ try {
     if (offerStarter) $('start-dialog').showModal();
   }
   const invited = new URLSearchParams(location.search).get('world');
-  if (invited && !WORLDS) notice(t('This page is not connected to a world server.'), 'bad', 0);
-  else if (invited) {
-    $('town-wanted').value = invited.slice(0, 4);
+  if (invited) {
+    $('town-wanted').value = invited.slice(0, DIGITS);
     $('town-open').click();
   }
   requestAnimationFrame((now) => { last = now; fpsSince = now; requestAnimationFrame(frame); });

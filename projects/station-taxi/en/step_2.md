@@ -15,13 +15,13 @@ Your car already drives safely, using the rules you built in the first three pro
 
 --- task ---
 
-Click **Open the lab** at the top of this page.
+Click **Open Beep Town** at the top of this page.
 
 If it asks about blocks you already have, choose **Use the project’s blocks** to start this project from the beginning.
 
 --- /task ---
 
-<div class="print-only">Ask the person running your club for the address of the lab.</div>
+<div class="print-only">Ask the person running your club for the address of Beep Town.</div>
 
 --- task ---
 
@@ -33,7 +33,7 @@ Think about your passengers. Do they want to be quick, comfortable or noticed?
 
 --- task ---
 
-Open the **View** menu and choose **Whole map**. Find the **railway station**, then count the level crossings.
+Click the **View** button, at the top left of the world, and choose **Whole map**. Find the **railway station**, then count the level crossings.
 
 --- /task ---
 
@@ -45,7 +45,7 @@ Read the rules in your program. What is each one for?
 
 --- task ---
 
-**Test:** Click **Drive** and watch for half a minute. Then choose **Behind the car** in the **View** menu.
+**Test:** Click **Drive** and watch for half a minute. Then choose **Behind the car** from the **View** button.
 
 --- /task ---
 

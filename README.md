@@ -1,4 +1,4 @@
-# Self-driving lab
+# Beep Town
 
 A browser prototype in which children use blocks to program a self-driving car. It uses the circuit and models from the Driving demo, with [Blockly](https://www.npmjs.com/package/blockly) for the blocks and [Three.js](https://www.npmjs.com/package/three) for the 3D view.
 
@@ -28,42 +28,43 @@ Then open http://localhost:5173.
 
 ## Put it on GitHub Pages
 
-[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) can host the lab and the projects page for nothing, at an address that works anywhere. This folder is the whole repository.
+[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) can host Beep Town and the projects page for nothing, at an address that works anywhere. This folder is the whole repository.
 
 1. Make a repository on GitHub, and push this folder to its `main` branch.
 2. In the repository, open **Settings**, then **Pages**. Under **Build and deployment**, choose **GitHub Actions** as the [source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 3. In the **Actions** tab, run **Publish on GitHub Pages**. After that, it runs each time something is pushed to `main`.
 
-The lab is then at `https://<account>.github.io/<repository>/`, and the projects are at `projects.html` below that.
+Beep Town is then at `https://<account>.github.io/<repository>/`, and the projects are at `projects.html` below that.
 
-- **Shared worlds are left out,** because they need `server/share.js` and GitHub Pages only sends files. Everything else works, including maps from codes. For shared worlds, use `npm run share`.
-- **The site is public.** Children's programs and ticks stay in their own browser, and the lab sends nothing. GitHub [logs the IP address of each visitor](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+- **Shared worlds run in a browser,** as GitHub Pages only sends files. The page that makes a world runs it, for others on the same network. See [Without a server](#without-a-server).
+- **The site is public.** Children's programs and ticks stay in their own browser, and Beep Town sends nothing, except in shared worlds. GitHub [logs the IP address of each visitor](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
 - **Limits:** [a site can be up to 1 GB, with about 100 GB of downloads a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). This one is about 23 MB in all, and a visitor only downloads the parts they use.
 - `npm run build:pages` makes the same files in `dist-pages`, to look at first. `dist` is not touched.
-- `licences.txt` in each build has the licences of Blockly and Three.js, which must go with their code.
+- `licences.txt` in each build has the licences of Blockly, Three.js, PeerJS, what PeerJS uses and the Nunito font, which must go with them.
 
 ## What is in it
 
 - **Sensors:** distance to the car ahead, direction to the lane centre, speed, top speed, distance to the next junction, whether the way is clear, whether the roundabout is next, junctions passed, and what the road signs say. The coloured beam and white dots follow the way the car plans to go.
 - **Actions:** drive at a speed, brake, steer, follow the lane, choose a turn, choose a roundabout exit, and say. Cars indicate by themselves unless an Advanced program chooses otherwise.
-- **Maps:** nine, from the small town to large ones made for sharing. See below.
+- **Maps:** ten, from the small town to large ones made for sharing. See below.
 - **Make a map:** choose the land, size, roads and traffic, and share the result as a 10 letter code. See below.
 - **Trains, level crossings and boats:** trains and boats on most maps, which move by themselves. A car has to wait at the barriers. See below.
 - **Road signs:** speed limits, give way signs and warnings on every map, which a car can read. See below.
-- **Traffic lights:** on four of the larger maps. The traffic obeys them, and cars can sense them. See below.
+- **Traffic lights:** on five of the larger maps. The traffic obeys them, and cars can sense them. See below.
 - **Places:** six named places on every map that a car can be sent to, and one special place on each larger map. See below.
 - **Addresses:** every road has a name and every part of it a number, so a car can be sent anywhere. See below.
 - **Decisions:** if and else, comparisons, and / or / not, and basic sums.
 - **Garage:** 20 vehicles, each with its own top speed, acceleration, brakes and cornering. Press the vehicle's picture beside the controls. The choice is remembered on that device.
-- **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭) and Restart (↻), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Also slow motion, glowing blocks, and a log that explains each choice.
-- **Menus:** World, Examples, Blocks, View and Settings along the top, with languages under the globe.
+- **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭) and Restart (↻), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Slow motion**, **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
+- **Menus:** Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app and which version it is. The number comes from `version` in `package.json`.
+- **Views:** click the button at the top left of the picture, and choose a view from those that pop out: behind the car, the driver's seat, from above or the whole map. The button then shows the picture of the view in use.
 - **Sizes:** drag the line between the blocks and the world to give either more room, or move to it with Tab and use the arrow keys. Double-click it to put it back. On a narrow page the line runs across, between the world above and the blocks below. The device remembers both places.
 - **Full screen:** the button at the top right of the picture fills the screen with the world and its controls. Press it again, or Escape, to come back. The menus and blocks are out of sight until then. Where a browser cannot use the full screen, as on some phones, it fills the browser's window instead.
 - **Live values:** with Advanced blocks, click the **Live values** tab at the left of the picture to slide out a panel of what the car senses and remembers. Click it again to put it away.
 - **Local map:** click the tab at the right of the picture to slide out a map of the roads around the car. The car stays in the middle, pointing up, and the map turns round it. The small compass shows which way is north. Zoom with **+** and **−**, or by scrolling over it. It shows road names, places, parcels still to deliver and the other vehicles. Someone who is only watching sees the car they follow. The device remembers which tabs are out, and the zoom.
 - **Simple blocks:** choose **Simple** in the Blocks menu for rules such as "whenever a car ahead is close, brake". New users start here. See below.
 - **Advanced blocks:** choose **Advanced** in the Blocks menu for pedals, details of approaching vehicles, and memory. See below.
-- **Challenges:** seventeen in the town, and eleven or twelve on each larger map, listed below, each with goals, a hint and a tick when solved. Four are against the clock and two have emergencies.
+- **Challenges:** seventeen in the town, and eleven to thirteen on each larger map, listed below, each with goals, a hint and a tick when solved. Four are against the clock and two have emergencies.
 
 Changes to the blocks take effect at once. The program is saved in the browser on that device only.
 
@@ -103,7 +104,11 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/sim/sides.js` | The two sides of the road: how far a car can keep to each, and swapping left and right |
 | `src/sim/town.js` | The buildings, and the kinds of place a car can be sent to |
 | `src/shared.js` | The browser's side of a shared world |
-| `server/towns.js` | Runs shared worlds, called towns in the code, and checks what browsers send |
+| `src/towns.js` | Runs shared worlds, called towns in the code, and checks what browsers send |
+| `src/direct.js`, `src/peers.js` | Connect browsers to a world that one of them runs |
+| `src/hub.js`, `src/host-worker.js` | Run a world in the browser that made it, apart from the page |
+| `src/wire.js` | What both ends of a shared world agree on |
+| `server/towns.js` | Answers web requests for shared worlds |
 | `server/files.js` | Sends the files of the built page, compressed, and says how long browsers may keep them |
 | `server/share.js` | Serves the page and its towns to a network |
 | `src/challenges.js` | The challenges and their goals |
@@ -111,13 +116,14 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/path.js` | The learning path: the order of the projects, and the map and challenges of each |
 | `src/markup.js` | Turns the text of a project into a page |
 | `projects/` | The text, pictures and programs of each project |
-| `projects/pictures.js` | Takes a project's pictures from the lab |
+| `projects/pictures.js` | Takes a project's pictures from Beep Town |
 | `src/blocks.js`, `src/compile.js` | The blocks, and turning them into program data |
 | `src/view.js` | The 3D drawing |
 | `src/layout.js` | The line between the blocks and the world, and full screen |
 | `src/flying.js` | The camera that a watching host can fly |
 | `src/localmap.js` | The local map, drawn flat from the same map data |
 | `src/mirror.js` | The rear view mirror in the driver's view |
+| `src/look.js` | How the blocks look: shape, lettering, colours, pictures, and the menu of picture buttons |
 | `src/lamps.js` | Finds the headlamps and rear lamps in each vehicle's model, and chooses their colours |
 | `src/engines.js` | What each vehicle sounds like, and which can be heard |
 | `src/sound.js` | Plays the sounds from where the vehicles are |
@@ -140,6 +146,7 @@ Choose one in the World menu, or when making a shared world. The choice is remem
 | Island coast | 23 by 17 | 20 | 12 | Beaches, a long bridge across the bay and a lighthouse, with ships out at sea |
 | Desert | 24 by 13 | 20 | 10 | Fast cars, long straights, a flyover, one crossroads, a service station and a goods railway |
 | Harbour | 25 by 17 | 20 | 11 | Docks, warehouses, a goods railway that loops through the port, a one way road, and ships |
+| Factory town | 25 by 17 | 20 | 12 | Factories, chimneys and paved yards, a canal with bridges, traffic lights, a goods railway and a toy factory |
 | Railway town | 26 by 17 | 20 | 11 | Level crossings: a main line, a steam railway in a loop, a roundabout, a one way road and a station |
 | Lakeside park | 23 by 17 | 20 | 10 | Quiet roads through an autumn forest, a campsite and boats on a lake |
 
@@ -177,7 +184,7 @@ Choose **Make a map** in the World menu. Pick the land (countryside, town, city,
 | Kind of road | Where | What it means for a program |
 |---|---|---|
 | Bridge over a road | Castle Street over Queen Street in the Big city, and Mirage Road over Lizard Road in the Desert | Vehicles above and below do not notice each other. The ramps count as hills, so "steepness of the hill" is not 0 |
-| Bridge over water | Island coast, over the bay. Countryside, three over the river | The Island coast bridge has ramps and railings. The river bridges are flat |
+| Bridge over water | Island coast, over the bay. Countryside, three over the river, and Factory town, three over the canal | The Island coast bridge has ramps and railings. The river bridges are flat |
 | Single track road | Willow Lane in the Countryside and Bluebell Lane in High hills | There is room for one vehicle at a time. Traffic heading south or east has priority. The other end has a give way sign, and "I must give way" and "the way is clear" work there as at a junction |
 | One way road | King Street (north) and Garden Street (south) in the Big city, Warehouse Road (west, between Cargo Lane and Sailor Road) in the Harbour, and Buffer Road (south) in Railway town | "At the next junction I can turn left", and the same for straight on and right, is false where that road is one way against the car. The wrong end has no entry signs |
 
@@ -196,6 +203,7 @@ Choose **Make a map** in the World menu. Pick the land (countryside, town, city,
 | High hills | North to south, off both edges | 3 |
 | Desert | From the west to the north, off both edges | 3 |
 | Harbour | A loop round the port | 4, none on the main road |
+| Factory town | From the north to the east, off both edges | 4 |
 | Railway town | A main line off both edges, and a loop | 7 |
 
 - The lights follow the UK order: [a steady amber light, then flashing red lights, then the barriers](https://www.gov.uk/guidance/the-highway-code/road-works-level-crossings-and-tramways-288-to-307). The barriers are down for 2 seconds before a train arrives. With **Reduce motion** set on the device, the red lights stay lit instead of flashing.
@@ -209,7 +217,7 @@ Choose **Make a map** in the World menu. Pick the land (countryside, town, city,
 
 ### Boats
 
-The Island coast and Harbour have ships out at sea, and smaller boats closer in. The Countryside river and the lake in the park have only small boats. The tests check that every boat keeps to the water and that big ships stay at least 2 squares from land. Boats are for looking at: no car can reach them. See `src/sim/boats.js`.
+The Island coast and Harbour have ships out at sea, and smaller boats closer in. The Countryside river, the canal in Factory town and the lake in the park have only small boats. The tests check that every boat keeps to the water and that big ships stay at least 2 squares from land. Boats are for looking at: no car can reach them. See `src/sim/boats.js`.
 
 ### Road signs
 
@@ -223,7 +231,7 @@ Every map has signs on the driver's side of the road, in the style of [UK signs]
 | Blue circle with an arrow | One way road |
 | Red circle with a white bar | No entry. It stands at the wrong end of a one way road. Cars do not sense it, as the road is not offered as a turn |
 
-- Limits are 30 mph in the town, city, harbour and park, 40 in the countryside, hills, coast and railway town, and 60 in the desert. They drop to 20 by schools and zebra crossings, and are at most 30 on short roads. In km/h the signs show 30, 50, 60 and 100.
+- Limits are 30 mph in the town, city, harbour, factory town and park, 40 in the countryside, hills, coast and railway town, and 60 in the desert. They drop to 20 by schools and zebra crossings, and are at most 30 on short roads. In km/h the signs show 30, 50, 60 and 100.
 - **Signs do not control a car.** The program has to read them and choose what to do. The built-in traffic drives at about 20 mph, so it keeps within every limit. An emergency vehicle on a call may go faster.
 - **Simple:** "drive at the speed limit", and rules for "the signs warn of a bend" and "the signs warn of a crossing or school". **Starter** adds the speed limit as a number and "the signs warn of" anything. **Advanced** adds the limit on the next sign, what the next sign is, and how far away it is. All are in the Signs menu.
 - A car reads signs up to 12 car lengths ahead on the way it plans to go. "The signs warn of" is true from 4 car lengths before the sign until the car has passed what it warns of.
@@ -235,7 +243,7 @@ Every map has signs on the driver's side of the road, in the style of [UK signs]
 | Map | Where |
 |---|---|
 | Big city | All five crossroads |
-| Desert | The crossroads |
+| Desert, Factory town | The crossroads |
 | Countryside, Island coast | One T-junction each |
 
 The other maps have none, and there are none on any main road, so programs that only drive laps are not affected.
@@ -323,16 +331,16 @@ A real map also needs the other places, set back at least 2 squares from a junct
 
 ## Projects
 
-`projects.html` is a separate page with the learning path: six projects, from the town up to a map that children make. It never loads the lab, so it opens quickly, and it can stay open in another tab or on another device. It follows the [3-2-1 structure of the Raspberry Pi Foundation's paths](https://www.raspberrypi.org/blog/free-coding-resources-children-young-people-digital-making-independence/): three Explore projects, two Design projects and one Invent project.
+`projects.html` is a separate page with the learning path: six projects, from the town up to a map that children make. It never loads Beep Town, so it opens quickly, and it can stay open in another tab or on another device. It follows the [3-2-1 structure of the Raspberry Pi Foundation's paths](https://www.raspberrypi.org/blog/free-coding-resources-children-young-people-digital-making-independence/): three Explore projects, two Design projects and one Invent project.
 
-- All six are written in full: **First drive**, **Rules of the road**, **Special delivery**, **Station taxi**, **City driver** and **Your own service**. The last one has no map, challenges or starting blocks of its own, so the lab keeps the ones a child already has.
-- **Open the lab** opens the lab in its own tab, on the project's map, with its blocks and first challenge. If a child already has blocks, the lab asks before it replaces them. **Projects**, in the lab, goes back.
+- All six are written in full: **First drive**, **Rules of the road**, **Special delivery**, **Station taxi**, **City driver** and **Your own service**. The last one has no map, challenges or starting blocks of its own, so Beep Town keeps the ones a child already has.
+- **Open Beep Town** opens Beep Town in its own tab, on the project's map, with its blocks and first challenge. If a child already has blocks, Beep Town asks before it replaces them. **Projects**, in Beep Town, goes back.
 - Opening a project sets **Drive on the** to Left, because the projects are written for that.
-- Ticks for tasks and questions are kept on the device. On the same device and address, the page also shows which of the project's challenges have been solved in the lab.
+- Ticks for tasks and questions are kept on the device. On the same device and address, the page also shows which of the project's challenges have been solved in Beep Town.
 - **Print** prints every step of a project, without the answers to the quiz.
 - The projects are in English only for now.
 
-To write another project, make a folder in `projects/` with its `id` from `src/path.js`. The files follow the Code Club layout, so they can be used there too: `en/meta.yml`, `en/step_1.md` and so on, `en/quiz1/`, `en/images/`, and `en/resources/starter.json` with the blocks to start from. For pictures of blocks and the lab, list them in `en/resources/pictures.json`, start the lab, then run:
+To write another project, make a folder in `projects/` with its `id` from `src/path.js`. The files follow the Code Club layout, so they can be used there too: `en/meta.yml`, `en/step_1.md` and so on, `en/quiz1/`, `en/images/`, and `en/resources/starter.json` with the blocks to start from. For pictures of blocks and Beep Town, list them in `en/resources/pictures.json`, start Beep Town, then run:
 
 ```bash
 npm run pictures first-drive http://localhost:5173
@@ -360,18 +368,19 @@ These are in the town. A clean lap, Read the signs, Good manners (not in the des
 | Parcel round | Collect from the shop and deliver to three houses | Planning the order of several stops |
 | Answer the call | Drive an emergency vehicle to two calls | Following a route, stopping in the right place, giving way in a hurry |
 
-Each larger map has one of its own. Three share Green for go, and two share Mind the train:
+Each larger map has one of its own. Four share Green for go, and three share Mind the train:
 
 | Challenge | Map | Goal |
 |---|---|---|
-| Green for go | Big city, Island coast, Desert | Go through 3 sets of traffic lights without passing a red one |
+| Green for go | Big city, Island coast, Desert, Factory town | Go through 3 sets of traffic lights without passing a red one |
 | Harvest | Countryside | Collect from the farm, then deliver to the shop and school |
 | Up to the lookout | High hills | Climb to the lookout, then go down to the hospital |
 | City errands | Big city | Stop at the town hall, hospital and school |
 | Round the bay | Island coast | Take supplies from the shop to the lighthouse |
 | Desert crossing | Desert | Stop at the service station, then the hospital and school |
-| Mind the train | Railway town, Harbour | Go over 4 level crossings without passing the lights once the barriers are down |
+| Mind the train | Railway town, Harbour, Factory town | Go over 4 level crossings without passing the lights once the barriers are down |
 | Load the ship | Harbour | Take goods from the shop to the docks |
+| Toys for the shop | Factory town | Take toys from the toy factory to the shop |
 | Catch the train | Railway town | Take a passenger from the blue house to the station |
 | Camping trip | Lakeside park | Take food from the shop to the campsite |
 
@@ -433,6 +442,18 @@ whenever a car ahead is close
 - Tests solve six challenges with these blocks alone: A clean lap, Into town, Good manners, Make way, School run and Parcel round. Others, such as Every exit, may need counting or comparing, which starts at **Starter**.
 - "whenever" blocks are also in the Start menu of Starter and Advanced. A program without "again and again" always follows its lane by itself, whichever level is chosen.
 - To add a situation, add a line to `SITUATIONS` in `src/sim/interpreter.js`.
+
+## How the blocks look
+
+`src/look.js` gives [Blockly](https://docs.blockly.com/guides/configure/appearance/css/) its own look here:
+
+- **Menu:** a picture button for each kind of block. When there are more than seven, or the screen is small, each button is one line.
+- **Pictures on blocks:** on every block that starts something or does something. Blocks that fit inside others have none, so that long sums and questions stay short. A test checks that no block is missed.
+- **Shape:** rounder corners, and a hump on blocks that start something. If a program from before this has blocks that would now touch, they are moved apart as it opens.
+- **Lettering:** [Nunito](https://www.npmjs.com/package/@fontsource/nunito), sent with the page and never from another site. Its licence is in `licences.txt`.
+- **Shadows:** only with **Better** graphics, to leave more time for the 3D view on slower devices.
+
+None of this is saved with a program.
 
 ## Events
 
@@ -501,7 +522,7 @@ Cars change gear by themselves unless the program has a gear block. Any gear blo
 - Vehicles rev very differently, so compare "my engine revs" with a part of "my highest revs". The example "Change gear yourself" does this.
 - In the driver's seat, the rear view mirror shows the road behind, with left and right swapped as in a real one. In a narrow window it moves towards the driver so that it can still be seen.
 - **Looking left and right:** in the driver's seat, press the arrow at the side of the picture to look that way, and press it again to look ahead. Holding the arrow, or the left or right arrow key, looks only until it is let go. The driver leans to the side window, so the frame of the car does not hide what is coming at a junction. It changes only the picture: the car's sensors already see all round, and the program drives as before. The arrow keys keep their usual jobs in the program and in the menus.
-- **Looking both ways by itself:** while the car waits to give way, the driver looks right, left and right again, then ahead, and repeats until the car moves off. When driving on the right it starts with the left. At a roundabout the driver looks only towards the traffic coming round. It does not happen at traffic lights, on single track roads, or while the car is paused, and pressing an arrow takes over. Turn it off with **View > Look both ways at junctions**. It starts turned off on a device that is set to reduce motion.
+- **Looking both ways by itself:** while the car waits to give way, the driver looks right, left and right again, then ahead, and repeats until the car moves off. When driving on the right it starts with the left. At a roundabout the driver looks only towards the traffic coming round. It does not happen at traffic lights, on single track roads, or while the car is paused, and pressing an arrow takes over. Turn it off with **Look both ways at junctions**, below the picture. It starts turned off on a device that is set to reduce motion.
 - In the driver's seat, the band round the speedometer is the rev counter, with a red part at the top. The number in the middle is the gear: white on blue for automatic, blue on yellow for manual.
 
 ### Surrounding vehicles
@@ -580,7 +601,7 @@ For a class sharing one room, headphones are a good idea, or sound on the host's
 
 ## Shared worlds
 
-Several people can drive their own cars in the same world.
+Several people can drive their own cars in the same world. This is how it works with `npm run share`. On GitHub Pages no server is needed, with the differences [below](#without-a-server).
 
 1. On one computer, run `npm run share` and leave it running. It prints the address for other devices on the same network.
 2. One person opens that address, chooses **Shared world** in the World menu, then **Make a new world**, gives it a name such as Class 5 Monday and chooses a map. For a map someone has made, choose **Type a map code…**, or pick it by name if it is the last one used on that device. It is given a 4 digit number. Tick **Only watch** first to host without a car.
@@ -592,7 +613,7 @@ Several people can drive their own cars in the same world.
   - Drag the picture to look round, and scroll to move towards or away from the middle of it.
   - The up and down arrow keys fly forwards and backwards, and left and right turn. Page Up and Page Down change the height. W, A, S and D also move, with E and Q for up and down, and Shift goes faster. There are buttons for touch screens.
   - The local map follows the camera. Nobody else can see where it is. It can pass through buildings, but not the ground.
-- The person who made the world is its host, whether watching or driving. **Manage cars** lists every driver, and the host can:
+- The person who made the world is its host, whether watching or driving. The **Manage cars** tab, at the top right of the picture, slides out a list of every driver. Click it again to put it away. The host can:
   - **Stop** a car, which takes it off the road. Its driver is told, and can press **Drive** again.
   - **Restart** a car from a starting place, using its driver's current program and vehicle. This also starts a stopped car.
   - **Remove** a car, which sends its driver back to their own town. They can join again if they still have the number, unless the world is locked.
@@ -610,6 +631,20 @@ Several people can drive their own cars in the same world.
 - **Slow networks:** a first visit downloads about 1.5 MB, most of it 3D models. Browsers keep the files, so later visits download very little. A count shows how much of a map has arrived. If the page is put on another web server, turn on gzip there for `.glb` files too, or a first visit is about 8 MB.
 - To keep it to one computer for testing, run `HOST=127.0.0.1 npm run share`.
 
+### Without a server
+
+A build for GitHub Pages (`npm run build:pages`) has shared worlds that need no server of yours. The browser that makes a world runs it, and the others connect straight to that browser with [WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API).
+
+1. One person opens the page, chooses **Shared world**, then **Make a new world**. It is given a 6 digit number.
+2. Everyone else opens the same page on the same network, chooses **Shared world** and types the number.
+
+- **Keep the host's page open.** Closing or reloading it, choosing **Leave**, or letting the computer sleep ends the world for everyone. The page asks first where it can. It can be behind another tab, as the world runs in a [worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API).
+- **It needs the internet to join.** Browsers cannot find each other alone, so the public service of [PeerJS](https://peerjs.com/docs/) introduces them. [Programs and pictures of the world do not go through it](https://github.com/peers/peerjs-server), but it does see each device's IP address and connection details. Check that your school allows this. Those already in a world carry on if the service stops.
+- **It works only within one network.** No servers are set up to find a way across the internet. Some school networks also stop devices from reaching each other, or from finding each other by [the private names that browsers use in place of addresses](https://datatracker.ietf.org/doc/html/draft-ietf-mmusic-mdns-ice-candidates). The page says so after about 15 seconds.
+- Connections between browsers [are always encrypted](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels). The number is still not a password, so lock the world once everyone is in.
+- The host's computer sends every picture of the world to each device, so choose a reasonably quick one.
+- To try it on your own network before publishing, run `npm run dev -- --mode pages --host` and open the "Network" address on each device. That only sends the page: the world still runs in the host's browser.
+
 ## Junctions
 
 - At a crossroads, every turn is possible. At a T-junction, the car goes straight on if there is no turn the chosen way, or left if the road ends. The car starts in the lane that has every side road on its left.
@@ -623,7 +658,7 @@ Several people can drive their own cars in the same world.
 - "The way is clear" relies on other vehicles keeping to the turn they have chosen. A program that changes its mind at the last moment can still surprise you.
 - Half of the traffic in the town, and all of it on the larger maps, uses the side roads, in a fixed pattern.
 - A car stuck against a tree cannot reverse. Use Restart.
-- Shared worlds have been tested with two browser tabs on one Mac, and in automatic tests, but not on Chromebooks or a school network.
+- Shared worlds have been tested with two browser tabs on one Mac, and in automatic tests, but not on Chromebooks or a school network. Worlds that run in a browser have been tested with two copies of Chrome on one Mac, connected within that Mac, but not yet between two devices.
 
 Only the saloon has a real cockpit. In the driver's view, the other vehicles use its dashboard at their own height, without their own bodywork. The tractors, the loader and the racing cars have one seat, so there the driver, wheel and dial are in the middle.
 

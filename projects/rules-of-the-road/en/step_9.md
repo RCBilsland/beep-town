@@ -12,6 +12,6 @@ The next project is [Special delivery](./projects.html?project=special-delivery)
 
 <div class="no-print">
 
-See [all the projects](./projects.html), or go back to the lab and try more of the challenges in the list.
+See [all the projects](./projects.html), or go back to Beep Town and try more of the challenges in the list.
 
 </div>

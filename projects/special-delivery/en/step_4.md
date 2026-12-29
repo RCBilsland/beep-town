@@ -29,7 +29,7 @@ From **Drive**, put a `brake`{:class="labdrive"} block inside it.
 
 **Test:** Click **Restart**, then **Drive**.
 
-Your car should stop outside the red house. After 2 seconds the lab tells you that you have stopped there, and your passenger can get in.
+Your car should stop outside the red house. After 2 seconds Beep Town tells you that you have stopped there, and your passenger can get in.
 
 --- /task ---
 

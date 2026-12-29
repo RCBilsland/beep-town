@@ -58,7 +58,7 @@ title: My vehicle keeps bumping
 title: My vehicle never gets to a stop
 ---
 
-- Click **Whole map** in the **View** menu and follow it. Is it on the way, or has it already been there?
+- Choose **Whole map** from the **View** button and follow it. Is it on the way, or has it already been there?
 - Check that each rule starts from the stop before it.
 - On a big map, a round can take longer than three minutes. Try stops that are closer together.
 

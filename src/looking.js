@@ -8,7 +8,7 @@ import { VEHICLES } from './sim/vehicles.js';
 const QUICK = 350;                       // milliseconds
 const WAYS = { ArrowLeft: 'left', ArrowRight: 'right' };
 /** Where the arrow keys already do something else. */
-const BUSY = '#editor, .menu, select, input, textarea, dialog, .blocklyWidgetDiv, .blocklyDropDownDiv';
+const BUSY = '#editor, #bar, .items, select, input, textarea, dialog, .blocklyWidgetDiv, .blocklyDropDownDiv';
 
 const SLOW = 0.1;                        // squares a second: as good as stopped
 const BACK = 0.1;                        // a car at the line may be just over the end of its road

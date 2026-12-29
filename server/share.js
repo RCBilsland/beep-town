@@ -14,6 +14,6 @@ const towns = new Towns();
 
 createServer((request, response) => towns.handle(request, response, () => serveFile(request, response))).listen(PORT, HOST, () => {
   const addresses = HOST ? [] : Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal).map((a) => a.address);
-  console.log(['', 'The self-driving lab is ready. Keep this window open.', '', `  On this computer:  http://localhost:${PORT}`,
+  console.log(['', 'Beep Town is ready. Keep this window open.', '', `  On this computer:  http://localhost:${PORT}`,
     ...addresses.map((a) => `  On this network:   http://${a}:${PORT}`), ''].join('\n'));
 });

@@ -3,18 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Self-driving lab</title>
-  <link rel="icon" href="data:,">
+  <title>Beep Town</title>
+  <link rel="icon" type="image/svg+xml" href="./src/images/icon.svg">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-  <header>
-    <h1>Self-driving lab</h1>
+  <header id="bar">
+    <h1><img src="./src/images/logo.svg" alt="Beep Town" width="162" height="36"></h1>
     <nav id="menus" aria-label="Menus">
-      <div class="menu">
-        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Language" title="Language"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2 10h16M10 2c-6 5-6 11 0 16M10 2c6 5 6 11 0 16"/><circle cx="10" cy="10" r="8"/></svg></button>
-        <div class="items" role="menu" aria-label="Language" hidden>
-          <div role="none"><select id="language" hidden></select></div>
+      <div class="menu driving">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">Blocks</button>
+        <div class="items" role="menu" aria-label="Blocks" hidden>
+          <div role="none"><select id="level" hidden><option value="simple">Simple</option><option value="starter">Starter</option><option value="advanced">Advanced</option></select></div>
+        </div>
+      </div>
+      <div class="menu driving">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">Examples</button>
+        <div class="items" role="menu" aria-label="Examples" hidden>
+          <div role="none"><select id="example" data-actions hidden><option value="" hidden></option></select></div>
         </div>
       </div>
       <div class="menu driving">
@@ -28,37 +34,10 @@
           <button id="town-open" type="button" role="menuitem" class="item apart" disabled>Shared world</button>
         </div>
       </div>
-      <div class="menu driving">
-        <button type="button" aria-haspopup="menu" aria-expanded="false">Examples</button>
-        <div class="items" role="menu" aria-label="Examples" hidden>
-          <div role="none"><select id="example" data-actions hidden><option value="" hidden></option></select></div>
-        </div>
-      </div>
-      <div class="menu driving">
-        <button type="button" aria-haspopup="menu" aria-expanded="false">Blocks</button>
-        <div class="items" role="menu" aria-label="Blocks" hidden>
-          <div role="none"><select id="level" hidden><option value="simple">Simple</option><option value="starter">Starter</option><option value="advanced">Advanced</option></select></div>
-        </div>
-      </div>
       <div class="menu watching" hidden>
         <button type="button" aria-haspopup="menu" aria-expanded="false">Watch</button>
         <div class="items" role="menu" aria-label="Watch" hidden>
           <div role="none"><select id="watch" hidden></select></div>
-        </div>
-      </div>
-      <div class="menu">
-        <button type="button" aria-haspopup="menu" aria-expanded="false">View</button>
-        <div class="items" role="menu" aria-label="View" hidden>
-          <div role="none" id="view-label">
-            <select id="view" hidden>
-              <option value="chase">Behind the car</option>
-              <option value="driver">Driver’s seat</option>
-              <option value="above">From above</option>
-              <option value="circuit">Whole map</option>
-            </select>
-          </div>
-          <div role="none" class="apart"><input type="checkbox" id="glance" aria-label="Look both ways at junctions" checked hidden></div>
-          <div role="none" class="driving"><input type="checkbox" id="sensors" aria-label="Show sensors" checked hidden></div>
         </div>
       </div>
       <div class="menu">
@@ -79,16 +58,24 @@
           <div role="none" class="apart"><input type="checkbox" id="sound" aria-label="Sound" hidden></div>
           <div role="none" class="driving"><input type="checkbox" id="emergency" aria-label="Emergencies" hidden></div>
           <button id="test" type="button" role="menuitem" class="item driving">Speed test</button>
+          <button id="about-open" type="button" role="menuitem" class="item apart">About</button>
         </div>
       </div>
     </nav>
-    <a id="projects" href="./projects.html" target="lab-projects">Projects</a>
     <div id="town" hidden>
       <span><strong id="town-title-now"></strong>, number <strong id="town-code"></strong></span>
       <span id="town-you">You are <strong id="town-me"></strong></span>
       <span id="town-here"></span>
-      <button id="cars-open" type="button" aria-expanded="false" aria-controls="cars" hidden>Manage cars</button>
       <button id="town-leave" type="button">Leave</button>
+    </div>
+    <div id="menus-end">
+      <a id="projects" href="./projects.html" target="lab-projects">Projects</a>
+      <div class="menu">
+        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Language" title="Language"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2 10h16M10 2c-6 5-6 11 0 16M10 2c6 5 6 11 0 16"/><circle cx="10" cy="10" r="8"/></svg></button>
+        <div class="items" role="menu" aria-label="Language" hidden>
+          <div role="none"><select id="language" hidden></select></div>
+        </div>
+      </div>
     </div>
   </header>
   <main>
@@ -97,6 +84,26 @@
     <section id="world" aria-label="Your car">
       <div id="stage">
         <canvas id="canvas" tabindex="-1"></canvas>
+        <div id="view-bar">
+          <div id="view-menu" class="menu">
+            <button id="view-open" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="View" title="View">
+              <svg data-for="chase" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 11l1.8-5h8.4L18 11M4 11h16v6H4zM6 17v2.5M18 17v2.5M7 14h2M15 14h2"/></svg>
+              <svg data-for="driver" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" hidden><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.3 10.5l6.6.8M20.7 10.5l-6.6.8M12 14.2V21"/></svg>
+              <svg data-for="above" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" hidden><rect x="7" y="2.5" width="10" height="19" rx="3.5"/><path d="M9 9l1-1.5h4L15 9M9 16.5h6M7 10.5H5M17 10.5h2"/></svg>
+              <svg data-for="circuit" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" hidden><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14"/></svg>
+            </button>
+            <div class="items" role="menu" aria-label="View" hidden>
+              <div role="none">
+                <select id="view" hidden>
+                  <option value="chase">Behind the car</option>
+                  <option value="driver">Driver’s seat</option>
+                  <option value="above">From above</option>
+                  <option value="circuit">Whole map</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
         <div id="values-drawer" class="drawer" hidden>
           <div id="values-panel" class="drawer-panel"><ul id="values" aria-label="What the car senses and remembers"></ul></div>
           <button class="drawer-tab" type="button" aria-expanded="false" aria-controls="values-panel">Live values</button>
@@ -111,6 +118,14 @@
             </div>
           </div>
         </div>
+        <div id="cars-drawer" class="drawer" hidden>
+          <button id="cars-open" class="drawer-tab" type="button" aria-expanded="false" aria-controls="cars">Manage cars</button>
+          <section id="cars" class="drawer-panel" aria-label="Manage cars">
+            <label class="check"><input type="checkbox" id="lock"> Lock, so nobody new can join</label>
+            <p id="cars-none">Nobody has joined yet.</p>
+            <ul id="cars-list"></ul>
+          </section>
+        </div>
         <p id="bubble" hidden></p>
         <p id="where" hidden></p>
         <button id="look-left" class="look" type="button" aria-label="Look left" title="Look left (left arrow key)" aria-keyshortcuts="ArrowLeft" hidden>◀</button>
@@ -123,11 +138,6 @@
           <button id="fly-back" type="button" aria-label="Fly backwards" title="Fly backwards">▼</button>
           <button id="fly-up" type="button" aria-label="Go higher" title="Go higher">⇧</button>
         </div>
-        <section id="cars" aria-label="Manage cars" hidden>
-          <label class="check"><input type="checkbox" id="lock"> Lock, so nobody new can join</label>
-          <p id="cars-none">Nobody has joined yet.</p>
-          <ul id="cars-list"></ul>
-        </section>
         <button id="full" type="button"><svg class="more" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="less" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
         <p id="notice" role="status">Loading…</p>
       </div>
@@ -135,8 +145,12 @@
         <button id="drive" type="button" class="primary icon" data-does="drive" aria-label="Drive" title="Drive" disabled><svg class="drive" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg><svg class="pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><svg class="stop" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
         <button id="step" type="button" class="icon" aria-label="One decision" title="One decision" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5v14l11-7zM17 5h3v14h-3z"/></svg></button>
         <button id="restart" type="button" class="icon" aria-label="Restart" title="Restart" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="line" d="M18.4 8A7.5 7.5 0 1 0 19.5 12"/><path d="M20.8 3.5v7h-7z"/></svg></button>
-        <label class="check"><input type="checkbox" id="slow"> Slow motion</label>
         <button id="garage-open" type="button" disabled><img id="my-picture" alt=""><span id="my-vehicle"></span></button>
+        <div id="ticks">
+          <label><input type="checkbox" id="slow"> Slow motion</label>
+          <label><input type="checkbox" id="sensors" checked> Show sensors</label>
+          <label><input type="checkbox" id="glance" checked> Look both ways at junctions</label>
+        </div>
         <span id="fps"></span>
       </div>
       <div id="panel" class="driving">
@@ -192,7 +206,7 @@
     <h2 id="town-title">Shared world</h2>
     <p>Drive your car among other people’s. Everyone with the same number is in the same world.</p>
     <form id="town-form">
-      <label>World number <input id="town-wanted" required maxlength="4" pattern="[0-9]{4}" title="4 digits" inputmode="numeric" autocomplete="off"></label>
+      <label>World number <input id="town-wanted" required inputmode="numeric" autocomplete="off"></label>
       <button id="town-join" type="submit" class="primary">Join</button>
     </form>
     <p id="town-problem" role="alert"></p>
@@ -206,7 +220,8 @@
         <button id="town-new" type="submit">Make</button>
       </form>
       <p id="town-map-about"></p>
-      <p>It is given a 4 digit number for everyone else to type.</p>
+      <p>It is given a number for everyone else to type.</p>
+      <p id="town-direct" hidden>This page runs the world, so keep it open. Everyone must be on the same network.</p>
     </details>
     <label class="check"><input type="checkbox" id="town-watch"> Only watch, without a car of my own</label>
     <div><button id="town-cancel" type="button">Cancel</button></div>
@@ -232,6 +247,20 @@
     <p id="verdict"></p>
     <textarea id="details" rows="8" readonly aria-label="Speed test details"></textarea>
     <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+  <dialog id="about" aria-labelledby="about-title">
+    <h2 id="about-title"><img src="./src/images/icon.svg" alt="" width="40" height="40"> <span>About Beep Town</span></h2>
+    <p id="about-version"></p>
+    <p>Produced by Robert C Bilsland, CTO of COCO Software, in collaboration with Claude Code.</p>
+    <div class="logos">
+      <a href="https://cocosoftware.io/" target="_blank" rel="noopener"><img src="./src/images/coco-software.png" alt="COCO Software" width="196" height="56"></a>
+      <a href="https://claude.com/" target="_blank" rel="noopener"><img src="./src/images/claude.svg" alt="Claude" width="183" height="40"></a>
+    </div>
+    <div class="logos">
+      <a href="https://kenney.nl/" target="_blank" rel="noopener"><img src="./src/images/kenney.svg" alt="Featuring Kenney assets" width="96" height="96"></a>
+      <p>The 3D assets are from Kenney (www.kenney.nl).</p>
+    </div>
+    <form method="dialog" class="end"><button autofocus class="primary">Close</button></form>
   </dialog>
   <script type="module" src="./src/start.js"></script>
 </body>

@@ -12,6 +12,6 @@ You have finished all three **Explore** projects. In the next one, [Station taxi
 
 <div class="no-print">
 
-See [all the projects](./projects.html), or go back to the lab and try more of the challenges in the list.
+See [all the projects](./projects.html), or go back to Beep Town and try more of the challenges in the list.
 
 </div>

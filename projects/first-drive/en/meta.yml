@@ -11,7 +11,7 @@ copyedit: false
 last_tested: "2026-12-27"
 steps:
   - title: What you will make
-  - title: Open the lab
+  - title: Open Beep Town
   - title: Set off
     completion:
       - engaged

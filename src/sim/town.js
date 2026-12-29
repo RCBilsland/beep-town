@@ -83,6 +83,7 @@ export const PLACES = {
   lighthouse: { name: 'lighthouse', colour: '#b3263a', model: 'made/lighthouse' },
   station: { name: 'railway station', colour: '#9c3f1e', model: 'industry/building-p' },
   docks: { name: 'docks', colour: '#23607a', model: 'industry/building-s' },
+  factory: { name: 'toy factory', colour: '#8c2f5a', model: 'industry/building-m' },
   campsite: { name: 'campsite', colour: '#4d7a2c', model: 'homes/building-type-k' },
   services: { name: 'service station', colour: '#2d6b4f', model: 'city/building-h' },
 };

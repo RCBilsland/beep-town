@@ -56,6 +56,7 @@ const DELIVERIES = Object.entries({
   coast: ['12 Gull Lane', ['20 Harbour Road', '25 Anchor Lane', '22 Causeway Road']],
   desert: ['41 Camel Road', ['30 Oasis Road', '22 Scorpion Road', '30 Sunrise Road']],
   harbour: ['6 Cargo Lane', ['20 Sailor Road', '40 Ferry Road', '12 Warehouse Road']],
+  industrial: ['12 Copper Road', ['20 Canal Road', '10 Bridge Lane', '30 Toymaker Road']],
   railway: ['12 Platform Road', ['30 Engine Road', '20 Sleeper Road', '12 Station Road']],
   park: ['5 Duck Lane', ['12 Campsite Lane', '20 Badger Road', '30 Heron Road']],
 }).flatMap(([map, [one, several]]) => [
@@ -104,7 +105,7 @@ export const CHALLENGES = [
     goals: [{ text: 'Lap', target: 1, count: lapsDone, percent: true }],
   },
   {
-    id: 'lights', maps: ['city', 'coast', 'desert'], made: (map) => map.lights.length > 0, name: 'Green for go',
+    id: 'lights', maps: ['city', 'coast', 'desert', 'industrial'], made: (map) => map.lights.length > 0, name: 'Green for go',
     brief: 'Go through 3 sets of traffic lights without passing a red one.',
     hint: 'The lights are away from the main road, so turn off first. When should your car stop, and what tells it to go again?',
     goals: [{ text: 'Lights', target: 3, count: (car) => car.trip.greens }],
@@ -126,7 +127,7 @@ export const CHALLENGES = [
     goals: [{ text: 'Side roads', target: 4, count: (car) => car.trip.sides.length }],
   },
   {
-    id: 'manners', maps: ['town', 'countryside', 'hills', 'city', 'coast', 'harbour', 'railway', 'park'], name: 'Good manners',
+    id: 'manners', maps: ['town', 'countryside', 'hills', 'city', 'coast', 'harbour', 'industrial', 'railway', 'park'], name: 'Good manners',
     brief: 'Go through 10 junctions where you may have to give way.',
     hint: 'Look at two things together: how close the junction is, and whether the way is clear.',
     goals: [{ text: 'Junctions', target: 10, count: (car) => car.trip.giveWays }],
@@ -165,7 +166,7 @@ export const CHALLENGES = [
     goals: [{ text: 'Right turns', target: 10, count: (car) => car.trip.rights }],
   },
   {
-    id: 'way', maps: ['town', 'countryside', 'hills', 'coast', 'desert', 'harbour', 'railway', 'park'], name: 'Make way', emergencies: true,
+    id: 'way', maps: ['town', 'countryside', 'hills', 'coast', 'desert', 'harbour', 'industrial', 'railway', 'park'], name: 'Make way', emergencies: true,
     brief: 'Let an emergency vehicle past, then finish your lap.',
     hint: 'With the Simple or Advanced blocks, how can your car tell that flashing lights are near? What should it do then, and when should it set off again?',
     goals: [
@@ -240,7 +241,7 @@ export const CHALLENGES = [
     ],
   },
   {
-    id: 'trains', name: 'Mind the train', maps: ['railway', 'harbour'],
+    id: 'trains', name: 'Mind the train', maps: ['railway', 'harbour', 'industrial'],
     made: (map) => map.railways.lines.some(({ path }) => !path.closed),   // a line that leaves the map always crosses the main road
     brief: 'Go over 4 level crossings without passing the lights once the barriers are down.',
     hint: 'Your radar sees a lowered barrier just as it sees a car. How big a gap does your car need to stop in time?',
@@ -254,6 +255,12 @@ export const CHALLENGES = [
       { text: 'Collect', target: 1, count: (car) => (car.trip.stops.includes('shop') ? 1 : 0) },
       { text: 'Docks', target: 1, count: (car) => (since('shop', car).includes('docks') ? 1 : 0) },
     ],
+  },
+  {
+    id: 'toys', name: 'Toys for the shop', maps: ['industrial'],
+    brief: 'Collect new toys from the toy factory, then take them to the shop.',
+    hint: 'The Places blocks know the way, but not when a train is coming. What should your car do at a level crossing?',
+    goals: carry('factory', 'shop', 'Shop'),
   },
   {
     id: 'catch', name: 'Catch the train', maps: ['railway'], made: (map) => 'station' in map.places,

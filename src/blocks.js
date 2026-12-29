@@ -11,13 +11,8 @@ import { unitOf } from './sim/units.js';
 import { editorWords, t } from './i18n.js';
 import { mapFor } from './sim/maps.js';
 import { WATCHED, HAPPENINGS } from './sim/events.js';
+import { MOVE, SENSE, EVENT, TRAFFIC, TOWN_COLOUR, SIGN, BLOCK_PICTURES, MENU_PICTURES, LOOK } from './look.js';
 
-const MOVE = '#d9502e';
-const SENSE = '#1c7c8c';
-const EVENT = '#8a5a00';
-const TRAFFIC = '#7a3e9d';
-const TOWN_COLOUR = '#a03a6b';
-const SIGN = '#2c7548';
 const NORMAL_SIZE = 0.75;
 
 Blockly.setLocale(editorWords);
@@ -414,6 +409,7 @@ const translated = ({ type, message0, tooltip, args0, ...rest }) => {
   const say = (text) => t(`${text}|${type}`);
   return {
     ...rest, type, message0: say(message0), tooltip: say(tooltip),
+    ...(BLOCK_PICTURES[type] && { extensions: ['picture'] }),
     ...(args0 && { args0: args0.map((a) => ({ ...a, ...(a.options && { options: a.options.map(([label, id]) => [say(label), id]) }), ...(a.text && { text: say(a.text) }) })) }),
   };
 };
@@ -457,7 +453,7 @@ const SIMPLE = {
 };
 
 const inUnits = (menu) => (metric ? JSON.parse(JSON.stringify(menu), (_, v) => (v?.type === 'car_speed' ? { ...v, inputs: { MPH: num(30) } } : v)) : menu);
-const inLanguage = (menu) => ({ ...menu, contents: menu.contents.map((c) => ({ ...c, name: t(c.name) })) });
+const inLanguage = (menu) => ({ ...menu, contents: menu.contents.map((c) => ({ ...c, name: t(c.name), icon: MENU_PICTURES[c.name] })) });
 const toolbox = (level) => inLanguage(inUnits(englishToolbox(level)));
 /** The menu of blocks, before it is translated. */
 export const englishToolbox = (level) => (level === 'simple' ? SIMPLE : fullToolbox(level === 'advanced'));
@@ -598,12 +594,11 @@ export function createEditor(element, level) {
   return Blockly.inject(element, {
     toolbox: toolbox(level),
     media: './blockly-media/',          // served with the page, never from another site
-    renderer: 'zelos',
+    ...LOOK,
     sounds: false,
     trashcan: true,
     zoom: { controls: true, wheel: false, pinch: true, startScale: NORMAL_SIZE, minScale: 0.4, maxScale: 1.5 },
     move: { scrollbars: true, drag: true, wheel: true },
-    grid: { spacing: 24, length: 2, colour: '#d5dae6', snap: false },
   });
 }
 
@@ -616,7 +611,10 @@ export function load(workspace, state) {
   } finally {
     Blockly.Events.setGroup(false);
   }
-  Blockly.renderManagement.finishQueuedRenders().then(() => showAll(workspace));   // sizes are known only once drawn
+  Blockly.renderManagement.finishQueuedRenders().then(() => {   // sizes are known only once drawn
+    spread(workspace);
+    showAll(workspace);
+  });
 }
 
 /** Opens the same program with other units. This cannot be undone, or the old numbers would come back with the new unit. */
@@ -628,6 +626,25 @@ export function reload(workspace, state) {
     Blockly.Events.enable();
   }
   workspace.clearUndo();
+}
+
+const GAP = 16;
+/** Moves blocks down if they would touch the ones above, as in a program from before blocks had pictures and humps. */
+function spread(workspace) {
+  const placed = [];
+  Blockly.Events.disable();              // it is not something to undo
+  try {
+    for (const block of workspace.getTopBlocks(true)) {
+      const { top, bottom, left, right } = block.getBoundingRectangle();
+      let down = 0;
+      const hit = () => placed.find((other) => left < other.right && right > other.left && top + down < other.bottom + GAP && bottom + down > other.top);
+      for (let other = hit(); other; other = hit()) down = Math.ceil(other.bottom + GAP - top);
+      if (down) block.moveBy(0, down);
+      placed.push({ left, right, top: top + down, bottom: bottom + down });
+    }
+  } finally {
+    Blockly.Events.enable();
+  }
 }
 
 /** Shows the whole program, smaller than normal only if it would not fit. */

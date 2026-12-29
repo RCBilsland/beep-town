@@ -27,7 +27,7 @@ Click the button with the picture of your car. Choose a vehicle, then click **Us
 
 --- task ---
 
-Open the **View** menu at the top and try **Driver’s seat**, **From above** and **Whole map**. Which one helps you most?
+Click the **View** button, at the top left of the world, and try **Driver’s seat**, **From above** and **Whole map**. Which one helps you most?
 
 --- /task ---
 

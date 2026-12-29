@@ -17,6 +17,6 @@ Here are some ideas for what to do next:
 
 <div class="no-print">
 
-See [all the projects](./projects.html), or go back to the lab and invent something else.
+See [all the projects](./projects.html), or go back to Beep Town and invent something else.
 
 </div>

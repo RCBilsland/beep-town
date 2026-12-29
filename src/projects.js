@@ -38,7 +38,7 @@ function showChallenges(list, project) {
 const KINDS = { Explore: 'Every step is explained.', Design: 'You make more of the choices.', Invent: 'You start from a brief.' };
 
 function showPath() {
-  document.title = 'Self-driving lab projects';
+  document.title = 'Beep Town projects';
   const cards = PATH.map((project, i) => {
     const ready = written(project);
     const title = make('h3', {}, `${i + 1}. `, ready ? make('a', { href: `?project=${project.id}`, textContent: project.title }) : project.title);
@@ -56,7 +56,7 @@ function showPath() {
   });
   $('main').replaceChildren(
     make('h1', { textContent: 'Teach a car to drive itself' }),
-    make('p', { className: 'lead', textContent: 'Start with project 1 and work your way up to bigger maps. Each project opens the lab in its own tab, so you can keep the instructions beside it.' }),
+    make('p', { className: 'lead', textContent: 'Start with project 1 and work your way up to bigger maps. Each project opens Beep Town in its own tab, so you can keep the instructions beside it.' }),
     ...Object.entries(KINDS).map(([kind, about]) => make('section', {}, make('h2', { textContent: kind }), make('p', { textContent: about }),
       make('ol', { className: 'cards' }, ...cards.filter(([k]) => k === kind).map(([, card]) => card)))),
   );
@@ -66,7 +66,7 @@ function showPath() {
 
 function showProject(project) {
   const { title, steps } = open(project);
-  document.title = `${title} | Self-driving lab projects`;
+  document.title = `${title} | Beep Town projects`;
   $('open-lab').href = `./?project=${project.id}`;
   const key = `steps-${project.id}`;
   const ticks = new Set((store.get(key) ?? '').split(',').filter(Boolean));   // "2.1" is the first task of step 2, and "7.q3" a question
@@ -153,7 +153,7 @@ function showProject(project) {
   addEventListener('storage', () => showChallenges(goals, project));
   $('main').replaceChildren(make('h1', { textContent: title }), make('div', { className: 'project' },
     make('nav', { ariaLabel: 'Steps' }, make('ol', {}, ...links.map((link) => make('li', {}, link))),
-      ...(goals.children.length ? [make('div', { className: 'solved' }, make('h2', { textContent: 'Solved in the lab' }), goals)] : []), make('div', { className: 'tools' }, print, clear)),
+      ...(goals.children.length ? [make('div', { className: 'solved' }, make('h2', { textContent: 'Solved in Beep Town' }), goals)] : []), make('div', { className: 'tools' }, print, clear)),
     make('article', {}, ...sections, make('div', { className: 'move' }, back, next))));
   showTicks();
   go(false);

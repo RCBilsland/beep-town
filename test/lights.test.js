@@ -31,7 +31,7 @@ test('lights change in the UK order, and never let both roads go', () => {
 });
 
 test('the larger maps have lights away from the main road, standing clear of everything', () => {
-  assert.deepEqual(lit.map((m) => m.id), ['countryside', 'city', 'coast', 'desert']);
+  assert.deepEqual(lit.map((m) => m.id), ['countryside', 'city', 'coast', 'desert', 'industrial']);
   for (const map of lit) {
     for (const { posts, light } of map.lights) {
       assert.equal(posts.length, 2, map.id);

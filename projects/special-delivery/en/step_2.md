@@ -1,4 +1,4 @@
-## Open the lab
+## Open Beep Town
 
 <div style="display: flex; flex-wrap: wrap">
 <div style="flex-basis: 200px; flex-grow: 1; margin-right: 15px;">
@@ -8,20 +8,20 @@ This project uses a map called Lakeside park. Your car already keeps to the spee
 </div>
 <div>
 
-![The lab, with a short program on the left and a road through a park on the right](images/lab.png){:width="360px"}
+![Beep Town, with a short program on the left and a road through a park on the right](images/lab.png){:width="360px"}
 
 </div>
 </div>
 
 --- task ---
 
-Click **Open the lab** at the top of this page.
+Click **Open Beep Town** at the top of this page.
 
 If it asks about blocks you already have, choose **Use the project’s blocks** to start this project from the beginning.
 
 --- /task ---
 
-<div class="print-only">Ask the person running your club for the address of the lab.</div>
+<div class="print-only">Ask the person running your club for the address of Beep Town.</div>
 
 --- task ---
 
@@ -31,7 +31,7 @@ Check that **7. School run** is chosen in the list under the map.
 
 --- task ---
 
-Open the **View** menu and choose **Whole map**. Find these places:
+Click the **View** button, at the top left of the world, and choose **Whole map**. Find these places:
 
 - The **red house**
 - The **school**
@@ -48,7 +48,7 @@ Open the **View** menu and choose **Whole map**. Find these places:
 
 --- task ---
 
-Choose **Behind the car** in the **View** menu when you are ready to go on.
+Choose **Behind the car** from the **View** button when you are ready to go on.
 
 --- /task ---
 

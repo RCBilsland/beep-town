@@ -13,7 +13,8 @@ const shared = {
 const licences = {
   name: 'licences',
   generateBundle() {
-    const source = ['blockly', 'three'].map((name) => `${name}\n\n${readFileSync(new URL(`./node_modules/${name}/LICENSE`, import.meta.url), 'utf8').trim()}\n`).join(`\n${'-'.repeat(70)}\n\n`);
+    const files = { blockly: 'LICENSE', three: 'LICENSE', peerjs: 'LICENSE', eventemitter3: 'LICENSE', 'peerjs-js-binarypack': 'LICENSE', '@msgpack/msgpack': 'LICENSE', 'webrtc-adapter': 'LICENSE.md', sdp: 'LICENSE', '@fontsource/nunito': 'LICENSE' };
+    const source = Object.entries(files).map(([name, file]) => `${name}\n\n${readFileSync(new URL(`./node_modules/${name}/${file}`, import.meta.url), 'utf8').trim()}\n`).join(`\n${'-'.repeat(70)}\n\n`);
     this.emitFile({ type: 'asset', fileName: 'licences.txt', source });
   },
 };
@@ -21,5 +22,6 @@ const licences = {
 export default defineConfig({
   base: './',
   plugins: [shared, licences],
+  optimizeDeps: { include: ['peerjs'] },   // it is loaded late, and finding it then would load the page again
   build: { target: 'es2022', chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'projects.html'] } },
 });

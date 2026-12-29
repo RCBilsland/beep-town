@@ -44,7 +44,7 @@ Your car drives straight past! It knows where the red house is, but nothing in y
 title: I cannot see the red house
 ---
 
-Open the **View** menu and choose **Whole map** or **From above**. The **Local map** tab at the side of the world also shows the roads near your car.
+Click the **View** button, at the top left of the world, and choose **Whole map** or **From above**. The **Local map** tab at the side of the world also shows the roads near your car.
 
 --- /collapse ---
 

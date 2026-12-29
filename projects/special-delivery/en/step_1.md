@@ -11,7 +11,7 @@ You will:
 - Use its last stop to decide where it goes next
 
 <p style="border-left: solid; border-width:10px; border-color: #0faeb0; background-color: aliceblue; padding: 10px;">
-<span style="color: #08797a">**Finding the way**</span> is a job that computers do well. The lab works out which way to turn for you, just as a satnav does. Your program decides where to go.
+<span style="color: #08797a">**Finding the way**</span> is a job that computers do well. Beep Town works out which way to turn for you, just as a satnav does. Your program decides where to go.
 </p>
 
 --- collapse ---
@@ -20,7 +20,7 @@ title: What you will need
 ---
 
 - A computer, Chromebook or tablet with a web browser
-- The self-driving lab, which opens from this page
+- Beep Town, which opens from this page
 
 It helps to have finished **First drive** and **Rules of the road**. This project takes about an hour.
 

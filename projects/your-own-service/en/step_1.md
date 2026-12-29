@@ -29,7 +29,7 @@ title: What you will need
 ---
 
 - A computer, Chromebook or tablet with a web browser
-- The self-driving lab, which opens from this page
+- Beep Town, which opens from this page
 - Paper and a pencil
 - A friend to test your service, if you can find one
 

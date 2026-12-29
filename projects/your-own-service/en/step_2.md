@@ -44,11 +44,11 @@ Map code: **2JG00-CS1AF**
 
 --- task ---
 
-Click **Open the lab** at the top of this page. Your blocks from the last project will still be there.
+Click **Open Beep Town** at the top of this page. Your blocks from the last project will still be there.
 
 --- /task ---
 
-<div class="print-only">Ask the person running your club for the address of the lab.</div>
+<div class="print-only">Ask the person running your club for the address of Beep Town.</div>
 
 --- task ---
 

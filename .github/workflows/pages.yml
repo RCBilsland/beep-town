@@ -27,7 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       # the quick tests. Run "npm test" before pushing for all of them
-      - run: node --test test/projects.test.js test/languages.test.js
+      - run: node --test test/projects.test.js test/languages.test.js test/direct.test.js
       - run: npm run build:pages
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

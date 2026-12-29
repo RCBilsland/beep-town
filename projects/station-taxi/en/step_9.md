@@ -13,6 +13,6 @@ The next project is [City driver](./projects.html?project=city-driver). It is an
 
 <div class="no-print">
 
-See [all the projects](./projects.html), or go back to the lab and try more of the challenges in the list.
+See [all the projects](./projects.html), or go back to Beep Town and try more of the challenges in the list.
 
 </div>

@@ -11,16 +11,39 @@ const SMOOTH = GAP * 1.25;              // a little longer, so that small delays
 const JUMP = 1;                         // further than this and it was moved, not driven
 const TRIES = 8;
 
-async function post(name, body) {
-  const response = await fetch(`./api/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  if (response.ok && response.headers.get('content-type')?.includes('json')) return response;
-  let error = t('This page is not connected to a world server.');
-  try {
-    const { text, gaps } = await response.json();
-    error = t(text, gaps);
-  } catch { /* it was not our server that answered */ }
-  throw Object.assign(new Error(error), { refused: true });
-}
+/** What the computer running the world refused, in this page's language. */
+export const refusal = ({ text, gaps }) => Object.assign(new Error(t(text, gaps)), { refused: true });
+
+/** The way to a world run by server/share.js. src/direct.js has the ones to a world in someone's browser. */
+export const server = {
+  async post(name, body) {
+    const response = await fetch(`./api/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (response.ok && response.headers.get('content-type')?.includes('json')) return response.json();
+    let error = Object.assign(new Error(t('This page is not connected to a world server.')), { refused: true });
+    try {
+      error = refusal(await response.json());
+    } catch { /* it was not our server that answered */ }
+    throw error;
+  },
+
+  /** Shows each picture until the connection ends. The answer is false if there is no longer a place there. */
+  async live(key, signal, show) {
+    const response = await fetch('./api/live', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(key), signal });
+    if (response.status === 404) return false;
+    if (!response.ok) throw new Error(`The town answered ${response.status}`);
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return true;
+      const lines = (text + value).split('\n');
+      text = lines.pop();
+      if (lines.length) show(JSON.parse(lines.at(-1)));   // only the newest matters
+    }
+  },
+
+  close() { /* each request is its own connection */ },
+};
 
 const mix = (a, b, t) => a + (b - a) * t;
 const mixAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -34,16 +57,22 @@ export class SharedTown {
   /**
    * Makes a new world from { title, map, side }, or joins the one with { code }.
    * With { watch: true } there is no car to drive, only the world to look at. `like` is the car to look like until the first picture.
+   * `link` is the way to the computer that runs the world.
    */
-  static async join(which, like, events) {
-    const place = await (await post('join', which)).json();
-    return new SharedTown({ ...place, watching: which.watch === true }, like, events);
+  static async join(which, like, events, link = server) {
+    try {
+      const place = await link.post('join', which);
+      return new SharedTown({ ...place, watching: which.watch === true }, like, events, link);
+    } catch (e) {
+      link.close();
+      throw e;
+    }
   }
 
-  constructor({ code, title, map, side, most, watching, host, hostKey, id, name, secret }, like, events) {
+  constructor({ code, title, map, side, most, watching, host, hostKey, id, name, secret }, like, events, link = server) {
     this.map = mapFor(map);
     this.side = side;                    // of the road
-    Object.assign(this, { code, title, most, watching, host, hostKey, name, events });
+    Object.assign(this, { code, title, most, watching, host, hostKey, name, events, link });
     this.key = { code, id, secret };
     this.time = 0;
     this.here = 0;
@@ -76,7 +105,7 @@ export class SharedTown {
   /** Requests go one at a time, so that they arrive in order. */
   #ask(what, name = 'do') {
     if (this.watching && name === 'do') return;
-    this.sending = this.sending.then(() => !this.closed && post(name, { ...this.key, ...what })).catch((e) => {
+    this.sending = this.sending.then(() => !this.closed && this.link.post(name, { ...this.key, ...what })).catch((e) => {
       if (!this.closed) this.events.problem(e.refused ? e.message : t('The world did not answer. Please try again.'));
     });
   }
@@ -113,6 +142,7 @@ export class SharedTown {
     this.closed = true;
     clearTimeout(this.later);
     this.reading?.abort();
+    this.link.close();
   }
 
   // ---- what comes back ----
@@ -122,21 +152,11 @@ export class SharedTown {
     while (!this.closed) {
       try {
         this.reading = new AbortController();
-        const response = await fetch('./api/live', {
-          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(this.key), signal: this.reading.signal,
-        });
-        if (response.status === 404) break;
-        if (!response.ok) throw new Error(`The town answered ${response.status}`);
-        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-        let text = '';
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          const lines = (text + value).split('\n');
-          text = lines.pop();
-          if (lines.length) this.#show(JSON.parse(lines.at(-1)));   // only the newest matters
+        const still = await this.link.live(this.key, this.reading.signal, (news) => {
           failed = 0;
-        }
+          if (!this.closed) this.#show(news);
+        });
+        if (!still) break;
       } catch (e) {
         if (this.closed) return;
         console.warn('The connection to the town was lost.', e);
