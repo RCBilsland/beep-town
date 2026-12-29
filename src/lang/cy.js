@@ -432,6 +432,8 @@ export default {
   'You are': 'Ti yw',
   'Manage cars': 'Rheoli ceir',
   'Leave': 'Gadael',
+  'The link is copied. Whoever opens it can join this world.': 'Mae’r ddolen wedi’i chopïo. Bydd pwy bynnag sy’n ei hagor yn gallu ymuno â’r byd hwn.',
+  'Copy this link:': 'Copïa’r ddolen hon:',
   'Lock, so nobody new can join': 'Cloi, fel na all neb newydd ymuno',
   'Nobody has joined yet.': 'Does neb wedi ymuno eto.',
   'Loading…': 'Yn llwytho…',

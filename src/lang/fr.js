@@ -432,6 +432,8 @@ export default {
   'You are': 'Tu es',
   'Manage cars': 'Gérer les voitures',
   'Leave': 'Quitter',
+  'The link is copied. Whoever opens it can join this world.': 'Le lien est copié. La personne qui l’ouvre peut entrer dans ce monde.',
+  'Copy this link:': 'Copie ce lien :',
   'Lock, so nobody new can join': 'Verrouiller, pour que personne d’autre n’entre',
   'Nobody has joined yet.': 'Personne n’est encore entré.',
   'Loading…': 'Chargement…',

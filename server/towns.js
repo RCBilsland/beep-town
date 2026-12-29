@@ -25,6 +25,12 @@ async function read(request) {
 }
 
 export class Towns extends Worlds {
+  /** address() gives where others on the network can open the page, if they can. */
+  constructor({ address } = {}) {
+    super();
+    this.address = address;
+  }
+
   /** Answers a web request if it is for a town. Works as middleware: anything else goes to `next`. */
   handle = async (request, response, next) => {
     const name = /^\/api\/(join|live|do|host)$/.exec(request.url.split('?')[0])?.[1];
@@ -37,6 +43,7 @@ export class Towns extends Worlds {
     try {
       if (request.method !== 'POST') throw new Refused(405, p('Use POST.'));
       const { number, ...body } = await read(request);   // the server chooses the numbers
+      if (name === 'join') return reply(200, { ...this.ask(name, body), network: this.address?.() });
       if (name !== 'live') return reply(200, this.ask(name, body));
       const left = this.watch(body, response);
       response.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no' });

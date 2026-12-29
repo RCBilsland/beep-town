@@ -6,6 +6,7 @@ import { PLACES } from './sim/town.js';
 import { VEHICLES, ratings } from './sim/vehicles.js';
 import { OWN_PAINT, PAINTS, canPaint, paintsFor, readPaints } from './paint.js';
 import { SharedTown } from './shared.js';
+import { copyText, inviteLink } from './invite.js';
 import { compile } from './compile.js';
 import { EXAMPLES, sameBlocks, sayExample } from './programs.js';
 import { isSolved, projectCalled, readSolved } from './path.js';
@@ -896,6 +897,7 @@ async function enter(next) {
   $('side').disabled = $('language').disabled = Boolean(next);   // a new language loads the page again
   $('side').value = sim.side;
   $('town').hidden = !next;
+  $('town-copy').hidden = !next?.host;
   if (next) {
     $('town-title-now').textContent = next.title;
     $('town-code').textContent = next.code;
@@ -1111,6 +1113,11 @@ $('town-form').onsubmit = (e) => {
   join({ code: $('town-wanted').value.trim() });
 };
 $('town-cancel').onclick = () => $('town-dialog').close();
+$('town-copy').onclick = async () => {
+  const link = inviteLink(location.href, town.code, town.network);
+  if (await copyText(link)) notice(t('The link is copied. Whoever opens it can join this world.'), 'good');
+  else prompt(t('Copy this link:'), link);   // the browser shows it, already selected
+};
 $('town-leave').onclick = async () => {
   if (town.link.hosting && !confirm(t('This page runs the world. If you leave, it closes for everyone.'))) return;
   town.close();

@@ -69,10 +69,10 @@ export class SharedTown {
     }
   }
 
-  constructor({ code, title, map, side, most, watching, host, hostKey, id, name, secret }, like, events, link = server) {
+  constructor({ code, title, map, side, most, watching, host, hostKey, network, id, name, secret }, like, events, link = server) {
     this.map = mapFor(map);
     this.side = side;                    // of the road
-    Object.assign(this, { code, title, most, watching, host, hostKey, name, events, link });
+    Object.assign(this, { code, title, most, watching, host, hostKey, network, name, events, link });
     this.key = { code, id, secret };
     this.time = 0;
     this.here = 0;

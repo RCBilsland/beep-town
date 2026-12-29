@@ -106,6 +106,7 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/sim/sides.js` | The two sides of the road: how far a car can keep to each, and swapping left and right |
 | `src/sim/town.js` | The buildings, and the kinds of place a car can be sent to |
 | `src/shared.js` | The browser's side of a shared world |
+| `src/invite.js` | The link to a shared world, and copying it |
 | `src/towns.js` | Runs shared worlds, called towns in the code, and checks what browsers send |
 | `src/direct.js`, `src/peers.js` | Connect browsers to a world that one of them runs |
 | `src/hub.js`, `src/host-worker.js` | Run a world in the browser that made it, apart from the page |
@@ -611,7 +612,7 @@ Several people can drive their own cars in the same world. This is how it works 
 
 1. On one computer, run `npm run share` and leave it running. It prints the address for other devices on the same network.
 2. One person opens that address, chooses **Shared world** in the World menu, then **Make a new world**, gives it a name such as Class 5 Monday and chooses a map. For a map someone has made, choose **Type a map code…**, or pick it by name if it is the last one used on that device. It is given a 4 digit number. Tick **Only watch** first to host without a car.
-3. Everyone else opens the same address, chooses **Shared world** and types the number. Adding `?world=1234` to the address fills the number in for them.
+3. Everyone else opens the same address, chooses **Shared world** and types the number. Or the host presses **Copy link**, beside the number at the top of the page, and sends them the link. It opens the page with the number filled in, so they only press **Join**.
 4. Everyone presses **Drive**. Changes to a program take effect while the car is moving.
 
 - Someone who only watches does not use one of the places for cars. They see the whole world across the page, or can follow any car from behind, from the driver's seat or from above. The **Watch** menu includes the traffic. Up to 6 people can watch, by ticking **Only watch** when making or joining a world. They cannot see programs, sensors or speech.
@@ -624,6 +625,7 @@ Several people can drive their own cars in the same world. This is how it works 
   - **Restart** a car from a starting place, using its driver's current program and vehicle. This also starts a stopped car.
   - **Remove** a car, which sends its driver back to their own town. They can join again if they still have the number, unless the world is locked.
   - **Lock** the world, so that nobody new can join. Everyone already there carries on. A driver who reloads the page has one minute to press **Join** again in the same tab; after that the host must unlock the world to let them in.
+- **The link** is this page's address with `?world=` and the number. If the host's own address is `localhost`, which only works on that computer, the link has the computer's address on the network instead. Only people who can open that address can use it, and not while the world is locked. If the browser does not allow copying, it shows the link to copy by hand.
 - The host stays the host after closing the page, by joining again with the number in the same browser.
 - A world in the town holds up to 12 drivers as well as the usual traffic, and one on a larger map holds up to 20, so a class of 30 needs two larger ones. A map from a code holds from 7 to 20, shown when it is chosen. One computer can run up to 30 worlds, although this many busy at once has not been tested. Cars sense, give way to and bump into each other as they do with traffic.
 - Everyone who joins a world with a map from a code gets the map without typing its code. It stays in their World menu after they leave, unless they were already using another made map.
@@ -642,7 +644,7 @@ Several people can drive their own cars in the same world. This is how it works 
 A build for GitHub Pages (`npm run build:pages`) has shared worlds that need no server of yours. The browser that makes a world runs it, and the others connect straight to that browser with [WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API).
 
 1. One person opens the page, chooses **Shared world**, then **Make a new world**. It is given a 6 digit number.
-2. Everyone else opens the same page on the same network, chooses **Shared world** and types the number.
+2. Everyone else opens the same page on the same network, chooses **Shared world** and types the number, or opens the link from the host's **Copy link** button.
 
 - **Keep the host's page open.** Closing or reloading it, choosing **Leave**, or letting the computer sleep ends the world for everyone. The page asks first where it can. It can be behind another tab, as the world runs in a [worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API).
 - **It needs the internet to join.** Browsers cannot find each other alone, so the public service of [PeerJS](https://peerjs.com/docs/) introduces them. [Programs and pictures of the world do not go through it](https://github.com/peers/peerjs-server), but it does see each device's IP address and connection details. Check that your school allows this. Those already in a world carry on if the service stops.
