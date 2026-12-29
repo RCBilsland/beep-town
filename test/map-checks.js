@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, TICK } from '../src/sim/sim.js';
 import { challengesOn, progress } from '../src/challenges.js';
+import { STARTS } from '../src/starts.js';
 import { mapFor } from '../src/sim/maps.js';
 import { answerCalls, brake, bumps, drive, follow, gap, head, less, makeWay, offRoad, pushedIn, rounds, speed, deliverTo, town, turn, exit, visit } from './helpers.js';
 import { compileExample } from './advanced-checks.js';
@@ -60,7 +61,7 @@ export function checkMap(id) {
       const first = ANSWERS[c.id] ?? (c.addresses && deliverTo(...c.addresses));
       const others = map.made ? OTHERS[c.id] ?? [] : [];
       const programs = [...(first ? [first] : []), ...(typeof others === 'function' ? others(c) : others)];
-      const attempt = (program) => [0, 1.8].map((trafficShift) => {
+      const attempt = (program) => STARTS.map((trafficShift) => {
         const sim = new Sim({ map: id, trafficShift });
         const car = sim.addCar({ name: 'a', program, model: c.vehicle });
         sim.setEmergencies(Boolean(c.emergencies), { answer: Boolean(c.vehicle) });

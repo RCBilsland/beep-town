@@ -11,6 +11,7 @@ import { compile } from './compile.js';
 import { EXAMPLES, sameBlocks, sayExample } from './programs.js';
 import { isSolved, projectCalled, readSolved } from './path.js';
 import { challengesOn as englishChallenges, progress } from './challenges.js';
+import { STARTS, startAfter } from './starts.js';
 import { isRoadSide, mirrorProgram } from './sim/sides.js';
 import { LIGHTS } from './sim/lights.js';
 import { SIGNS } from './sim/signs.js';
@@ -72,6 +73,8 @@ let last = 0;
 let test = null;
 let finished = false;
 let finishedAt = 0;                      // the challenge clock stops here
+let checking = null;                     // the worker trying the program from the other traffic starts
+let toShow = null;                       // the traffic start where it went wrong, if it did
 let shownLog = null;
 let wantEmergencies = false;
 let shownCall = null;
@@ -214,6 +217,7 @@ function setRunning(on, tell = true) {
 }
 
 function restart() {
+  stopChecking();
   if (town) {
     if (running) town.drive();
     else {
@@ -230,6 +234,15 @@ function restart() {
 
 $('drive').onclick = () => { notice(''); setRunning(!running); };
 $('restart').onclick = restart;
+/** Moves the other cars to their next start, or to the one where the program has just gone wrong. */
+$('traffic').onclick = () => {
+  sim.trafficShift = toShow ?? startAfter(sim.trafficShift);
+  toShow = null;
+  restart();
+  const n = STARTS.indexOf(sim.trafficShift);
+  notice(n ? t('The other cars now start in different places ({n} of {total}). Restart ↻ keeps them there.', { n, total: STARTS.length - 1 })
+    : t('The other cars start in their usual places again.'), '', 8);
+};
 $('step').onclick = () => {
   setRunning(false);
   for (let i = 0; i < THINK_EVERY; i++) sim.tick();
@@ -417,7 +430,7 @@ async function showMap(map) {
 /** Starts the child's own world again on another map, or on the other side of the road. */
 async function changeWorld({ map = alone.map.id, side = alone.side }, news) {
   setRunning(false);
-  const controls = ['map', 'side', 'drive', 'step', 'restart', 'garage-open', 'town-open', 'make-open', 'challenge-pick'];
+  const controls = ['map', 'side', 'drive', 'step', 'restart', 'traffic', 'garage-open', 'town-open', 'make-open', 'challenge-pick'];
   for (const c of controls) $(c).disabled = true;
   let stop = () => {};
   try {
@@ -434,6 +447,7 @@ async function changeWorld({ map = alone.map.id, side = alone.side }, news) {
     sim = alone = next;
     car = ownCar = nextCar;
     challenge = wanted;
+    toShow = null;
     store.set('map', map);
     store.set('side', side);
     store.set('challenge', challenge.id);
@@ -669,6 +683,8 @@ setEmergencies();
 $('challenge-pick').onchange = async (e) => {
   const wanted = challenge = usable().find((c) => c.id === e.target.value);
   store.set('challenge', challenge.id);
+  toShow = null;
+  if (!town) sim.trafficShift = STARTS[0];
   showGoals();
   setRunning(false);
   setEmergencies();
@@ -699,37 +715,77 @@ function checkFinished({ done, clean, faults }) {
   if (!done || finished) return;
   finished = true;
   finishedAt = clock();
-  if (clean && challenge.seconds && finishedAt > challenge.seconds) {
+  const usual = Boolean(town) || sim.trafficShift === STARTS[0];   // the target times are only for the usual start
+  if (clean && usual && challenge.seconds && finishedAt > challenge.seconds) {
     const times = { n: finishedAt.toFixed(1), target: challenge.seconds };
     notice(challenge.addresses ? t('No mistakes, but it took {n} seconds and the target is {target}. Could a different order be shorter?', times)
       : t('No mistakes, but it took {n} seconds and the target is {target}. Where did your car wait when it could have gone?', times), '', 12);
   } else if (clean) {
     let record = '';
-    if (challenge.seconds && (!best(challenge) || finishedAt < best(challenge) - 0.05)) {
+    if (usual && challenge.seconds && (!best(challenge) || finishedAt < best(challenge) - 0.05)) {
       if (best(challenge)) record = ` ${t('A new best time!')}`;
       store.set(`best-${challenge.id}`, finishedAt);
       showGoals();
     }
-    solved.add(`${sim.map.id}:${challenge.id}`);
-    store.set('solved', [...solved].join());
-    listChallenges();
-    const list = usable();
-    const at = list.indexOf(challenge);
-    const next = [...list.slice(at), ...list.slice(0, at)].find((c) => !ticked(c));
-    notice(`${t('Solved: {challenge}, in {n} seconds!', { challenge: challenge.name, n: challenge.seconds ? finishedAt.toFixed(1) : Math.round(finishedAt) })}${record} ${next
-      ? t('Try “{challenge}” next.', { challenge: next.name }) : t('You have solved them all here.')}`, 'good', 12);
+    if (town) markSolved(record);        // the traffic in a shared world never starts again
+    else checkStarts(record);
   } else {
-    const list = [
-      faults.bumps && t('bumps: {n}', { n: faults.bumps }),
-      faults.pushedIn && t('pushed in: {n}', { n: faults.pushedIn }),
-      faults.offRoad && t('off the road: {n} s', { n: faults.offRoad.toFixed(1) }),
-      faults.heldUp && t('held up an emergency vehicle: {n}', { n: faults.heldUp }),
-      faults.jumped && t('red lights passed: {n}', { n: faults.jumped }),
-      faults.overLimit && t('over the speed limit: {n} s', { n: faults.overLimit.toFixed(1) }),
-      faults.speeding && t('reached {speed}', { speed: speedText(car.trip.fastest, metric) }),
-    ].filter(Boolean).join(', ');
-    notice(t('You got there, but not cleanly ({list}). Improve your program and press Restart ↻.', { list }), '', 12);
+    notice(t('You got there, but not cleanly ({list}). Improve your program and press Restart ↻.', { list: listFaults(faults, car.trip.fastest) }), '', 12);
   }
+}
+
+function markSolved(record) {
+  solved.add(`${sim.map.id}:${challenge.id}`);
+  store.set('solved', [...solved].join());
+  listChallenges();
+  const list = usable();
+  const at = list.indexOf(challenge);
+  const next = [...list.slice(at), ...list.slice(0, at)].find((c) => !ticked(c));
+  notice(`${t('Solved: {challenge}, in {n} seconds!', { challenge: challenge.name, n: challenge.seconds ? finishedAt.toFixed(1) : Math.round(finishedAt) })}${record} ${next
+    ? t('Try “{challenge}” next.', { challenge: next.name }) : t('You have solved them all here.')}`, 'good', 12);
+}
+
+const listFaults = (faults, fastest) => [
+  faults.bumps && t('bumps: {n}', { n: faults.bumps }),
+  faults.pushedIn && t('pushed in: {n}', { n: faults.pushedIn }),
+  faults.offRoad && t('off the road: {n} s', { n: faults.offRoad.toFixed(1) }),
+  faults.heldUp && t('held up an emergency vehicle: {n}', { n: faults.heldUp }),
+  faults.jumped && t('red lights passed: {n}', { n: faults.jumped }),
+  faults.overLimit && t('over the speed limit: {n} s', { n: faults.overLimit.toFixed(1) }),
+  faults.speeding && t('reached {speed}', { speed: speedText(fastest, metric) }),
+].filter(Boolean).join(', ');
+
+/** Tries the program with the traffic starting in other places, before counting the challenge as solved. */
+function checkStarts(record) {
+  stopChecking();
+  toShow = null;
+  notice(`${t('No mistakes! Now trying your program with the other cars in different places…')}${record}`, '', 0);
+  checking = new Worker(new URL('./starts-worker.js', import.meta.url), { type: 'module' });
+  checking.onmessage = ({ data: problem }) => {
+    stopChecking();
+    if (!problem) {
+      markSolved(record);
+      return;
+    }
+    toShow = problem.shift;
+    const list = listFaults(problem.faults, problem.fastest) || (problem.slow ? t('took {n} s', { n: problem.seconds.toFixed(1) }) : t('did not finish'));
+    notice(t('No mistakes this time, but there were with the other cars in different places ({list}). Press Different traffic to see.', { list }), '', 0);
+  };
+  checking.onerror = (error) => {        // not the child's fault, so it counts
+    console.error(error);
+    stopChecking();
+    markSolved(record);
+  };
+  checking.postMessage({
+    map: sim.map.id, side: sim.side, id: challenge.id, program: car.program, model: car.model, seconds: finishedAt, shift: sim.trafficShift,
+  });
+}
+
+function stopChecking() {
+  if (!checking) return;
+  checking.terminate();
+  checking = null;
+  notice('');
 }
 
 // ---- readings ----
@@ -883,7 +939,7 @@ async function enter(next) {
   showVehicle();
   listChallenges();
   showGoals();
-  $('step').disabled = $('slow').disabled = $('test').disabled = Boolean(next);
+  $('step').disabled = $('traffic').disabled = $('slow').disabled = $('test').disabled = Boolean(next);
   if (next) {
     $('emergency').disabled = true;
     $('emergency').checked = false;
@@ -1247,7 +1303,7 @@ try {
   new ResizeObserver(() => { view.resize(); resize(workspace); }).observe($('stage'));
   view.resize();
   showParcels();
-  for (const id of ['drive', 'step', 'restart', 'garage-open', 'town-open', 'make-open']) $(id).disabled = false;
+  for (const id of ['drive', 'step', 'restart', 'traffic', 'garage-open', 'town-open', 'make-open']) $(id).disabled = false;
   notice(`${describe(challenge)} ${t('Press Drive ▶ to start.')}`, '', 0);
   if (linked !== null) {
     if (isCode(sim.map.id) && sim.map.id === tidyCode(linked)) {

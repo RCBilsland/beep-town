@@ -56,7 +56,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Decisions:** if and else, comparisons, and / or / not, and basic sums.
 - **Garage:** 20 vehicles, each with its own top speed, acceleration, brakes and cornering. Press the vehicle's picture beside the controls. The choice is remembered on that device.
 - **Body colours:** 15 of the vehicles can be painted in the garage. Each remembers its colour on that device, and others see it in a shared world. The taxi and the emergency vehicles keep their own colours, so that everyone knows what they are.
-- **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭) and Restart (↻), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Slow motion**, **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
+- **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭), Restart (↻) and Different traffic (crossing arrows), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Slow motion**, **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
 - **Menus:** Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app and which version it is. The number comes from `version` in `package.json`. The speed test is there too.
 - **Views:** click the button at the top left of the picture, and choose a view from those that pop out: behind the car, the driver's seat, from above or the whole map. The button then shows the picture of the view in use.
 - **Sizes:** drag the line between the blocks and the world to give either more room, or move to it with Tab and use the arrow keys. Double-click it to put it back. On a narrow page the line runs across, between the world above and the blocks below. The device remembers both places.
@@ -115,6 +115,7 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `server/files.js` | Sends the files of the built page, compressed, and says how long browsers may keep them |
 | `server/share.js` | Serves the page and its towns to a network |
 | `src/challenges.js` | The challenges and their goals |
+| `src/starts.js`, `src/starts-worker.js` | Where the traffic can start, and trying a program from every start |
 | `projects.html`, `src/projects.js`, `src/projects.css` | The projects page |
 | `src/path.js` | The learning path: the order of the projects, and the map and challenges of each |
 | `src/markup.js` | Turns the text of a project into a page |
@@ -423,13 +424,20 @@ Against the clock, in the town, with a 30 mph speed limit (not in shared worlds)
 | Ten right turns | Turn right 10 times at T-junctions | 95 s | Judging gaps from more than one side |
 
 - The speed limit makes better decisions count, not faster driving. The clock uses simulated time, so a slow computer, Slow motion and Pause make no difference.
-- After each Restart the traffic starts in the same place, so the same program and vehicle always take the same time. The best clean time is kept on that device.
+- After each Restart the traffic starts in the same place, so the same program and vehicle always take the same time. The target and the best clean time count only from the usual start. The best time is kept on that device.
 - The target times came from test runs. In the starting position the page uses, a program that relies on "the way is clear" at 30 mph takes about 76 seconds for "Mind the gap" and 99 for "Ten right turns". One that judges gaps takes about 66 and 89.
 - "Judge the gap yourself" is a good starting point for "Mind the gap", but is too slow until it is improved.
 - For "Quickest round", the best order takes about 43 seconds in the saloon at 30 mph and 51 in the loader, the slowest vehicle. No other order takes less than 53, even in the fastest car, so any vehicle can be used.
 - The other three targets were set with the saloon. Slow or long vehicles may not manage them.
 
 A challenge is solved only with no bumps, no pushing in, no red lights passed and no time off the road since the last restart. The "Junctions and roundabout" example solves the second, third and fourth, so you may prefer children to try those first. Add or change challenges in `src/challenges.js`; `test/challenges.test.js` checks that each can be solved.
+
+**Different traffic:** a program could solve a challenge by repeating a pattern that worked once, without looking at anything. So after a clean finish, Beep Town also drives the program with the traffic in three other starting places, out of sight, and ticks the challenge only if there are no mistakes there either.
+
+- If one goes wrong, the page says what happened, and **Different traffic** then shows that start. Otherwise the button goes round the starts in turn. **Restart** keeps the start in use, so a child can repeat a problem while fixing it. Choosing a challenge or a map goes back to the usual start.
+- The starts are fixed, not random, so everyone gets the same checks. They are in `src/starts.js`. Trains, traffic lights and emergency calls keep the same times from every start.
+- It cannot catch everything. A challenge where traffic hardly matters, such as A clean lap, can still be solved with a pattern.
+- In a shared world the traffic never starts again, so a clean finish there counts at once. If the check itself cannot run, the finish counts too.
 
 ## Simple blocks
 
