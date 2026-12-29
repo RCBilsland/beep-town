@@ -1070,6 +1070,7 @@ $('about-open').onclick = () => $('about').showModal();
 // ---- speed test ----
 
 $('test').onclick = () => {
+  $('about').close();
   restart();
   setRunning(true);
   test = { frames: [], triangles: 0, calls: 0, skip: 30, seconds: 20 };

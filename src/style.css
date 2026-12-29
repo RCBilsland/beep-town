@@ -236,6 +236,7 @@ dialog h2 { font-size: 1.1rem; }
 #about .logos a:hover { opacity: 0.75; }
 #about .logos img { display: block; }
 #about .logos p { flex: 1 1 200px; }
+#about #test { margin-right: auto; }
 textarea { width: 100%; margin: 10px 0; font: 13px/1.5 ui-monospace, monospace; }
 
 #garage-open { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 4px; }

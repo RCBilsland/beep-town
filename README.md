@@ -22,7 +22,7 @@ Then open http://localhost:5173.
    ```
 
 2. On a Chromebook on the same network, open the "Network" address shown, for example `http://192.168.1.20:4173`. Some school networks block connections between devices. If so, copy the `dist` folder to any web host.
-3. Choose **Speed test** in the Settings menu and leave the page in front for 20 seconds. The target is 30 frames a second or more on the oldest device you need to support.
+3. Choose **About** in the Settings menu, then **Speed test**, and leave the page in front for 20 seconds. The target is 30 frames a second or more on the oldest device you need to support.
 4. Copy the details from the report. Nothing is sent anywhere.
 5. Repeat with **Better** graphics, in the Settings menu, if the first result is comfortable.
 
@@ -56,7 +56,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Decisions:** if and else, comparisons, and / or / not, and basic sums.
 - **Garage:** 20 vehicles, each with its own top speed, acceleration, brakes and cornering. Press the vehicle's picture beside the controls. The choice is remembered on that device.
 - **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭) and Restart (↻), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Slow motion**, **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
-- **Menus:** Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app and which version it is. The number comes from `version` in `package.json`.
+- **Menus:** Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app and which version it is. The number comes from `version` in `package.json`. The speed test is there too.
 - **Views:** click the button at the top left of the picture, and choose a view from those that pop out: behind the car, the driver's seat, from above or the whole map. The button then shows the picture of the view in use.
 - **Sizes:** drag the line between the blocks and the world to give either more room, or move to it with Tab and use the arrow keys. Double-click it to put it back. On a narrow page the line runs across, between the world above and the blocks below. The device remembers both places.
 - **Full screen:** the button at the top right of the picture fills the screen with the world and its controls. Press it again, or Escape, to come back. The menus and blocks are out of sight until then. Where a browser cannot use the full screen, as on some phones, it fills the browser's window instead.
