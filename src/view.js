@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROAD_Y, GRASS_Y, SEA_Y } from './sim/road.js';
+import { STEP } from './sim/mounds.js';
 import { PLACES } from './sim/town.js';
 import { VEHICLES } from './sim/vehicles.js';
 import { unitOf } from './sim/units.js';
@@ -40,6 +41,10 @@ const PAINTS = {
 const SEA = 0x58b4d6;
 const BLOCK = 3.5;                        // land is joined in blocks this wide, so that those out of sight are not drawn
 const UP = new THREE.Vector3(0, 1, 0);
+// the stone wall round the way into a tunnel, measured from the land
+const ROOF = 0.45;                        // it starts here over the road, behind the edge of the roof
+const LIP = 0.05;                         // how far it stands above the hill
+const THICK = 0.04;
 
 const mix = (a, b, t) => a + (b - a) * t;
 const mixAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -358,7 +363,7 @@ export class View {
 
   /** Gets everything that a map needs, without showing it. */
   async fetchMap(map) {
-    const names = new Set([...map.tiles, ...map.pillars, ...map.trees, ...map.plants, ...map.buildings, ...map.driveways, ...map.boats,
+    const names = new Set([...map.tiles, ...map.pillars, ...map.trees, ...map.plants, ...map.crowns, ...map.buildings, ...map.driveways, ...map.boats,
       ...trainsUsed(map).map((model) => ({ model }))].map((t) => t.model));
     await Promise.all([...names].map((name) => this.#fetch(name)));
   }
@@ -538,7 +543,7 @@ export class View {
     const deck = (t) => (x, z) => map.surfaceAt(t.x + (x - t.x) * 0.99, t.z + (z - t.z) * 0.99, true);
     for (const t of tiles) add(t, 0, t.deck ? deck(t) : hilly);
     for (const t of map.pillars) add(t, t.foot);
-    for (const t of [...trees, ...map.plants]) add(t, GRASS_Y + heightAt(t.x, t.z));
+    for (const t of [...trees, ...map.plants, ...map.crowns]) add(t, GRASS_Y + heightAt(t.x, t.z) + map.raisedAt(t.x, t.z));
     const bases = [];
     for (const b of buildings) {          // on a slope, a building stands on a level base
       const [x0, z0, x1, z1] = b.box;
@@ -558,6 +563,7 @@ export class View {
         this.land.add(mesh);
       }
     }
+    this.#buildMounds();
     const sea = map.around === '~';
     const flat = (color, y, shape) => {
       const plain = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ color }));
@@ -574,6 +580,58 @@ export class View {
       land.holes.push(new THREE.Path(box(w, h)));
       flat(this.#groundColour(map.theme.paint), 0.15, new THREE.ShapeGeometry(land));
       if (map.lake) flat(SEA, SEA_Y, new THREE.PlaneGeometry(w * 2, h * 2));
+    }
+  }
+
+  /** The hills over the tunnels: grass on top, and a stone wall round each way in. */
+  #buildMounds() {
+    const { mounds, heightAt, theme } = this.map;
+    const grass = [];
+    const stone = [];
+    for (const { u0, u1, middle, eastWest, heightOf, from, to } of mounds) {
+      const point = (u, v, h) => {
+        const [x, z] = eastWest ? [u, v] : [v, u];
+        return [x, GRASS_Y + heightAt(x, z) + h, z];
+      };
+      const top = (u, v, inside) => { const h = heightOf(u, v, inside); return point(u, v, h > 0.001 ? h : -0.02); };   // tucked under the land where it ends
+      for (let u = from[0]; u < to[0] - 0.01; u += STEP) {
+        const inside = u + STEP / 2 > u0 && u + STEP / 2 < u1;
+        for (let v = from[1]; v < to[1] - 0.01; v += STEP) {
+          const corners = [[u, v], [u + STEP, v], [u + STEP, v + STEP], [u, v + STEP]];
+          if (corners.every(([a, b]) => heightOf(a, b, inside) <= 0.001)) continue;
+          const [a, b, c, d] = corners.map(([p, q]) => top(p, q, inside));
+          grass.push(...(eastWest ? [a, d, c, a, c, b] : [a, c, d, a, b, c]).flat());
+        }
+      }
+      // the wall fills the step between the hill and what is in front of it, and leaves the way in clear
+      for (const [u, out] of [[u0, -1], [u1, 1]]) {
+        for (let v = from[1]; v < to[1] - 0.01; v += STEP) {
+          const over = Math.abs(v + STEP / 2 - middle) < 0.5;
+          const [p, q] = [v, v + STEP].map((w) => [over ? ROOF : Math.max(0, heightOf(u, w, false)) - 0.02, heightOf(u, w, true) + LIP]);
+          if (p[1] - p[0] < 0.03 + LIP && q[1] - q[0] < 0.03 + LIP) continue;
+          const face = (w, h, part) => point(u + out * part, w, h);
+          const [front, back] = [THICK, -0.02];
+          for (const [a, b, c, d] of [
+            [face(v, p[0], front), face(v + STEP, q[0], front), face(v + STEP, q[1], front), face(v, p[1], front)],
+            [face(v, p[1], front), face(v + STEP, q[1], front), face(v + STEP, q[1], back), face(v, p[1], back)],
+            // the inner edges of the way in: its top, and its two sides
+            ...(over ? [[face(v, ROOF, back), face(v + STEP, ROOF, back), face(v + STEP, ROOF, front), face(v, ROOF, front)]] : []),
+            ...[v, v + STEP].filter((w) => !over && Math.abs(Math.abs(w - middle) - 0.5) < 0.01).map((w) => [face(w, -0.02, back), face(w, -0.02, front), face(w, ROOF, front), face(w, ROOF, back)]),
+          ]) stone.push(...(eastWest === (out > 0) ? [a, c, b, a, d, c] : [a, b, c, a, c, d]).flat());
+        }
+      }
+    }
+    for (const [corners, color] of [[grass, this.#groundColour(theme.paint)], [stone, 0xb9b4a8]]) {
+      if (!corners.length) continue;
+      const shape = new THREE.BufferGeometry();
+      shape.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+      shape.computeVertexNormals();
+      const mesh = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      mesh.userData.land = true;
+      this.land.add(mesh);
     }
   }
 
@@ -684,8 +742,8 @@ export class View {
 
   /** Moves the flying camera. */
   fly(dt, doing, fast) {
-    const { W, H, heightAt } = this.map;
-    this.flight.move(dt, doing, fast, { W, H, high: this.#whole, flip: this.flip, ground: heightAt });
+    const { W, H, heightAt, raisedAt } = this.map;
+    this.flight.move(dt, doing, fast, { W, H, high: this.#whole, flip: this.flip, ground: (x, z) => heightAt(x, z) + raisedAt(x, z) });
   }
 
   /** Where the flying camera is on the map, like a vehicle, for the local map. */

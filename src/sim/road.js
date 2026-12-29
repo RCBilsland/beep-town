@@ -7,6 +7,7 @@ import { buildDecks, findDecks } from './decks.js';
 import { makeBuilding, driveway, depthOf, PLACES } from './town.js';
 import { layRailways } from './railways.js';
 import { planBoats } from './boats.js';
+import { buildMounds } from './mounds.js';
 import { plantField, ROCKS, scaleOf } from './nature.js';
 
 export const ROAD_Y = 0.2;          // height of the tarmac on flat land
@@ -490,8 +491,20 @@ export function buildGround(plan) {
   plants.splice(0, plants.length, ...plants.filter((t) => t.kept || clear(t)));
   for (const [x, z] of rings) trees.push({ model: inKit(theme.island ?? 'tree-tall'), x, z, degrees: 0, scale: scaleOf(theme.island ?? '') });
 
+  // ---- the hills that tunnels go through, in the space that is left ----
+  const square = ([x, z], r = 0.5) => [x - r, z - r, x + r, z + r];
+  const { mounds, raisedAt, walls: slopes, crown } = buildMounds(cells, [
+    ...[...cells.values()].filter((c) => c.mark !== 't').map(({ x, z }) => square([x, z])), ...rings.map((ring) => square(ring, 1.5)),
+    ...[...railways.squares.values()].map(({ x, z }) => square([x, z])), ...rivers.map((at) => square(at)),
+    ...drawn.filter(([, , mark]) => mark === '~').map((at) => square(at)), ...buildings.map((b) => b.box),
+  ]);
+  const crowns = crown.map(([x, z], i) => {   // trees over the road, apart from the rest because they must not stop a car in the tunnel
+    const model = inKit(kinds[i % kinds.length] ?? stones[0]);
+    return { model, x, z, degrees: i * 77, scale: scaleOf(model) };
+  });
+
   // ---- what stops a car, looked up by square ----
-  const walls = [...buildings.map((b) => b.box), ...solid, ...above.walls];
+  const walls = [...buildings.map((b) => b.box), ...solid, ...slopes, ...above.walls];
   const nearby = (list, reach) => {
     const squares = new Map();
     list.forEach((item) => {
@@ -568,7 +581,7 @@ export function buildGround(plan) {
   const lanes = [middle, [...middle].reverse()].map((path) => new Path(laneBeside(path, true)));
   const { decks, pillars, covers, levelAt, surfaceAt, laneHeight, apart: levelsApart, onDeck } = above;
   return {
-    W, H, margin, at, fields: theme.fields, cells, rings, tiles, trees, plants, buildings, driveways, places, tunnels, railways, boats: planBoats(plan.boats), lake: plan.around !== '~' && plan.rows.some((row) => row.includes('~')), lanes, onRoad, pushOut, ...heights,
+    W, H, margin, at, fields: theme.fields, cells, rings, tiles, trees, plants, buildings, driveways, places, tunnels, mounds, raisedAt, crowns, railways, boats: planBoats(plan.boats), lake: plan.around !== '~' && plan.rows.some((row) => row.includes('~')), lanes, onRoad, pushOut, ...heights,
     decks, pillars, covers, levelAt, surfaceAt, laneHeight, levelsApart, onDeck, level: heights.flat && !decks.length,
   };
 }

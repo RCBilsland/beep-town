@@ -79,6 +79,7 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/sim/generate.js` | Makes a map's plan from a code |
 | `src/making.js` | The Make a map page |
 | `src/sim/road.js` | Builds a map's ground: tiles, hills, trees, buildings and walls |
+| `src/sim/mounds.js` | Shapes the hill that each tunnel goes through |
 | `src/sim/network.js` | Builds a map's lanes: turns, crossroads, roundabouts and who gives way |
 | `src/sim/addresses.js` | Works out road names, numbers and addresses, and what is at any point |
 | `src/markings.js` | Paints arrows on one way roads and the waiting lines of single track roads |
@@ -154,6 +155,7 @@ Choose one in the World menu, or when making a shared world. The choice is remem
 | Lakeside park | 23 by 17 | 20 | 10 | Quiet roads through an autumn forest, a campsite and boats on a lake |
 
 - Every map has the red, blue and yellow houses, school, shop and hospital, so the same program works on all of them.
+- **Tunnels:** every tunnel goes through a hill, in the Town and in High hills. The hill is made to fit the space between the roads, railways and buildings around it, and the road below keeps its own height. Cars cannot drive over it.
 - **Hills:** climbing slows a car, and heavy vehicles most. Brakes work less well downhill. "Steepness of the hill", in the Advanced Sense menu, is 0 on the flat, about 25 on the steepest climb and less than 0 going down. Slopes pull about twice as hard as real ones, so that they matter. The traffic is not affected.
 - **Crossroads:** one road has priority and goes straight through. It is the main road round the outside, then usually the one running east to west. Except where there are traffic lights, the other road has white lines and give way signs, and "I must give way" and "the way is clear" tell a program what to do.
 - **Keeping junctions clear:** if the road beyond a junction is full and someone is waiting to cross, "the way is clear" is false and the traffic waits at the line. Otherwise busy streets, above all in the Big city, would lock up. In the same way, nobody joins a roundabout while the road they want to leave by is full, if that would block someone going another way.

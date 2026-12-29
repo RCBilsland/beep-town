@@ -2,7 +2,7 @@
 //
 //   # road   v crossroads where the north to south road has priority (otherwise east to west)
 //   x T-junction with traffic lights. Crossroads have them too, unless they are on the main road
-//   p road with pavements   z Z zebra crossing, on a grass or pavement road   t tunnel
+//   p road with pavements   z Z zebra crossing, on a grass or pavement road   t tunnel, through a hill made to fit: see mounds.js
 //   k K parking on the south or east side, or the north or west side
 //   O the middle of a roundabout, with o in the 8 squares round it
 //   n single track road, where vehicles take turns   > < ^ V one way road, all the way between two junctions
