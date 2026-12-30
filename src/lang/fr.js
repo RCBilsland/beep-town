@@ -387,6 +387,7 @@ export default {
   'Version {number}': 'Version {number}',
   'Produced by Robert C Bilsland, CTO of COCO Software. Built using Claude Code.': 'Réalisé par Robert C Bilsland, directeur technique (CTO) de COCO Software. Conçu à l’aide de Claude Code.',
   'The 3D assets are from Kenney (www.kenney.nl).': 'Les éléments 3D viennent de Kenney (www.kenney.nl).',
+  'The blocks are built with Blockly (www.blockly.com).': 'Les blocs sont réalisés avec Blockly (www.blockly.com).',
   'Open source licences': 'Licences open source',
   'Land': 'Paysage',
   'Countryside|land': 'Campagne',

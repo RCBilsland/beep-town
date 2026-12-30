@@ -387,6 +387,7 @@ export default {
   'Version {number}': 'Fersiwn {number}',
   'Produced by Robert C Bilsland, CTO of COCO Software. Built using Claude Code.': 'Cynhyrchwyd gan Robert C Bilsland, CTO COCO Software. Adeiladwyd gan ddefnyddio Claude Code.',
   'The 3D assets are from Kenney (www.kenney.nl).': 'Daw’r asedau 3D gan Kenney (www.kenney.nl).',
+  'The blocks are built with Blockly (www.blockly.com).': 'Mae’r blociau wedi’u hadeiladu gyda Blockly (www.blockly.com).',
   'Open source licences': 'Trwyddedau cod agored',
   'Land': 'Tir',
   'Countryside|land': 'Cefn gwlad',
