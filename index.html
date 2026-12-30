@@ -31,6 +31,7 @@
             <select id="map" hidden></select>
             <button id="make-open" type="button" role="menuitem" class="item" disabled>Make a map</button>
           </div>
+          <div role="none" class="apart"><input type="checkbox" id="others" aria-label="Traffic" checked disabled hidden></div>
           <button id="town-open" type="button" role="menuitem" class="item apart" disabled>Shared world</button>
         </div>
       </div>
@@ -225,6 +226,7 @@
         <label>Map <select id="town-map"></select></label>
         <label id="town-map-code-label" hidden>Map code <input id="town-map-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></label>
         <label>Drive on the <select id="town-side"><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label class="check"><input type="checkbox" id="town-traffic" checked> Traffic</label>
         <button id="town-new" type="submit">Make</button>
       </form>
       <p id="town-map-about"></p>

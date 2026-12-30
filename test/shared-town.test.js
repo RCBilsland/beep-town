@@ -40,11 +40,11 @@ async function open(t) {
     server.close();
     globalThis.fetch = real;
   });
-  const join = async (code, watch = false, host = undefined, map = undefined, side = undefined) => {
+  const join = async (code, watch = false, host = undefined, map = undefined, side = undefined, traffic = undefined) => {
     const said = [];
     const note = (name) => (v) => said.push([name, v]);
     const like = new Sim().addCar({ name: 'me' });
-    const client = await SharedTown.join({ ...(code ? { code } : { title: 'Class 5', map, side }), watch, host }, like, { prepare: async () => {}, problem: note('problem'), started: note('started'), waiting: note('waiting'), stopped: note('stopped'), removed: note('removed'), lost: note('lost') });
+    const client = await SharedTown.join({ ...(code ? { code } : { title: 'Class 5', map, side, traffic }), watch, host }, like, { prepare: async () => {}, problem: note('problem'), started: note('started'), waiting: note('waiting'), stopped: note('stopped'), removed: note('removed'), lost: note('lost') });
     clients.push(client);
     return Object.assign(client, { heard: said });
   };
@@ -239,6 +239,23 @@ test('a dropped connection is picked up again', async (t) => {
   await until(() => a.heard.some(([k]) => k === 'problem') && m.stream && !m.stream.destroyed, 'reconnected');
   a.drive();
   await until(() => a.driving, 'driving again');
+});
+
+test('a world made without traffic has only the cars people drive', async (t) => {
+  const { towns, join } = await open(t);
+  const a = await join(undefined, false, undefined, 'countryside', undefined, false);
+  const b = await join(a.code);
+  assert.deepEqual([a.empty, b.empty], [true, true]);
+  for (const one of [a, b]) {
+    one.car.program = gap(follow, 25);
+    one.drive();
+  }
+  await until(() => a.driving && b.driving && a.others.size === 1 && b.others.size === 1, 'each sees only the other');
+  assert.deepEqual([[...a.others.values()][0].name, [...b.others.values()][0].name], [b.name, a.name]);
+  assert.equal(towns.towns.get(a.code).sim.vehicles.length, 2);
+  const usual = await join();
+  assert.equal(usual.empty, false);
+  await until(() => usual.others.size === mapFor('town').traffic.flat().length, 'the usual traffic');
 });
 
 test('a car that stands still is taken off the road, and says so', () => {

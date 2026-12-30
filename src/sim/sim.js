@@ -111,15 +111,16 @@ export const newTrip = () => ({
 });
 
 export class Sim {
-  /** side is the side of the road to drive on. Everything here is worked out for the left: see sides.js. */
-  constructor({ map = 'town', side = 'left', trafficShift = 0 } = {}) {
+  /** side is the side of the road to drive on. Everything here is worked out for the left: see sides.js. An `empty` world has no traffic. */
+  constructor({ map = 'town', side = 'left', trafficShift = 0, empty = false } = {}) {
     this.map = mapFor(map);
     this.side = side;
     this.mirrored = side === 'right';
     this.trafficShift = trafficShift;
+    this.empty = empty;
     this.emergencies = false;
     this.call = null;                   // { vehicle, scene, since } while someone is answering a call
-    this.traffic = this.map.traffic.flatMap((models, lane) => models.map((model, place) => ({ model, lane, place, part: (place + 0.5) / models.length })));
+    this.traffic = empty ? [] : this.map.traffic.flatMap((models, lane) => models.map((model, place) => ({ model, lane, place, part: (place + 0.5) / models.length })));
     this.traffic.forEach((c, i) => { c.plan = map === 'town' ? TOWN[c.model] : ROUTES[i % ROUTES.length]; });
     this.numbers = new WeakMap();       // so that programs can tell vehicles apart
     this.lastNumber = 0;

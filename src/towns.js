@@ -2,7 +2,9 @@
 // are plain data, and get back where everything is. Nothing here depends on how they
 // are connected: see server/towns.js for a server, and src/hub.js for a browser.
 //
-//   join  { title, map?, side?, watch? }  a new world with that name. The map is one of ours, or a tidy code
+//   join  { title, map?, side?, traffic?, watch? }
+//                                         a new world with that name. The map is one of ours, or a tidy code.
+//                                         With traffic: false, the only vehicles are the ones people drive
 //         { code, watch? }              or the one with that number
 //                                         the maker gets a host key, and sends { host } to come back as host
 //                                         { id, secret } takes up a place again after closing the page
@@ -44,10 +46,10 @@ const pick = (list) => list[randomInt(0, list.length)];
 const round = (v) => Math.round(v * 1000) / 1000;
 
 class Town {
-  constructor(code, title, map, side) {
+  constructor(code, title, map, side, empty) {
     Object.assign(this, { code, title, hostKey: randomKey() });
     this.locked = false;                 // nobody new can join, except the host
-    this.sim = new Sim({ map, side });
+    this.sim = new Sim({ map, side, empty });
     this.members = new Map();
     this.nextId = 1;
     this.behind = 0;
@@ -225,7 +227,7 @@ export class Towns {
   }
 
   /** Makes a world. It can be told its number, or is given one with 4 digits. */
-  open(wanted, map = 'town', side = 'left', number = null) {
+  open(wanted, map = 'town', side = 'left', number = null, traffic = true) {
     if (!isRoadSide(side)) throw new Refused(400, p('Choose the left or the right side of the road.'));
     if (!isMap(map) && !isCode(map)) throw new Refused(400, p('There is no such map.'));
     const title = typeof wanted === 'string' ? wanted.replace(/[\p{C}\s]+/gu, ' ').trim() : '';
@@ -238,7 +240,7 @@ export class Towns {
     }
     let code = number;
     while (!code || this.towns.has(code)) code = String(randomInt(1000, 10000));
-    const town = new Town(code, title, map, side);
+    const town = new Town(code, title, map, side, traffic === false);
     this.towns.set(code, town);
     this.#run();
     return town;
@@ -279,9 +281,9 @@ export class Towns {
   ask(name, body) {
     if (name === 'join') {
       const made = body.code === undefined;
-      const town = made ? this.open(body.title, body.map, body.side, body.number) : this.find(body.code);
+      const town = made ? this.open(body.title, body.map, body.side, body.number, body.traffic) : this.find(body.code);
       const { id, name: called, secret, host } = town.returning(body) ?? town.add(body.watch === true, made ? town.hostKey : body.host);
-      return { code: town.code, title: town.title, map: town.sim.map.id, side: town.sim.side, most: town.sim.map.most, host, hostKey: made ? town.hostKey : undefined, id, name: called, secret };
+      return { code: town.code, title: town.title, map: town.sim.map.id, side: town.sim.side, empty: town.sim.empty, most: town.sim.map.most, host, hostKey: made ? town.hostKey : undefined, id, name: called, secret };
     }
     const town = this.find(body.code);
     const member = town.member(body);

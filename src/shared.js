@@ -55,7 +55,7 @@ const blank = () => ({
 
 export class SharedTown {
   /**
-   * Makes a new world from { title, map, side }, or joins the one with { code }.
+   * Makes a new world from { title, map, side, traffic }, or joins the one with { code }.
    * With { watch: true } there is no car to drive, only the world to look at. `like` is the car to look like until the first picture.
    * `link` is the way to the computer that runs the world.
    */
@@ -69,10 +69,10 @@ export class SharedTown {
     }
   }
 
-  constructor({ code, title, map, side, most, watching, host, hostKey, network, id, name, secret }, like, events, link = server) {
+  constructor({ code, title, map, side, empty = false, most, watching, host, hostKey, network, id, name, secret }, like, events, link = server) {
     this.map = mapFor(map);
     this.side = side;                    // of the road
-    Object.assign(this, { code, title, most, watching, host, hostKey, network, name, events, link });
+    Object.assign(this, { code, title, empty, most, watching, host, hostKey, network, name, events, link });
     this.key = { code, id, secret };
     this.time = 0;
     this.here = 0;

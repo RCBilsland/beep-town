@@ -47,7 +47,7 @@ const linked = new URLSearchParams(location.search).get('map');   // someone's c
 const project = projectCalled(new URLSearchParams(location.search).get('project'));   // opened from the projects page
 const ownMap = isCode(tidyCode(linked ?? '')) ? tidyCode(linked) : project?.map ?? store.get('map');
 const ownSide = project ? 'left' : store.get('side');   // the projects are written for driving on the left
-let alone = new Sim({ map: isMap(ownMap) || isCode(ownMap) ? ownMap : 'town', side: isRoadSide(ownSide) ? ownSide : 'left' });
+let alone = new Sim({ map: isMap(ownMap) || isCode(ownMap) ? ownMap : 'town', side: isRoadSide(ownSide) ? ownSide : 'left', empty: !project && store.get('traffic') === 'off' });   // the projects need traffic
 let sim = alone;                         // or the shared town, while in one
 let town = null;
 const saved = store.get('vehicle');
@@ -265,6 +265,7 @@ $('emergency').onchange = (e) => {
   wantEmergencies = e.target.checked;
   setEmergencies();
   if (wantEmergencies && isEmergency(car.model)) notice(t('Emergency calls will come to you. Blocks for answering them are in the Advanced Emergencies menu.'), '', 8);
+  else if (wantEmergencies && sim.empty) notice(t('There is no traffic to answer emergency calls. Choose an emergency vehicle, or turn on Traffic in the World menu.'), '', 8);
   else if (wantEmergencies) notice(t('The ambulance and police car will answer emergency calls. Other traffic makes way. Will your car?'), '', 8);
 };
 $('sensors').onchange = (e) => { view.showSensors = e.target.checked; };
@@ -427,10 +428,17 @@ async function showMap(map) {
   notice('');
 }
 
-/** Starts the child's own world again on another map, or on the other side of the road. */
-async function changeWorld({ map = alone.map.id, side = alone.side }, news) {
+/** The tick for traffic shows what the world in use has. A shared one stays as it was made. */
+function showTraffic() {
+  $('others').checked = !sim.empty;
+  $('others').disabled = Boolean(town);
+  $('traffic').disabled = Boolean(town) || sim.empty;    // nothing to start in different places
+}
+
+/** Starts the child's own world again on another map, on the other side of the road, or with or without traffic. */
+async function changeWorld({ map = alone.map.id, side = alone.side, empty = alone.empty }, news) {
   setRunning(false);
-  const controls = ['map', 'side', 'drive', 'step', 'restart', 'traffic', 'garage-open', 'town-open', 'make-open', 'challenge-pick'];
+  const controls = ['map', 'side', 'others', 'drive', 'step', 'restart', 'traffic', 'garage-open', 'town-open', 'make-open', 'challenge-pick'];
   for (const c of controls) $(c).disabled = true;
   let stop = () => {};
   try {
@@ -438,8 +446,8 @@ async function changeWorld({ map = alone.map.id, side = alone.side }, news) {
       stop = showLoading(isCode(map) ? planFor(map) : MAP_LIST.find((m) => m.id === map));
       await new Promise((ready) => { setTimeout(ready, 30); });    // so that it can be seen before the work starts
     }
-    const next = new Sim({ map, side });
-    const all = challengesOn(next.map, side);
+    const next = new Sim({ map, side, empty });
+    const all = challengesIn(next);
     const wanted = all.find((c) => c.id === challenge.id) ?? all.find((c) => c.maps) ?? all[0];
     const nextCar = next.addCar({ name: 'My car', model: modelFor(wanted), program: car.program });
     await Promise.all([view.fetchMap(next.map), ...next.vehicles.map((v) => view.prepare(v.model))]);
@@ -450,6 +458,7 @@ async function changeWorld({ map = alone.map.id, side = alone.side }, news) {
     toShow = null;
     store.set('map', map);
     store.set('side', side);
+    store.set('traffic', empty ? 'off' : 'on');
     store.set('challenge', challenge.id);
     showRoads();
     showVehicle();
@@ -465,6 +474,7 @@ async function changeWorld({ map = alone.map.id, side = alone.side }, news) {
   }
   stop();
   for (const c of controls) $(c).disabled = false;
+  showTraffic();
   if (isCode(alone.map.id)) listMade(alone.map);
   $('map').value = alone.map.id;
   $('side').value = alone.side;
@@ -490,6 +500,10 @@ $('side').onchange = (e) => {
   changeWorld({ side }, `${side === 'left' ? t('Everyone now drives on the left, and the map is a mirror image.')
     : t('Everyone now drives on the right, and the map is a mirror image.')} ${t('Your blocks have not changed, so check any that say left or right.')}`);
 };
+
+$('others').checked = !alone.empty;
+$('others').onchange = (e) => changeWorld({ empty: !e.target.checked }, e.target.checked ? t('The traffic is back.')
+  : t('There is no traffic now, so you can check your program on empty roads. Challenges count as solved only with traffic.'));
 
 // ---- garage ----
 
@@ -629,8 +643,10 @@ function challengesOn(map, side) {
   }
   return worded.get(key);
 }
+/** Challenges that can be done in one of the child's own worlds. Without traffic there is nobody to make way for. */
+const challengesIn = ({ map, side, empty }) => challengesOn(map, side).filter((c) => !(empty && c.emergencies && !c.vehicle));
 /** Challenges that can be done where the car is now. Shared worlds have no emergencies, and no timed ones as cars start in different places. */
-const usable = () => challengesOn(sim.map, sim.side).filter((c) => !(town && (c.emergencies || c.seconds)));
+const usable = () => challengesIn(sim).filter((c) => !(town && (c.emergencies || c.seconds)));
 let challenge = usable().find((c) => c.id === (project ? Object.keys(project.challenges)[0] : store.get('challenge'))) ?? usable()[0];
 const solved = readSolved(store.get('solved'));
 const ticked = (c) => isSolved(solved, sim.map.id, c.id);
@@ -720,6 +736,8 @@ function checkFinished({ done, clean, faults }) {
     const times = { n: finishedAt.toFixed(1), target: challenge.seconds };
     notice(challenge.addresses ? t('No mistakes, but it took {n} seconds and the target is {target}. Could a different order be shorter?', times)
       : t('No mistakes, but it took {n} seconds and the target is {target}. Where did your car wait when it could have gone?', times), '', 12);
+  } else if (clean && sim.empty) {
+    notice(t('No mistakes on empty roads! To solve the challenge, do it again in a world with traffic.'), 'good', 12);
   } else if (clean) {
     let record = '';
     if (usual && challenge.seconds && (!best(challenge) || finishedAt < best(challenge) - 0.05)) {
@@ -939,11 +957,12 @@ async function enter(next) {
   showVehicle();
   listChallenges();
   showGoals();
-  $('step').disabled = $('traffic').disabled = $('slow').disabled = $('test').disabled = Boolean(next);
+  $('step').disabled = $('slow').disabled = $('test').disabled = Boolean(next);
   if (next) {
     $('emergency').disabled = true;
     $('emergency').checked = false;
   }
+  showTraffic();
   setEmergencies();
   $('town-open').hidden = Boolean(next);
   $('make-open').hidden = Boolean(next);
@@ -1009,7 +1028,7 @@ function listCars() {
     [...g.children].forEach((o, i) => { o.dataset.name = list[i][2] ?? list[i][1]; });
     return g;
   };
-  $('watch').replaceChildren(new Option(t('Whole world'), ''), ...(town.host ? [new Option(t('Fly freely'), FLY)] : []), ...(cars.length ? [group(t('Cars'), cars)] : []), group(t('Traffic'), traffic));
+  $('watch').replaceChildren(new Option(t('Whole world'), ''), ...(town.host ? [new Option(t('Fly freely'), FLY)] : []), ...(cars.length ? [group(t('Cars'), cars)] : []), ...(traffic.length ? [group(t('Traffic'), traffic)] : []));
   $('watch').value = followed;
 }
 
@@ -1141,7 +1160,8 @@ async function join(which) {
     $('town-dialog').close();
     const welcome = town.side === 'left' ? p('Welcome to {title}. The map is {map}, driving on the left.') : p('Welcome to {title}. The map is {map}, driving on the right.');
     notice(`${which.title === undefined ? t(welcome, { title: town.title, map: t(town.map.name) }) : t('{title} is ready. Its number is {code}.', town)} ${town.watching
-      ? t('You are watching. Choose a car at the top to follow it.') : t('Your car is called {name}. Press Drive ▶ to join the traffic.', town)}`, '', town.watching ? 12 : 0);
+      ? t('You are watching. Choose a car at the top to follow it.') : town.empty ? `${t('Your car is called {name}.', town)} ${t('Press Drive ▶ to start.')}`
+        : t('Your car is called {name}. Press Drive ▶ to join the traffic.', town)}${town.empty ? ` ${t('The only vehicles here are the ones people drive.')}` : ''}`, '', town.watching ? 12 : 0);
   } catch (e) {
     if (!e.refused) console.error(e);
     $('town-problem').textContent = e.refused ? e.message : t('The world could not be reached. Please try again.');
@@ -1158,7 +1178,7 @@ $('town-open').onclick = () => {
 $('town-make').onsubmit = (e) => {
   e.preventDefault();
   const map = mapToShare();
-  if (isMap(map) || isCode(map)) join({ title: $('town-name').value, map, side: $('town-side').value });
+  if (isMap(map) || isCode(map)) join({ title: $('town-name').value, map, side: $('town-side').value, traffic: $('town-traffic').checked });
   else {
     $('town-problem').textContent = whyNot(map);
     $('town-map-code').focus();
@@ -1304,6 +1324,7 @@ try {
   view.resize();
   showParcels();
   for (const id of ['drive', 'step', 'restart', 'traffic', 'garage-open', 'town-open', 'make-open']) $(id).disabled = false;
+  showTraffic();
   notice(`${describe(challenge)} ${t('Press Drive ▶ to start.')}`, '', 0);
   if (linked !== null) {
     if (isCode(sim.map.id) && sim.map.id === tidyCode(linked)) {
@@ -1315,7 +1336,7 @@ try {
     history.replaceState(null, '', url);
   }
   if (project) {
-    for (const [key, value] of Object.entries({ map: sim.map.id, side: sim.side, challenge: challenge.id, project: project.id })) store.set(key, value);
+    for (const [key, value] of Object.entries({ map: sim.map.id, side: sim.side, traffic: 'on', challenge: challenge.id, project: project.id })) store.set(key, value);
     const url = new URL(location.href);
     url.searchParams.delete('project');
     history.replaceState(null, '', url);

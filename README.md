@@ -50,6 +50,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Make a map:** choose the land, size, roads and traffic, and share the result as a 10 letter code. See below.
 - **Trains, level crossings and boats:** trains and boats on most maps, which move by themselves. A car has to wait at the barriers. See below.
 - **Road signs:** speed limits, give way signs and warnings on every map, which a car can read. See below.
+- **Empty roads:** untick **Traffic** in the World menu to check a program with no other vehicles about. A shared world can be made without traffic too. See [Without traffic](#without-traffic).
 - **Traffic lights:** on five of the larger maps. The traffic obeys them, and cars can sense them. See below.
 - **Places:** six named places on every map that a car can be sent to, and one special place on each larger map. See below.
 - **Addresses:** every road has a name and every part of it a number, so a car can be sent anywhere. See below.
@@ -439,6 +440,16 @@ A challenge is solved only with no bumps, no pushing in, no red lights passed an
 - It cannot catch everything. A challenge where traffic hardly matters, such as A clean lap, can still be solved with a pattern.
 - In a shared world the traffic never starts again, so a clean finish there counts at once. If the check itself cannot run, the finish counts too.
 
+### Without traffic
+
+Untick **Traffic** in the World menu to take the built-in vehicles off the road, and tick it to bring them back. Either starts the world again. The choice is remembered on that device.
+
+- Everything else stays: signs, traffic lights, trains and level crossings.
+- **Challenges are not ticked and best times are not kept,** because most are about other vehicles. After a clean finish, the page says to do it again in a world with traffic.
+- "Make way" is not offered, as it needs an emergency vehicle in the traffic. With **Emergencies** ticked, calls still come to a child who drives an emergency vehicle.
+- Opening a project turns the traffic back on, because its challenges need it.
+- For a shared world, untick **Traffic** when making it. The only vehicles are then the ones people drive, and this cannot be changed later. Anyone who wants the road to themselves can make a world of their own.
+
 ## Simple blocks
 
 The car follows its lane by itself. Children say how it starts, then add rules:
@@ -620,7 +631,7 @@ For a class sharing one room, headphones are a good idea, or sound on the host's
 Several people can drive their own cars in the same world. This is how it works with `npm run share`. On GitHub Pages no server is needed, with the differences [below](#without-a-server).
 
 1. On one computer, run `npm run share` and leave it running. It prints the address for other devices on the same network.
-2. One person opens that address, chooses **Shared world** in the World menu, then **Make a new world**, gives it a name such as Class 5 Monday and chooses a map. For a map someone has made, choose **Type a map code…**, or pick it by name if it is the last one used on that device. It is given a 4 digit number. Tick **Only watch** first to host without a car.
+2. One person opens that address, chooses **Shared world** in the World menu, then **Make a new world**, gives it a name such as Class 5 Monday and chooses a map. For a map someone has made, choose **Type a map code…**, or pick it by name if it is the last one used on that device. Untick **Traffic** to have only the cars people drive. It is given a 4 digit number. Tick **Only watch** first to host without a car.
 3. Everyone else opens the same address, chooses **Shared world** and types the number. Or the host presses **Copy link**, beside the number at the top of the page, and sends them the link. It opens the page with the number filled in, so they only press **Join**.
 4. Everyone presses **Drive**. Changes to a program take effect while the car is moving.
 

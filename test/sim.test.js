@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Sim, TICK } from '../src/sim/sim.js';
 import { run, STEP_LIMIT } from '../src/sim/interpreter.js';
 import { mapFor } from '../src/sim/maps.js';
+import { answerCalls } from './helpers.js';
 
 const { lanes, onRoad } = mapFor('town');
 
@@ -54,6 +55,31 @@ test('several programmed cars share one world', () => {
   const cars = [2, 8.2, 15, 21].map((start, i) => sim.addCar({ name: `c${i}`, start, program: gap() }));
   drive(sim, 120);
   for (const c of cars) assert.ok(c.laps.length >= 2 && c.laps.every((l) => l.bumps === 0), JSON.stringify(c.laps));
+});
+
+test('a world can have no traffic, for checking a program on empty roads', () => {
+  for (const map of ['town', 'city']) {
+    for (const emergencies of [false, true]) {
+      const sim = new Sim({ map, empty: true });
+      const car = sim.addCar({ name: 'a', program: gap() });
+      sim.setEmergencies(emergencies);
+      drive(sim, 40);
+      assert.deepEqual([sim.vehicles, car.error, sim.call], [[car], null, null], map);
+      assert.ok(car.speed > 0.1 || car.lap.distance > 5, map);
+      sim.reset();
+      assert.deepEqual(sim.vehicles, [car]);
+    }
+  }
+  assert.ok(new Sim().traffic.length > 0);
+});
+
+test('an emergency vehicle can answer calls on empty roads', () => {
+  const sim = new Sim({ empty: true });
+  const car = sim.addCar({ name: 'a', model: 'ambulance', program: answerCalls(30) });
+  sim.setEmergencies(true);
+  drive(sim, 90);
+  assert.equal(car.error, null);
+  assert.ok(car.trip.answered > 0);
 });
 
 test('the same program always gives the same result', () => {
