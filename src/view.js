@@ -162,12 +162,17 @@ function makeGrandstand() {
   return group;
 }
 
-/** The chequered board over the line of a race track, for a road that goes along z. */
+/**
+ * The chequered board over the line of a race track, for a road that goes along z. It is just high enough for the
+ * tallest vehicle, and for the camera behind it, which dips as it does in a tunnel.
+ */
 function makeGantry() {
   const group = new THREE.Group();
-  for (const x of [-0.36, 0.36]) part(group, 'posts', 0x353f6e, new THREE.BoxGeometry(0.05, 0.98, 0.05), x, 0.49, 0);
-  part(group, 'board', 0x161616, new THREE.BoxGeometry(0.78, 0.2, 0.04), 0, 0.9, 0);
-  for (let i = 0; i < 16; i++) for (let k = 0; k < 4; k++) if ((i + k) % 2) part(group, 'white', 0xffffff, new THREE.BoxGeometry(0.0488, 0.05, 0.046), (i - 7.5) * 0.0488, 0.825 + k * 0.05, 0);
+  const under = ROAD_Y - GRASS_Y + Math.max(...Object.values(VEHICLES).map((v) => v.height)) + 0.09;
+  const top = under + 0.15;
+  for (const x of [-0.36, 0.36]) part(group, 'posts', 0x353f6e, new THREE.BoxGeometry(0.05, top + 0.01, 0.05), x, (top + 0.01) / 2, 0);
+  part(group, 'board', 0x161616, new THREE.BoxGeometry(0.78, 0.15, 0.04), 0, under + 0.075, 0);
+  for (let i = 0; i < 16; i++) for (let k = 0; k < 3; k++) if ((i + k) % 2) part(group, 'white', 0xffffff, new THREE.BoxGeometry(0.0488, 0.05, 0.046), (i - 7.5) * 0.0488, under + 0.025 + k * 0.05, 0);
   group.updateMatrixWorld(true);
   return group;
 }
@@ -1188,8 +1193,10 @@ export class View {
       const x = p.x - Math.sin(a) * back;
       const z = p.z - Math.cos(a) * back;
       const { up: onBridge } = this.nodes.get(car);
-      // dip under the tunnel roof or a bridge, and stay low until the camera is out too
-      const dip = tunnelNearness(onBridge ? this.map.tunnels : [...this.map.tunnels, ...this.map.covers], [p.x, p.z], [x, z]);
+      // dip under the tunnel roof, a bridge or the board over a finishing line, and stay low until the camera is out too
+      const { tunnels, covers, circuit } = this.map;
+      const line = circuit ? [[circuit.line[0], circuit.line[1] - 0.4, circuit.line[0], circuit.line[1] + 0.4]] : [];
+      const dip = tunnelNearness(onBridge ? tunnels : [...tunnels, ...covers, ...line], [p.x, p.z], [x, z]);
       const up = mix(0.4 + taller, 0.22 + taller * 0.5, dip);
       // on a hill, stay behind the car and above the ground
       c.position.set(x, Math.max(p.y + up - Math.sin(this.tilt) * back, ROAD_Y + this.#roadHeight(x, z, a, onBridge) + mix(0.24, 0.2, dip)), z);
