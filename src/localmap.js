@@ -86,7 +86,7 @@ export class LocalMap {
       for (let s = 0.1; s < path.length; s += 0.25) {
         const [from, to] = [path.at(s), path.at(s + 0.12)];
         const cell = map.cells.get(from.map(Math.round).join());
-        if (cell?.kind !== 'straight' || cell.mark === 'n' || cell.mark in ARROWS) continue;
+        if (!(cell?.kind === 'straight' || cell?.wide) || cell.mark === 'n' || cell.mark in ARROWS) continue;
         this.dashes.moveTo(...from);
         this.dashes.lineTo(...to);
       }

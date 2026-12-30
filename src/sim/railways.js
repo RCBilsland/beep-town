@@ -57,7 +57,7 @@ function squaresOf({ points, loop }, margin, W, H) {
 }
 
 /** Lays the track: { squares, lines, crossings }. A square's `bend` says that it is a corner, and `road` that it is a crossing. */
-export function layRailways(railways = [], { W, H, margin, at, cells }) {
+export function layRailways(railways = [], { W, H, margin, at, cells, bends }) {
   const squares = new Map();
   const crossings = [];
   const lines = railways.map((line) => {
@@ -68,8 +68,8 @@ export function layRailways(railways = [], { W, H, margin, at, cells }) {
       if (squares.has(key(x, z))) throw new Error(`Two railways meet at ${x}, ${z}`);
       const bend = ways.length === 2 && ways[0] + 2 !== ways[1];
       const cell = cells.get(key(x, z));
-      if ('~rbO'.includes(at(x, z)) && (x >= 0 && x <= W && z >= 0 && z <= H)) throw new Error(`The railway at ${x}, ${z} is in the water, or on a roundabout`);
-      if (cell && (bend || cell.kind !== 'straight' || cell.exits[ways[0]] || !'#p'.includes(cell.mark))) throw new Error(`The railway cannot cross the road at ${x}, ${z}`);
+      if ('~rboO'.includes(at(x, z)) && (x >= 0 && x <= W && z >= 0 && z <= H)) throw new Error(`The railway at ${x}, ${z} is in the water, or on a roundabout`);
+      if (bends.has(key(x, z)) || cell && (bend || cell.kind !== 'straight' || cell.exits[ways[0]] || !'#p'.includes(cell.mark))) throw new Error(`The railway cannot cross the road at ${x}, ${z}`);
       squares.set(key(x, z), { x, z, ways, bend, road: Boolean(cell) });
       if (cell) {
         const { s } = path.nearest(x, z);

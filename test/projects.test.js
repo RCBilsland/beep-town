@@ -173,7 +173,7 @@ test('Station taxi: each step does what its text says', () => {
       const near = sim.map.railways.crossings.some((c) => Math.hypot(c.x - car.x, c.z - car.z) < 4 && crossingAt(c, sim.time).state !== 'open');
       if (near && car.speed < 0.05) waited ||= sim.time;
     });
-    assert.ok(taxi.solved.catch <= 60, `step 3: about a minute (${model})`);
+    assert.ok(taxi.solved.catch <= 65, `step 3: about a minute (${model})`);
     assert.ok(taxi.solved.trains <= 90 && waited > 0, `step 4: it waits at a level crossing, and goes over four (${model})`);
     assert.equal(wrong(taxi), 0, model);
   }

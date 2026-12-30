@@ -152,16 +152,18 @@ Choose one in the World menu, or when making a shared world. The choice is remem
 | High hills | 21 by 17 | 20 | 10 | Gears, climbing and braking downhill, tunnels, a single track road, a lookout and a timber railway |
 | Big city | 23 by 19 | 20 | 16 | Giving way: crossroads, two roundabouts, one way roads, a flyover and a town hall. A railway runs round two sides |
 | Island coast | 23 by 17 | 20 | 12 | Beaches, a long bridge across the bay and a lighthouse, with ships out at sea |
-| Desert | 24 by 13 | 20 | 10 | Fast cars, long straights, a flyover, one crossroads, a service station and a goods railway |
+| Desert | 24 by 24 | 20 | 10 | Fast cars, long straights, a flyover, two crossroads, a giant oval roundabout with five exits, a service station and a goods railway |
 | Harbour | 25 by 17 | 20 | 11 | Docks, warehouses, a goods railway that loops through the port, a one way road, and ships |
-| Factory town | 25 by 17 | 20 | 12 | Factories, chimneys and paved yards, a canal with bridges, traffic lights, a goods railway and a toy factory |
-| Railway town | 26 by 17 | 20 | 11 | Level crossings: a main line, a steam railway in a loop, a roundabout, a one way road and a station |
-| Lakeside park | 23 by 17 | 20 | 10 | Quiet roads through an autumn forest, a campsite and boats on a lake |
+| Factory town | 25 by 17 | 20 | 12 | Factories, chimneys and paved yards, a canal with bridges, traffic lights, a roundabout with three exits, a goods railway and a toy factory |
+| Railway town | 26 by 19 | 20 | 11 | Level crossings: a main line, a steam railway in a loop, a large roundabout, a one way road and a station |
+| Lakeside park | 23 by 19 | 20 | 10 | Quiet roads through an autumn forest, a roundabout with three exits, a campsite and boats on a lake |
 
 - Every map has the red, blue and yellow houses, school, shop and hospital, so the same program works on all of them.
 - **Tunnels:** every tunnel goes through a hill, in the Town and in High hills. The hill is made to fit the space between the roads, railways and buildings around it, and the road below keeps its own height. Cars cannot drive over it.
 - **Hills:** climbing slows a car, and heavy vehicles most. Brakes work less well downhill. "Steepness of the hill", in the Advanced Sense menu, is 0 on the flat, about 25 on the steepest climb and less than 0 going down. Slopes pull about twice as hard as real ones, so that they matter. The traffic is not affected.
 - **Crossroads:** one road has priority and goes straight through. It is the main road round the outside, then usually the one running east to west. Except where there are traffic lights, the other road has white lines and give way signs, and "I must give way" and "the way is clear" tell a program what to do.
+- **Wide bends:** every map but the Town has some corners that are two squares wide instead of one, so cars can take them faster and more smoothly.
+- **Roundabouts:** most have four exits. Factory town and Lakeside park have one with three, and the Desert has one with five. The roundabouts in Railway town and the Desert are larger, with straight sides.
 - **Keeping junctions clear:** if the road beyond a junction is full and someone is waiting to cross, "the way is clear" is false and the traffic waits at the line. Otherwise busy streets, above all in the Big city, would lock up. In the same way, nobody joins a roundabout while the road they want to leave by is full, if that would block someone going another way.
 - **The sea and rivers** stop a car, like a wall.
 
@@ -173,11 +175,13 @@ Choose **Make a map** in the World menu. Pick the land (countryside, town, city,
 - **To share a map,** give someone the code, or press **Copy link**. The link is this page's address with `?map=` and the code, so it works only for people who can open that address.
 - A wrong letter, or two swapped, is noticed. The letters I, L, O and U are never used, and capitals and dashes do not matter.
 - **Industrial land** has factories beside most roads, with chimneys, tanks and stacked cargo in paved yards behind them.
-- **Extra large maps** are up to 35 by 26 squares, with more roads and traffic. Columns after Z are AA, AB and so on. A shared world on one still has room for 20 cars.
+- **Extra large maps** are up to 35 by 27 squares, with more roads and traffic. Columns after Z are AA, AB and so on. A shared world on one still has room for 20 cars.
 - **Railway:** a loop, a main line that leaves the map, or both, with level crossings. Most of these maps also have a station.
 - **Water:** a river with bridges, a lake, or the sea all round, each with boats. Big ships are only on the sea, where most maps also have a lighthouse.
 - **Hills:** gentle or steep. Roads stay level at junctions, roundabouts and level crossings.
-- **Roundabouts:** at least one, away from the main road. Larger maps may have more.
+- **Roundabouts:** **Some** gives at least one, away from the main road, with three or four exits. Larger maps may have more. **Large** makes one of them bigger, from 5 by 5 to 7 by 7 squares, on every size of map but small.
+- **Wide bends:** most maps have some, at corners with enough space.
+- **Older codes** still make exactly the map they always did, with ordinary corners and roundabouts. **Another like this** makes a new kind of code. A copy of the page from before wide bends were added cannot open the new codes, and says so.
 - **One way roads:** one, or up to two on a large map and three on an extra large one. Every road can still be reached from every other.
 - **Single track roads:** one short piece, with space to queue at each end. Traffic heading south or east has priority, so at busy times the other end can wait for half a minute or more.
 - Some choices do not go together, so the page turns them off. A railway never crosses water, so a small map has no room for a loop as well as a river or lake, and a map in the sea cannot have a main line. Small maps also have room for only one or two kinds of special road. `goTogether` in `src/sim/generate.js` has all the rules.
@@ -252,7 +256,8 @@ Every map has signs on the driver's side of the road, in the style of [UK signs]
 | Map | Where |
 |---|---|
 | Big city | All five crossroads |
-| Desert, Factory town | The crossroads |
+| Desert | The crossroads that is not on the main road |
+| Factory town | The crossroads |
 | Countryside, Island coast | One T-junction each |
 
 The other maps have none, and there are none on any main road, so programs that only drive laps are not affected.
@@ -320,6 +325,8 @@ These marks make the special roads:
 
 | Mark | What it draws |
 |---|---|
+| `@` | Corner of a wide bend. It needs a plain straight road, `#`, on each side of it, and open land inside it |
+| `O` with `o` round it | Roundabout. The `o` squares make a ring 3 by 3, or a rectangle at least 4 squares each way with one `O` and any land inside. It needs at least 2 roads. In a larger one, they can meet it anywhere along its straight sides, at least 3 squares apart |
 | `n` | Single track road |
 | `>` `<` `^` `V` | One way road in that direction. It must run straight from one junction to the next, neither of them a roundabout. Places a car can be sent to cannot be beside it, because cars stop on both sides of the road |
 | `=` | Bridge, at least 5 squares long. The first two and last two are ramps |
@@ -653,7 +660,7 @@ Several people can drive their own cars in the same world. This is how it works 
 - A car that stands still for 30 seconds is taken off the road, so that it does not block others. In a full world this can also happen to a car in a long queue, mostly in the Big city: press Drive to go again.
 - Cars start away from the places others stop at while there is room. The starting place differs, so challenges against the clock would not be fair and are not offered in a shared world.
 - Drivers do not type a name: cars are given names such as Lucky Rabbit. Speech blocks are shown only to the person who wrote them, and programs are not sent to other people.
-- Nothing is stored. A person's place is kept for one minute if their connection drops, and an empty world stays for 8 hours, so it can be made before a lesson. Stopping `npm run share` ends every world.
+- Nothing is stored. If a connection drops, the car is taken off the road and the person's place is kept for one minute. Once they are back, the page tells them to press **Drive** again. An empty world stays for 8 hours, so it can be made before a lesson. Stopping `npm run share` ends every world.
 - There are no accounts and the connection is not encrypted. The number keeps classes apart but is not a password: anyone on the network can make a world, or join one by guessing. Use it behind the school's firewall and do not put it on the internet as it stands.
 - Some school networks stop devices from reaching each other. Check this before a lesson.
 - **Slow networks:** a first visit downloads about 1.5 MB, most of it 3D models. Browsers keep the files, so later visits download very little. A count shows how much of a map has arrived. If the page is put on another web server, turn on gzip there for `.glb` files too, or a first visit is about 8 MB.
@@ -676,17 +683,17 @@ A build for GitHub Pages (`npm run build:pages`) has shared worlds that need no 
 ## Junctions
 
 - At a crossroads, every turn is possible. At a T-junction, the car goes straight on if there is no turn the chosen way, or left if the road ends. The car starts in the lane that has every side road on its left.
-- Exits are counted clockwise: 1st left, 2nd straight on, 3rd right, 4th back the way it came.
+- Exits are counted clockwise. Where four roads meet: 1st left, 2nd straight on, 3rd right, 4th back the way it came. At any roundabout the last exit goes back, and a program that asks for a later exit than there is takes the last one.
 - Leaving a side road, give way to the main road. Turning right, give way to oncoming traffic. At the roundabout, give way to vehicles already on it.
 - Pulling out counts as pushing in only if the way was not clear and a driver with priority is then held up, within 2.5 seconds. A child who judges a safe gap is not marked down.
 
 ## Limits
 
-- Cars use the outer lane of the roundabout only.
+- Cars use only one lane of a roundabout, however large it is.
 - "The way is clear" relies on other vehicles keeping to the turn they have chosen. A program that changes its mind at the last moment can still surprise you.
 - Half of the traffic in the town, and all of it on the larger maps, uses the side roads, in a fixed pattern.
 - A car stuck against a tree cannot reverse. Use Restart.
-- Shared worlds have been tested with two browser tabs on one Mac, and in automatic tests, but not on Chromebooks or a school network. Worlds that run in a browser have been tested with two copies of Chrome on one Mac, connected within that Mac, but not yet between two devices.
+- Shared worlds have been tested with two browser tabs on one Mac, and in automatic tests, but not on Chromebooks or a school network. Worlds that run in a browser have been tested with two copies of Chrome on one Mac, connected within that Mac, and between two devices on one network with the published page.
 
 Only the saloon has a real cockpit. In the driver's view, the other vehicles use its dashboard at their own height, without their own bodywork. The tractors, the loader and the racing cars have one seat, so there the driver, wheel and dial are in the middle.
 

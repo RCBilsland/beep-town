@@ -3,7 +3,7 @@
 
 import { GEARBOXES, limitOf, nextGear, pull, revsAt, shiftGear, choosesGears } from './gearbox.js';
 import { LANE } from './road.js';
-import { along, nextEdge, route } from './network.js';
+import { along, nextEdge, route, signalFor } from './network.js';
 import { mapFor } from './maps.js';
 import { VEHICLES } from './vehicles.js';
 import { KEEP, mirrorText, opposite } from './sides.js';
@@ -49,7 +49,6 @@ const ROUTES = [
 const LOOK_OUT = 2;                     // seconds of approaching traffic to give way to
 const STANDING = 0.1;                   // slower than this is standing still
 const AT_LINE = 1.8;                    // this close to a junction counts as waiting there
-const ROUND = 8;                        // further than all the way round a roundabout and off it
 const SETTING_OFF = 0.7;                // moving and this close to a junction: too late to ask it to wait
 const SPACE_BEHIND = 0.5;               // what a careful car leaves in front of it in a queue
 const QUEUE_COST = 5;                   // how much further a way seems for each vehicle in a queue on it
@@ -570,7 +569,7 @@ export class Sim {
   #record({ trip, going }, from, to) {
     if (to.yields.length && !to.against) trip.giveWays++;
     if (to.name === 'right') trip.rights++;
-    if (to.exitArm !== undefined && going.from !== null) trip.exits.push((to.exitArm - going.from + 4) % 4 || 4);
+    if (to.exitArm !== undefined && going.from !== null) trip.exits.push((to.exitArm - going.from + to.arms) % to.arms || to.arms);
     if (to.side !== undefined) {
       if (from.exitArm === undefined) trip.turnedOff++;
       if (!trip.sides.includes(to.side)) trip.sides.push(to.side);
@@ -726,13 +725,13 @@ export class Sim {
     const letGo = (o) => (o.edge?.kind === 'turn' ? crosses(o.edge)
       : o.edge?.kind === 'road' && o.speed >= STANDING && o.edge.length - o.s < SETTING_OFF && crosses(route(o, SETTING_OFF)[1]?.edge));
     if (v.noRoom && this.vehicles.some((o) => o !== v && letGo(o))) return true;
-    const way = route(v, line.distance + (turn.ring ? ROUND : turn.length) + 1.5);
+    const way = route(v, line.distance + (turn.ring?.around ?? turn.length) + 1.5);
     const from = way.findIndex(({ edge }) => edge === turn);
     const to = way.findIndex(({ edge }, i) => i > from && edge.kind === 'road');
     if (to < 0) return false;
     const { edge: beyond, start } = way[to];
     // it matters only if somebody would be in the way of it
-    const blocked = turn.ring ? (o) => this.#goesRound(o, turn.ring) && !this.#leavesBy(o, beyond)
+    const blocked = turn.ring ? (o) => this.#goesRound(o, turn.ring) && !this.#leavesBy(o, beyond, turn.ring)
       : (o) => o.edge?.kind === 'road' && o.edge.length - o.s < AT_LINE && this.#wants(route(o, AT_LINE)[1]?.edge, turn);
     if (!this.vehicles.some((o) => o !== v && blocked(o))) return false;
     // everyone on the way there, by how far they are past the start of the road beyond
@@ -744,7 +743,7 @@ export class Sim {
     const last = Math.min(...queue.filter(({ o }) => o.speed < STANDING).map(({ o, at }) => at - VEHICLES[o.model].half[1]));
     const space = (o) => VEHICLES[o.model].half[1] * 2 + SPACE_BEHIND;
     // whoever is on the way to join the queue needs room as well
-    const joins = ({ o, at }) => at < last && (!turn.ring || o.edge === beyond || this.#leavesBy(o, beyond));
+    const joins = ({ o, at }) => at < last && (!turn.ring || o.edge === beyond || this.#leavesBy(o, beyond, turn.ring));
     return queue.reduce((room, q) => (joins(q) ? room - space(q.o) : room), last) < space(v);
   }
 
@@ -761,8 +760,8 @@ export class Sim {
   }
 
   /** Whether the next road a vehicle takes after the roundabout is this one. */
-  #leavesBy(o, road) {
-    return route(o, ROUND + AT_LINE).slice(1).find(({ edge }) => edge.kind === 'road')?.edge === road;
+  #leavesBy(o, road, ring) {
+    return route(o, ring.around + AT_LINE).slice(1).find(({ edge }) => edge.kind === 'road')?.edge === road;
   }
 
   // ---- emergencies ----
@@ -1048,7 +1047,7 @@ export class Sim {
     for (const { edge, start } of route(v, 1)) {
       if (edge.name === 'left' || edge.name === 'right') return edge.name;
       if (edge.name === 'roundabout exit' && start < 0.7) return 'left';
-      if (edge.arm !== undefined) return v.going.exit === 1 ? 'left' : v.going.exit > 2 ? 'right' : null;
+      if (edge.arm !== undefined) return signalFor(edge, v.going.exit);
     }
     return null;
   }
@@ -1293,6 +1292,8 @@ export class Sim {
     const { turns, exits } = c.plan;
     c.going.turn = turns[c.turned % turns.length];
     c.going.exit = exits[c.exited % exits.length];
+    const roads = c.edge.roundabout?.ring.arms.length;
+    if (c.going.exit === roads) c.going.exit = 1;    // traffic never goes back the way it came
   }
 
   #placeTraffic(c) {

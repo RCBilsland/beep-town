@@ -1133,6 +1133,7 @@ const townEvents = {
   stopped(why) {
     setRunning(false, false);
     if (why === 'host') notice(t('The host has stopped your car. Press Drive ▶ when you are ready to go again.'), '', 0);
+    if (why === 'lost') notice(t('Your connection dropped, so your car was taken off the road. You are back in the world. Press Drive ▶ to go again.'), '', 0);
     if (why === 'still') notice(t('Your car stood still for 30 seconds, so it was taken off the road to let others past. Press Drive ▶ to go again.'), '', 0);
   },
   async removed() {

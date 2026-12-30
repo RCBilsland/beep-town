@@ -302,7 +302,7 @@ export class Towns {
     return () => {
       if (member.stream !== stream) return;
       Object.assign(member, { stream: null, lostAt: Date.now() });
-      town.stop(member);
+      town.stop(member, 'lost');
     };
   }
 }

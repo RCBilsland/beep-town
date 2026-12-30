@@ -13,7 +13,7 @@
 //   ends     squares where one road ends and the next begins
 //   rings    the names of the roundabouts, in the order they appear in the drawing
 
-import { Path, LANE, middleOf } from './road.js';
+import { Path, LANE, WIDE, cornerOf, middleOf } from './road.js';
 
 const PLOT = 0.5;                       // how much road each pair of numbers has
 const NEAR_JUNCTION = 0.8;              // stop at least this far from the ends of a road, if it is long enough
@@ -79,6 +79,20 @@ export function placeAddresses(ground, { edges, spots }, { names, ends = [], rin
 
   // ---- roads ----
   const fromMiddle = ([x, z]) => Math.hypot(x - W / 2, z - H / 2);
+  const isWide = ([x, z]) => Boolean(cells.get(key(x, z))?.wide);
+  /** The rest of a road that ends at a wide bend: round the curve, as far as the middle of it, where the next road begins. */
+  const halfBend = (end, from) => {
+    if (!isWide(end)) return [];
+    const [x, z] = end;
+    const along = [Math.sign(from[0] - x), Math.sign(from[1] - z)];
+    const { exits } = cells.get(key(x, z));
+    const side = WAYS.find(([dx, dz], way) => exits[way] && !(dx === along[0] && dz === along[1]));
+    return Array.from({ length: 21 }, (_, i) => {
+      const [a, b] = [Math.cos((i * Math.PI) / 80), Math.sin((i * Math.PI) / 80)];
+      return [0, 1].map((n) => end[n] + WIDE * ((1 - b) * along[n] + (1 - a) * side[n]));
+    });
+  };
+  const insideOf = (turns) => [isWide(turns[0]) ? 1 : 0, isWide(turns.at(-1)) ? -1 : undefined];
   const streets = trace(ground, ends).map(({ squares, points }) => {
     const mine = Object.keys(names).filter((name) => squares.some(([x, z]) => x === names[name][0] && z === names[name][1]));
     if (mine.length !== 1) throw new Error(`The road from ${squares[0]} to ${squares.at(-1)} has ${mine.length} names: ${mine}`);
@@ -87,7 +101,8 @@ export function placeAddresses(ground, { edges, spots }, { names, ends = [], rin
       const [before, after] = [points[i - 1], points[i + 1]];
       return !before || !after || Math.abs((q[0] - before[0]) * (after[1] - q[1]) - (q[1] - before[1]) * (after[0] - q[0])) > 1e-9;
     });
-    const path = new Path(middleOf(turns, false), false);
+    const middle = middleOf(turns.map(([x, z]) => cornerOf({ x, z, wide: cells.get(key(x, z))?.wide })), false);
+    const path = new Path([...halfBend(turns[0], turns[1]).reverse(), ...middle.slice(...insideOf(turns)), ...halfBend(turns.at(-1), turns.at(-2))], false);
     return { name: mine[0], path, numbers: Math.ceil(path.length / PLOT - 1e-6) * 2 };
   });
   if (streets.length !== Object.keys(names).length) throw new Error('Some names are not beside a road of their own');
@@ -113,7 +128,7 @@ export function placeAddresses(ground, { edges, spots }, { names, ends = [], rin
   }
 
   const ringAt = (x, z) => {
-    const i = rings.findIndex(([rx, rz]) => Math.max(Math.abs(x - rx), Math.abs(z - rz)) < 1.5);
+    const i = rings.findIndex(([, , { box: [x0, z0, x1, z1] }]) => x > x0 - 0.5 && x < x1 + 0.5 && z > z0 - 0.5 && z < z1 + 0.5);
     return i < 0 ? null : ringNames[i];
   };
 

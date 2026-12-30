@@ -20,7 +20,7 @@ export function checkGround(id) {
 
   test(`${id}: nothing overlaps, and every model is there`, () => {
     const roads = map.tiles.filter((t) => t.model.startsWith('roads/')).map(({ x, z, model }) => {
-      const r = model.includes('roundabout') ? 1.5 : 0.5;
+      const r = model.includes('assembled') ? 1.5 : model.includes('corner-large') ? 1 : 0.5;
       return [x - r, z - r, x + r, z + r];
     });
     map.buildings.forEach((b, i) => {

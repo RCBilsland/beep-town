@@ -2,9 +2,9 @@
   {
     "image": "banner",
     "show": "town",
-    "program": "resources/shopping-trip-20",
+    "program": "resources/hospital-visitors-20",
     "vehicle": "taxi",
-    "drive": 23
+    "drive": 73
   },
   {
     "image": "idea-school",

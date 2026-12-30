@@ -98,7 +98,7 @@ test('vehicles take turns on a single track road, whichever arrives first', () =
 });
 
 test('a car that does not wait at a single track road is told that the way was not clear', () => {
-  const [sim, down, up] = world('countryside', [['taxi', 8.125, 9.2, SOUTH, { tick: [speed(15), follow] }], ['taxi', 7.875, 12.7, NORTH, { tick: [speed(0)] }]]);
+  const [sim, down, up] = world('countryside', [['taxi', 8.125, 9.2, SOUTH, { tick: [speed(15), follow] }], ['taxi', 7.875, 11.7, NORTH, { tick: [speed(0)] }]]);
   drive(sim, 1);
   assert.equal(up.sensors.clear, false);
   assert.ok(up.sensors.signs.warned.includes('narrow'));

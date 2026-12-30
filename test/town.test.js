@@ -14,7 +14,7 @@ const apart = ([ax0, az0, ax1, az1], [bx0, bz0, bx1, bz1]) => ax1 <= bx0 || bx1 
 
 test('no building overlaps another, a road or a tree, and every model is there', () => {
   const roads = tiles.filter((t) => t.model.startsWith('roads/')).map(({ x, z, model }) => {
-    const r = model.includes('roundabout') ? 1.5 : 0.5;
+    const r = model.includes('assembled') ? 1.5 : 0.5;
     return [x - r, z - r, x + r, z + r];
   });
   buildings.forEach((b, i) => {

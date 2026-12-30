@@ -16,7 +16,10 @@
 import { ARROWS, readPlan, seeded, WAYS } from './road.js';
 import { trace } from './addresses.js';
 
-export const VERSION = 1;
+// what each version added
+//   1  the first
+//   2  wide bends, roundabouts with 3 exits, and large roundabouts
+export const VERSION = 2;
 
 const nature = (...names) => names.map((n) => `nature/${n}`);
 const SIZES = {                         // blocks across and down, the longest the main road's sides can be, and room for cars
@@ -74,6 +77,7 @@ export function goTogether({ size, railway, water, rings = 'none', oneway = 'non
   const inland = water === 'river' || water === 'lake';
   const special = [rings, oneway, single].filter((choice) => choice !== 'none').length;
   if (water === 'sea' && railway !== 'none' && railway !== 'loop') return false;
+  if (rings === 'large' && size === 'small') return false;
   if (loops && inland && rings !== 'none' && (single !== 'none' || (size === 'medium' && railway === 'both'))) return false;
   if (size !== 'small') return true;
   if (special > 2 || (loops && (inland || special > 1 || single !== 'none'))) return false;
@@ -93,7 +97,7 @@ export function makePlan(what, base) {
 }
 
 /** One attempt, or null if it did not work out. */
-function draw({ land, size, roads, traffic, railway, water, hills = 'none', rings = 'none', oneway = 'none', single = 'none', seed }, base, random) {
+function draw({ version, land, size, roads, traffic, railway, water, hills = 'none', rings = 'none', oneway = 'none', single = 'none', seed }, base, random) {
   const under = (n) => Math.floor(random() * n);
   const chance = (percent) => under(100) < percent;
   const shuffle = (list) => {
@@ -104,16 +108,19 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
   const kind = LANDS[land];
 
   // ---- the grid: nodes where roads can meet, at xs[i], zs[j] ----
-  const spread = (n, longest) => {
+  const large = rings === 'large';
+  const centre = large && [1 + under(across - 1), 1 + under(down - 1)];      // the node of a large roundabout, which needs the widest gaps round it
+  const spread = (n, longest, roomy) => {
     const gaps = Array(n).fill(4);
-    for (let spare = longest - 4 * n - under(3); spare > 0; spare--) {
+    if (roomy) gaps[roomy - 1] = gaps[roomy] = 6;
+    for (let spare = longest - gaps.reduce((sum, g) => sum + g, 0) - under(3); spare > 0; spare--) {
       const room = gaps.flatMap((g, i) => (g < 6 ? [i] : []));
       if (room.length) gaps[room[under(room.length)]]++;
     }
     return gaps.reduce((list, g) => [...list, list.at(-1) + g], [1]);
   };
-  const xs = spread(across, wide);
-  const zs = spread(down, high);
+  const xs = spread(across, wide, centre[0]);
+  const zs = spread(down, high, centre[1]);
 
   // ---- the main road, round the blocks that are left ----
   const there = Array.from({ length: down }, () => Array(across).fill(true));
@@ -169,8 +176,10 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
   for (let i = 1; i < across; i++) for (let j = 1; j < down; j++) if (!main.has(key(i, j)) && !undivided.has(key(i, j))) centres.push([i, j]);
   const circles = [];                    // nodes that are roundabouts
   if (rings !== 'none') {
-    const node = centres[under(centres.length)];
-    if (!node || !extend(node, [0, 1, 2, 3])) return null;
+    const node = large ? centres.find(([i, j]) => i === centre[0] && j === centre[1]) : centres[under(centres.length)];
+    const arms = [0, 1, 2, 3];
+    if (version >= 2 && chance(35)) arms.splice(under(4), 1);        // though a side road may still come to the fourth side
+    if (!node || !extend(node, arms)) return null;
     joined.add(key(...node));
     circles.push(node);
   }
@@ -218,10 +227,11 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
       if (cross && circles.every(([k, l]) => Math.abs(i - k) + Math.abs(j - l) > 1) && chance(35)) circles.push([i, j]);
     }
   }
-  const rounds = circles.map(([i, j]) => [xs[i], zs[j]]).sort(([a, b], [c, d]) => b - d || a - c);     // in the order they are drawn
-  for (const [x, z] of rounds) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) rows[z + b][x + a] = a || b ? 'o' : 'O';
-  const byRound = (x, z, far) => rounds.some(([a, b]) => Math.max(Math.abs(x - a), Math.abs(z - b)) <= far);
-  const { cells } = readPlan({ rows: rows.map((r) => r.join('')) });
+  // [x, z, across, down] of each, in the order they are drawn. The last two are how many squares it goes out from its middle
+  const rounds = circles.map(([i, j], n) => [xs[i], zs[j], ...(large && !n ? [2 + under(2), 2 + under(2)] : [1, 1])]).sort(([a, b], [c, d]) => b - d || a - c);
+  for (const [x, z, w, h] of rounds) for (let a = -w; a <= w; a++) for (let b = -h; b <= h; b++) rows[z + b][x + a] = !a && !b ? 'O' : Math.abs(a) === w || Math.abs(b) === h ? 'o' : '.';
+  const byRound = (x, z, far) => rounds.some(([a, b, w, h]) => Math.abs(x - a) < w + far && Math.abs(z - b) < h + far);
+  const { cells, rings: circuits } = readPlan({ rows: rows.map((r) => r.join('')) });
   const isJunction = (cell) => cell.kind === 'tee' || cell.kind === 'cross';
 
   // ---- the railway and the water ----
@@ -244,6 +254,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
     const straight = chance(35) || Math.abs(from - to) < 3;
     const course = along(straight ? [[from, 0], [from, H]] : [[from, 0], [from, turn], [to, turn], [to, H]]);
     for (const [x, z] of course) wet.add(key(x, z));
+    if (large && course.some(([x, z]) => byRound(x, z, 2))) return null;
     for (const k of wet) { const [x, z] = k.split(',').map(Number); rows[z][x] = cells.has(k) ? 'b' : 'r'; }
     const calm = shuffle([...wet].map((k) => k.split(',').map(Number)).filter(([x, z]) => rows[z - 1]?.[x] === 'r' && rows[z][x] === 'r' && rows[z + 1]?.[x] === 'r'));
     ['boat-row-small', 'nature/canoe', 'boat-row-large'].forEach((model, n) => { if (calm[n]) boats.push({ model, at: [...calm[n], chance(50) ? 0 : 180] }); });
@@ -284,7 +295,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
       const squares = (b - a + 1) * (d - c + 1);
       if (best && squares <= best.squares) continue;
       let clear = true;
-      for (let x = a; clear && x <= b; x++) for (let z = c; clear && z <= d; z++) clear = !near(track, x, z);
+      for (let x = a; clear && x <= b; x++) for (let z = c; clear && z <= d; z++) clear = !near(track, x, z) && !(large && byRound(x, z, 2));
       if (clear) best = { squares, a, b, c, d };
     }
     if (!best) return null;
@@ -317,6 +328,24 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
   }
   const busy = new Set([...cells.keys()].filter((k) => track.has(k) || wet.has(k)));   // level crossings, and bridges over the river
   const spare = (x, z) => !near(track, x, z) && !near(wet, x, z);
+
+  // ---- wide bends, at some of the corners that have the space ----
+  const curved = new Set();              // the squares of each, and one more along the road each way
+  if (version >= 2) {
+    for (const cell of cells.values()) {
+      if (cell.kind !== 'corner') continue;
+      const { x, z } = cell;
+      const [[ax, az], [bx, bz]] = [0, 1, 2, 3].filter((w) => cell.exits[w]).map((w) => WAYS[w]);
+      const beside = [[x + ax, z + az], [x + bx, z + bz]];
+      const inner = [x + ax + bx, z + az + bz];
+      const fits = beside.every(([i, j]) => rows[j][i] === '#' && cells.get(key(i, j)).kind === 'straight' && !near(busy, i, j) && !curved.has(key(i, j)))
+        && rows[inner[1]][inner[0]] === '.' && spare(...inner);
+      if (!fits || !chance(75)) continue;
+      rows[z][x] = '@';
+      rows[inner[1]][inner[0]] = ',';
+      for (const [i, j] of [[x, z], ...beside, inner, [x + ax * 2, z + az * 2], [x + bx * 2, z + bz * 2]]) curved.add(key(i, j));
+    }
+  }
 
   // ---- one way and single track roads, along straight side roads with no bridge or level crossing ----
   const onMain = new Set();
@@ -352,7 +381,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
         if (!left || ends.some((end) => taken.has(end))) continue;
         for (const w of chance(50) ? [way, way + 2] : [way + 2, way]) {
           for (const { x, z } of squares) rows[z][x] = Object.keys(ARROWS).find((mark) => ARROWS[mark] === w);
-          if (allReached(cells, rows)) { left--; ends.forEach((end) => taken.add(end)); break; }
+          if (allReached(cells, rows, circuits)) { left--; ends.forEach((end) => taken.add(end)); break; }
           for (const { x, z } of squares) rows[z][x] = '#';
         }
         if (ends.every((end) => taken.has(end))) squares.forEach(({ x, z }) => special.add(key(x, z)));
@@ -375,7 +404,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
     });
     return nearest;
   };
-  const quiet = [...cells.values()].filter((c) => c.kind === 'straight' && clearOf(c) >= 2 && !near(busy, c.x, c.z) && awayFrom(c.x, c.z, 3));
+  const quiet = [...cells.values()].filter((c) => c.kind === 'straight' && clearOf(c) >= 2 && !curved.has(key(c.x, c.z)) && !near(busy, c.x, c.z) && awayFrom(c.x, c.z, 3));
   const plots = quiet.flatMap((road) => [0, 1, 2, 3].filter((w) => !road.exits[w]).map((w) => ({ x: road.x + WAYS[w][0], z: road.z + WAYS[w][1], road })))
     .filter(({ x, z }) => rows[z][x] === '.' && spare(x, z) && WAYS.filter(([dx, dz]) => rows[z + dz]?.[x + dx] === '#').length === 1);
   const chosen = [];
@@ -415,7 +444,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
   for (const c of [first, second]) if (c) rows[c.z][c.x] = zebra;
 
   // ---- buildings, forests and fields ----
-  const beside = (x, z) => WAYS.some(([dx, dz]) => cells.has(key(x + dx, z + dz)));
+  const beside = (x, z) => WAYS.some(([dx, dz]) => cells.has(key(x + dx, z + dz))) && !WAYS.some(([dx, dz]) => curved.has(key(x + dx, z + dz)));
   rows.forEach((row, z) => row.forEach((mark, x) => {
     if (mark !== '.') return;
     const lot = under(100);
@@ -428,7 +457,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
       for (let i = 0; i < across; i++) {
         if (!block(i, j) || !chance(kind.field)) continue;
         const crop = chance(50) ? 'w' : 'g';
-        for (let z = zs[j] + 1; z < zs[j + 1]; z++) for (let x = xs[i] + 1; x < xs[i + 1]; x++) if ('.f'.includes(rows[z][x])) rows[z][x] = crop;
+        for (let z = zs[j] + 1; z < zs[j + 1]; z++) for (let x = xs[i] + 1; x < xs[i + 1]; x++) if ('.f'.includes(rows[z][x]) && !byRound(x, z, 1)) rows[z][x] = crop;
       }
     }
   }
@@ -438,7 +467,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
   const things = [];
   if (kind.yard) {
     rows.forEach((row, z) => row.forEach((mark, x) => {
-      if (mark !== '.' || x < 1 || z < 1 || x >= W || z >= H || near(cells, x, z) || byRound(x, z, 2) || !spare(x, z) || !chance(kind.yard)) return;
+      if (mark !== '.' || x < 1 || z < 1 || x >= W || z >= H || near(cells, x, z) || near(curved, x, z) || byRound(x, z, 2) || !spare(x, z) || !chance(kind.yard)) return;
       row[x] = 'y';
       const lone = [...buildings.map(([, a, b]) => ({ x: a, z: b })), ...chosen].every((o) => Math.max(Math.abs(o.x - x), Math.abs(o.z - z)) > 1);
       if (lone && chance(45)) buildings.push([PLANT[under(PLANT.length)], x, z, 0]);
@@ -495,7 +524,7 @@ function draw({ land, size, roads, traffic, railway, water, hills = 'none', ring
 }
 
 /** Whether every road can still be reached from every other, both ways along it, with the one way roads as they are drawn. */
-function allReached(cells, rows) {
+function allReached(cells, rows, rings) {
   const next = new Map();                // "x,z,way" for leaving a square, to the same for each way on from the next
   const may = (cell, w) => !(rows[cell.z][cell.x] in ARROWS) || ARROWS[rows[cell.z][cell.x]] === w;
   const ahead = ({ x, z }, w, n = 1) => cells.get(key(x + WAYS[w][0] * n, z + WAYS[w][1] * n));
@@ -504,12 +533,13 @@ function allReached(cells, rows) {
     for (const w of [0, 1, 2, 3]) {
       if (!open(cell, w)) continue;
       const to = ahead(cell, w);
-      const middle = { x: cell.x + WAYS[w][0] * 2, z: cell.z + WAYS[w][1] * 2 };     // of a roundabout, if there is one
-      next.set(`${key(cell.x, cell.z)},${w}`, [0, 1, 2, 3].flatMap((v) => {
-        if (to) return v !== (w + 2) % 4 && open(to, v) ? [`${key(to.x, to.z)},${v}`] : [];
-        const arm = ahead(middle, v, 2);
-        return [`${key(arm.x, arm.z)},${v}`];
-      }));
+      if (to) {
+        next.set(`${key(cell.x, cell.z)},${w}`, [0, 1, 2, 3].flatMap((v) => (v !== (w + 2) % 4 && open(to, v) ? [`${key(to.x, to.z)},${v}`] : [])));
+        continue;
+      }
+      const [i, j] = [cell.x + WAYS[w][0], cell.z + WAYS[w][1]];     // the edge of a roundabout, which goes to all of its roads
+      const [, , { arms }] = rings.find(([, , { box: [x0, z0, x1, z1] }]) => i >= x0 && i <= x1 && j >= z0 && j <= z1);
+      next.set(`${key(cell.x, cell.z)},${w}`, arms.map(({ way, x, z }) => `${key(x + WAYS[way][0], z + WAYS[way][1])},${way}`));
     }
   }
   const before = new Map([...next.keys()].map((k) => [k, []]));

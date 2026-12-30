@@ -15,6 +15,7 @@ export const GRASS_Y = 0.183;
 export const SEA_Y = 0.06;          // height of the sea
 export const LANE = 0.125;          // centre line to lane centre
 const HALF_ROAD = 0.25;
+export const WIDE = 1.5;                   // radius of a wide bend, which takes up 2 by 2 squares. An ordinary one is 0.5
 const HALF_NARROW = 0.135;          // a road with room for one vehicle, and a little of its kerb
 const KERB = 0.005;                       // a long vehicle may just touch the kerb as it joins a roundabout
 const TRUNK = 0.1;                  // tree trunk radius
@@ -32,7 +33,7 @@ const STRAIGHTS = { p: 'pavement-road', z: 'grass-road-pedestrian', Z: 'pavement
 /** The way traffic may go along a one way road, as an index of WAYS. */
 export const ARROWS = { '>': 0, V: 1, '<': 2, '^': 3 };
 const NARROW = 'n' + Object.keys(ARROWS).join('');
-const ROADS = '#vxbn=+' + Object.keys(ARROWS).join('') + Object.keys(STRAIGHTS).join('');
+const ROADS = '#@vxbn=+' + Object.keys(ARROWS).join('') + Object.keys(STRAIGHTS).join('');
 const RIVER = 'rb';
 
 const key = (x, z) => `${x},${z}`;
@@ -111,6 +112,41 @@ export class Path {
   }
 }
 
+/**
+ * A roundabout, from the O inside it. The o squares round it are its road: 3 by 3, or a larger rectangle with wide bends
+ * at its corners. { x, z, box: [x0, z0, x1, z1], small, arms }, where the box is in squares, and arms are the roads that
+ * meet it, clockwise from the east: { way, x, z }, from the square of the ring that each one leaves.
+ */
+function readRing(at, x, z) {
+  const reach = ([dx, dz]) => {
+    for (let n = 1; n < 30; n++) if (at(x + dx * n, z + dz * n) === 'o') return n;
+    throw new Error(`The roundabout at ${x}, ${z} is not closed`);
+  };
+  const [e, s, w, n] = WAYS.map(reach);
+  const box = [x - w, z - n, x + e, z + s];
+  const [x0, z0, x1, z1] = box;
+  const [wide, high] = [x1 - x0 + 1, z1 - z0 + 1];
+  const small = wide === 3 && high === 3;
+  if (!small && Math.min(wide, high) < 4) throw new Error(`The roundabout at ${x}, ${z} must be 3 by 3, or at least 4 squares each way`);
+  for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) {
+    if ((i === x0 || i === x1 || j === z0 || j === z1) !== (at(i, j) === 'o')) throw new Error(`The roundabout at ${x}, ${z} is not a rectangle`);
+  }
+  const bend = small ? 1 : 2;            // squares at each end of a side that are part of a bend
+  const across = Array.from({ length: wide - bend * 2 }, (_, i) => x0 + bend + i);
+  const down = Array.from({ length: high - bend * 2 }, (_, i) => z0 + bend + i);
+  const sides = [down.map((j) => [x1, j]), across.map((i) => [i, z1]).reverse(), down.map((j) => [x0, j]).reverse(), across.map((i) => [i, z0])];
+  const arms = sides.flatMap((side, way) => side.filter(([i, j]) => ROADS.includes(at(i + WAYS[way][0], j + WAYS[way][1]))).map(([i, j]) => ({ way, x: i, z: j })));
+  if (arms.length < 2) throw new Error(`The roundabout at ${x}, ${z} needs at least two roads`);
+  if (arms.some((a) => arms.some((b) => a !== b && a.way === b.way && Math.abs(a.x - b.x) + Math.abs(a.z - b.z) < 3))) throw new Error(`Two roads are too close together at the roundabout at ${x}, ${z}`);
+  return { x, z, box, small, arms };
+}
+
+/** How far a point is from the middle of the road of a large roundabout. */
+function fromRing({ box: [x0, z0, x1, z1] }, x, z) {
+  const [qx, qz] = [Math.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + WIDE, Math.abs(z - (z0 + z1) / 2) - (z1 - z0) / 2 + WIDE];
+  return Math.abs(Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - WIDE);
+}
+
 /** Reads a plan's drawing: what is in each square, and which ways each road square leads. */
 export function readPlan({ rows, margin = 3, around = '.' }) {
   const W = rows[0].length - 1;
@@ -118,13 +154,14 @@ export function readPlan({ rows, margin = 3, around = '.' }) {
   rows.forEach((row, z) => { if (row.length !== W + 1) throw new Error(`Row ${z} is ${row.length} wide, not ${W + 1}`); });
   const at = (x, z) => rows[z]?.[x] ?? ((z < 0 || z > H) && RIVER.includes(rows[z < 0 ? 0 : H][x] ?? '-') ? 'r' : around);   // a river flows on, off the map
   const cells = new Map();
-  const rings = [];
+  const rings = [];                      // [x, z, what readRing gives]
+  for (let z = 0; z <= H; z++) for (let x = 0; x <= W; x++) if (at(x, z) === 'O') rings.push([x, z, readRing(at, x, z)]);
+  const joins = new Set(rings.flatMap(([, , ring]) => ring.arms.map(({ x, z, way }) => `${x},${z},${way}`)));
   for (let z = 0; z <= H; z++) {
     for (let x = 0; x <= W; x++) {
       const mark = at(x, z);
-      if (mark === 'O') rings.push([x, z]);
       if (!ROADS.includes(mark)) continue;
-      const exits = WAYS.map(([dx, dz]) => ROADS.includes(at(x + dx, z + dz)) || at(x + 2 * dx, z + 2 * dz) === 'O');
+      const exits = WAYS.map(([dx, dz], w) => ROADS.includes(at(x + dx, z + dz)) || joins.has(`${x + dx},${z + dz},${(w + 2) % 4}`));
       const count = exits.filter(Boolean).length;
       const kind = mark === '+' ? 'over' : count === 4 ? 'cross' : count === 3 ? 'tee' : count === 2 ? (exits[0] === exits[2] ? 'straight' : 'corner') : null;
       if (!kind) throw new Error(`The road at ${x}, ${z} leads nowhere`);
@@ -133,10 +170,28 @@ export function readPlan({ rows, margin = 3, around = '.' }) {
       cells.set(key(x, z), { x, z, mark, kind, exits });
     }
   }
-  for (const [x, z] of rings) {
-    for (const [dx, dz] of WAYS) if (!cells.has(key(x + dx * 2, z + dz * 2))) throw new Error(`The roundabout at ${x}, ${z} needs four roads`);
+  // a wide bend also takes up the square on each side of its corner, and the one inside it
+  const bends = new Map();               // "x,z" -> { x, z, ways, centre } for all four squares
+  for (const cell of cells.values()) {
+    const { x, z, mark, kind, exits } = cell;
+    if (mark !== '@') continue;
+    const wrong = (why) => new Error(`The wide bend at ${x}, ${z} ${why}`);
+    if (kind !== 'corner') throw wrong('is not on a corner');
+    const ways = [0, 1, 2, 3].filter((w) => exits[w]);
+    const [[ax, az], [bx, bz]] = ways.map((w) => WAYS[w]);
+    const beside = [[x + ax, z + az], [x + bx, z + bz]];
+    const inside = [x + ax + bx, z + az + bz];
+    if (!beside.every(([i, j]) => at(i, j) === '#' && cells.get(key(i, j)).kind === 'straight')) throw wrong('needs a straight road on each side');
+    if ((ROADS + RIVER + '~oO').includes(at(...inside))) throw wrong('needs open land inside it');
+    const bend = { x, z, ways, centre: [x + (ax + bx) * WIDE, z + (az + bz) * WIDE] };
+    for (const [i, j] of [[x, z], ...beside, inside]) {
+      if (bends.has(key(i, j))) throw wrong('is too close to another');
+      bends.set(key(i, j), bend);
+    }
+    cell.wide = true;
+    for (const [i, j] of beside) cells.get(key(i, j)).bend = true;
   }
-  return { W, H, margin, at, cells, rings };
+  return { W, H, margin, at, cells, rings, bends };
 }
 
 /** The corners of the main road, clockwise: the way round that goes straight on at every junction. */
@@ -147,7 +202,7 @@ function traceLoop({ cells }) {
   let way = 0;
   for (let i = 0; i < 2000; i++) {
     if (here.kind === 'corner') {
-      corners.push([here.x, here.z]);
+      corners.push(cornerOf(here));
       way = here.exits.findIndex((open, w) => open && w !== (way + 2) % 4);
     } else if (!here.exits[way]) {
       break;
@@ -159,8 +214,11 @@ function traceLoop({ cells }) {
   throw new Error('The main road is not a loop that goes straight on at every junction');
 }
 
-/** The middle of a road that turns at some corners, `radius` wide. A closed one is a loop. */
-export function middleOf(corners, closed, radius = 0.5) {
+/** A corner of a road, as `middleOf` needs it. */
+export const cornerOf = ({ x, z, wide }) => (wide ? [x, z, WIDE] : [x, z]);
+
+/** The middle of a road that turns at some corners, `radius` wide unless a corner gives its own. A closed one is a loop. */
+export function middleOf(corners, closed, usual = 0.5) {
   const unit = (a, b) => {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
     return [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
@@ -170,8 +228,10 @@ export function middleOf(corners, closed, radius = 0.5) {
     if (!closed && (i === 0 || i === corners.length - 1)) return;
     const into = unit(corners[(i + corners.length - 1) % corners.length], c);
     const out = unit(c, corners[(i + 1) % corners.length]);
-    for (let k = 0; k <= 16; k++) {
-      const a = (Math.PI / 2) * (k / 16);
+    const radius = c[2] ?? usual;
+    const parts = c[2] ? 40 : 16;
+    for (let k = 0; k <= parts; k++) {
+      const a = (Math.PI / 2) * (k / parts);
       const p = [0, 1].map((n) => c[n] - into[n] * radius + out[n] * radius - out[n] * radius * Math.cos(a) + into[n] * radius * Math.sin(a));
       const last = middle.at(-1);        // two bends in a row share a point
       if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 1e-6) middle.push(p);
@@ -197,7 +257,7 @@ export function laneBeside(path, closed) {
  * Roads are level from side to side, and junctions and bends are flat, so squares'
  * corners that have to match are put in one group, which gets its average height.
  */
-function buildHeights({ W, H, margin, at, cells, rings }, { hills = [], around }, decks, rivers, rails) {
+function buildHeights({ W, H, margin, at, cells, rings, bends }, { hills = [], around }, decks, rivers, rails) {
   const flat = !hills.length && around !== '~' && ![...Array(H + 1)].some((_, z) => [...Array(W + 1)].some((__, x) => at(x, z) === '~'));
   if (flat) return { flat, heightAt: () => 0 };
   const across = W + 2 * margin + 2;     // corners in a row; corner (i, j) is at x = i - margin - 0.5
@@ -207,10 +267,9 @@ function buildHeights({ W, H, margin, at, cells, rings }, { hills = [], around }
   const find = (i) => { while (group[i] !== i) i = group[i] = group[group[i]]; return i; };
   const same = (list) => list.forEach((i) => { group[find(i)] = find(list[0]); });
   const road = new Set();
-  const corners = (x, z, size = 1) => {
+  const corners = (x0, z0, x1 = x0, z1 = z0) => {
     const list = [];
-    const half = (size - 1) / 2;
-    for (let j = z - half; j <= z + half + 1; j++) for (let i = x - half; i <= x + half + 1; i++) list.push(index(i + margin, j + margin));
+    for (let j = z0; j <= z1 + 1; j++) for (let i = x0; i <= x1 + 1; i++) list.push(index(i + margin, j + margin));
     return list;
   };
   for (const { x, z, mark, kind, exits } of cells.values()) {
@@ -220,7 +279,13 @@ function buildHeights({ W, H, margin, at, cells, rings }, { hills = [], around }
     if (kind !== 'straight') same([nw, ne, sw, se]);
     else if (exits[0]) { same([nw, sw]); same([ne, se]); } else { same([nw, ne]); same([sw, se]); }
   }
-  for (const [x, z] of rings) { const all = corners(x, z, 3); all.forEach((i) => road.add(i)); same(all); }
+  for (const { x, z, ways } of new Set(bends.values())) {
+    const [dx, dz] = [0, 1].map((n) => WAYS[ways[0]][n] + WAYS[ways[1]][n]);
+    const all = corners(Math.min(x, x + dx), Math.min(z, z + dz), Math.max(x, x + dx), Math.max(z, z + dz));
+    all.forEach((i) => road.add(i));
+    same(all);
+  }
+  for (const [, , { box }] of rings) { const all = corners(...box); all.forEach((i) => road.add(i)); same(all); }
   // a single track road is level, and so is the road at each end of it, where vehicles wait
   for (const { x, z, mark } of cells.values()) {
     if (mark !== 'n') continue;
@@ -308,7 +373,7 @@ function buildHeights({ W, H, margin, at, cells, rings }, { hills = [], around }
 export function buildGround(plan) {
   const { theme } = plan;
   const drawing = readPlan(plan);
-  const { W, H, margin, at, cells, rings } = drawing;
+  const { W, H, margin, at, cells, rings, bends } = drawing;
   const tiles = [];                      // { model, x, z, degrees, paint }
   const trees = [];                      // { model, x, z, degrees, radius }, and rocks
   const occupied = new Set();
@@ -338,6 +403,7 @@ export function buildGround(plan) {
     const { x, z, mark, kind, exits } = cell;
     occupied.add(key(x, z));
     if (onRails(x, z)) continue;         // a level crossing has been laid
+    if (cell.bend) continue;             // part of the tile of a wide bend
     const eastWest = mark === '+' ? cells.get(key(x + 1, z)).mark !== '=' : exits[0];
     const side = kind === 'tee' ? (exits.indexOf(false) + 2) % 4 : null;
     if (mark === '=') {                  // the bridge itself is laid below
@@ -348,7 +414,11 @@ export function buildGround(plan) {
       else lay(`${theme.road}-small`, x, z, eastWest ? 90 : 0);
     } else if (mark === 'b') lay('grass-river-bridge', x, z, eastWest ? 90 : 0);
     else if (side !== null && oneWay(x + WAYS[side][0], z + WAYS[side][1])) lay(`${theme.road}-junction-small`, x, z, spin(-side));
-    else if (kind === 'corner') lay(`${theme.road}-corner`, x, z, spin(-exits.findIndex((open, w) => open && exits[(w + 1) % 4])));
+    else if (cell.wide) {
+      const { ways } = bends.get(key(x, z));
+      const [dx, dz] = [0, 1].map((n) => (WAYS[ways[0]][n] + WAYS[ways[1]][n]) / 2);
+      lay(`${theme.road}-corner-large`, x + dx, z + dz, spin(1 - exits.findIndex((open, w) => open && exits[(w + 1) % 4])));
+    } else if (kind === 'corner') lay(`${theme.road}-corner`, x, z, spin(-exits.findIndex((open, w) => open && exits[(w + 1) % 4])));
     else if (kind === 'tee') lay(`${theme.road}-junction`, x, z, spin(1 - exits.indexOf(false)));
     else if (kind === 'cross') lay(`${theme.road}-crossing`, x, z, 0);
     else if (mark === 't') {
@@ -367,9 +437,26 @@ export function buildGround(plan) {
       }
     }
   }
-  for (const [x, z] of rings) {
-    lay(`${theme.road}-roundabout-assembled`, x, z, 0);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) occupied.add(key(x + i, z + j));
+  for (const square of bends.keys()) occupied.add(square);
+  for (const [x, z, ring] of rings) {
+    const { box: [x0, z0, x1, z1], small, arms } = ring;
+    const join = (i, j) => arms.find((arm) => arm.x === i && arm.z === j);
+    if (small && arms.length === 4) lay(`${theme.road}-roundabout-assembled`, x, z, 0);
+    else {
+      const [corner, side, exit] = small ? ['roundabout-corner', 'roundabout', 'roundabout-exit'].map((name) => `${theme.road}-${name}`)
+        : [`${theme.road}-corner-large`, theme.road, `${theme.road}-junction`];
+      // the corners clockwise from the south east. A large one covers 2 by 2 squares, and the two kinds are drawn different ways round
+      const inset = small ? 0 : 0.5;
+      [[x1, z1], [x0, z1], [x0, z0], [x1, z0]].forEach(([i, j], n) => lay(corner, i + (i === x0 ? inset : -inset), j + (j === z0 ? inset : -inset), spin((small ? 1 : 3) - n)));
+      const bend = small ? 1 : 2;
+      for (let i = x0 + bend; i <= x1 - bend; i++) for (const [j, turned] of [[z0, 0], [z1, 2]]) lay(join(i, j) ? exit : side, i, j, small || join(i, j) ? spin(turned) : 90);
+      for (let j = z0 + bend; j <= z1 - bend; j++) for (const [i, turned] of [[x0, 1], [x1, 3]]) lay(join(i, j) ? exit : side, i, j, small || join(i, j) ? spin(turned) : 0);
+      if (!small) tiles.push({ model: 'scenery/terrain-grass', x, z, degrees: 0, paint: theme.paint });
+    }
+    for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) {
+      const inBend = Math.min(i - x0, x1 - i) < 2 && Math.min(j - z0, z1 - j) < 2;
+      if (small || inBend || at(i, j) === 'o' || at(i, j) === 'O') occupied.add(key(i, j));
+    }
   }
   for (const [x, z] of rivers) {
     if (at(x, z) === 'b') {              // the water on both sides of a bridge
@@ -405,7 +492,7 @@ export function buildGround(plan) {
   const face = (x, z, model, roof) => {
     const way = [1, 3, 0, 2].find((w) => {
       const beside = cells.get(key(x + WAYS[w][0], z + WAYS[w][1]));
-      return beside?.kind === 'straight' && beside.mark !== '=';
+      return beside?.kind === 'straight' && beside.mark !== '=' && !beside.bend;
     });
     if (way === undefined) return null;
     const [dx, dz] = WAYS[way];
@@ -494,7 +581,7 @@ export function buildGround(plan) {
   // ---- the hills that tunnels go through, in the space that is left ----
   const square = ([x, z], r = 0.5) => [x - r, z - r, x + r, z + r];
   const { mounds, raisedAt, walls: slopes, crown } = buildMounds(cells, [
-    ...[...cells.values()].filter((c) => c.mark !== 't').map(({ x, z }) => square([x, z])), ...rings.map((ring) => square(ring, 1.5)),
+    ...[...cells.values()].filter((c) => c.mark !== 't').map(({ x, z }) => square([x, z])), ...rings.map(([, , { box: [x0, z0, x1, z1] }]) => [x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5]), ...[...bends.keys()].map((at) => square(at.split(',').map(Number))),
     ...[...railways.squares.values()].map(({ x, z }) => square([x, z])), ...rivers.map((at) => square(at)),
     ...drawn.filter(([, , mark]) => mark === '~').map((at) => square(at)), ...buildings.map((b) => b.box),
   ]);
@@ -556,14 +643,25 @@ export function buildGround(plan) {
 
   function onRoad(x, z) {
     const arm = HALF_ROAD + KERB;
-    for (const [rx, rz] of rings) {
+    for (const [rx, rz, ring] of rings) {
+      if (!ring.small) {
+        if (fromRing(ring, x, z) < arm) return true;
+        if (ring.arms.some((a) => {      // where a road meets it
+          const [out, aside] = WAYS[a.way][0] ? [(x - a.x) * WAYS[a.way][0], z - a.z] : [(z - a.z) * WAYS[a.way][1], x - a.x];
+          return out >= 0 && out <= 0.5 && Math.abs(aside) < arm;
+        })) return true;
+        continue;
+      }
       const dx = Math.abs(x - rx);
       const dz = Math.abs(z - rz);
       const r = Math.hypot(dx, dz);
-      if (r < 1.5 && r > 0.745 && (r < 1.25 || Math.min(dx, dz) < arm)) return true;
-      if (Math.max(dx, dz) <= 1.5 && Math.min(dx, dz) < arm && r >= 1.2) return true;
+      const way = dx > dz ? (x > rx ? 0 : 2) : (z > rz ? 1 : 3);
+      if (r < 1.5 && r > 0.745 && r < 1.25) return true;
+      if (ring.arms.some((a) => a.way === way) && Math.max(dx, dz) <= 1.5 && Math.min(dx, dz) < arm && r >= 1.2) return true;
     }
     if (bays.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) return true;
+    const bend = bends.get(key(Math.round(x), Math.round(z)));
+    if (bend) return Math.abs(Math.hypot(x - bend.centre[0], z - bend.centre[1]) - WIDE) < HALF_ROAD;
     const cell = cells.get(key(Math.round(x), Math.round(z)));
     if (!cell) return false;
     const [dx, dz] = [x - cell.x, z - cell.z];
@@ -581,7 +679,7 @@ export function buildGround(plan) {
   const lanes = [middle, [...middle].reverse()].map((path) => new Path(laneBeside(path, true)));
   const { decks, pillars, covers, levelAt, surfaceAt, laneHeight, apart: levelsApart, onDeck } = above;
   return {
-    W, H, margin, at, fields: theme.fields, cells, rings, tiles, trees, plants, buildings, driveways, places, tunnels, mounds, raisedAt, crowns, railways, boats: planBoats(plan.boats), lake: plan.around !== '~' && plan.rows.some((row) => row.includes('~')), lanes, onRoad, pushOut, ...heights,
+    W, H, margin, at, fields: theme.fields, cells, rings, bends, tiles, trees, plants, buildings, driveways, places, tunnels, mounds, raisedAt, crowns, railways, boats: planBoats(plan.boats), lake: plan.around !== '~' && plan.rows.some((row) => row.includes('~')), lanes, onRoad, pushOut, ...heights,
     decks, pillars, covers, levelAt, surfaceAt, laneHeight, levelsApart, onDeck, level: heights.flat && !decks.length,
   };
 }

@@ -134,7 +134,7 @@ function repaint(source, [hue, vivid, bright]) {
   }
   g.putImageData(picture, 0, 0);
   const map = source.clone();             // keeps its settings, such as which way up it is
-  map.source = new THREE.Source(canvas);
+  map.source = new THREE.TextureSource(canvas);
   map.needsUpdate = true;
   return map;
 }

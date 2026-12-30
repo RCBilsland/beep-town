@@ -157,7 +157,7 @@ export const BLOCKS = [
   {
     type: 'car_exit', message0: 'at the roundabout take the %1 exit', colour: MOVE, previousStatement: null, nextStatement: null,
     args0: [{ type: 'field_dropdown', name: 'EXIT', options: [['1st', '1'], ['2nd', '2'], ['3rd', '3'], ['4th', '4']] }],
-    tooltip: 'Count the exits the way the traffic goes round. The 1st is the first you reach, the 2nd is straight on, and the 4th goes back the way you came.',
+    tooltip: 'Count the exits the way the traffic goes round. The 1st is the first you reach. When four roads meet, the 2nd is straight on. The last one goes back the way you came.',
   },
   {
     type: 'car_say', message0: 'say %1', colour: MOVE, previousStatement: null, nextStatement: null,

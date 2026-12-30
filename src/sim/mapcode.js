@@ -24,11 +24,11 @@ export const CHOICES = {
   railway: { name: p('Railway|making'), of: { none: p('None|railway'), loop: p('Loop|railway'), line: p('Main line|railway'), both: p('Both|railway') } },
   water: { name: p('Water'), of: { none: p('None|water'), river: p('River|water'), lake: p('Lake|water'), sea: p('Sea|water') } },
   hills: { name: p('Hills|making'), of: { none: p('None|hills'), gentle: p('Gentle|hills'), steep: p('Steep|hills') } },
-  rings: { name: p('Roundabouts'), of: { none: p('None|rings'), some: p('Some|rings') } },
+  rings: { name: p('Roundabouts'), of: { none: p('None|rings'), some: p('Some|rings'), large: p('Large|rings') } },
   oneway: { name: p('One way roads'), of: { none: p('None|oneway'), some: p('Some|oneway') } },
   single: { name: p('Single track roads'), of: { none: p('None|single'), some: p('Some|single') } },
 };
-// what each part of a code can count up to. `later` is kept for one more choice, and is 0 for now
+// what each part of a code can count up to. `later` was kept for one more choice: from version 2, it makes roundabouts large
 const PARTS = { version: 16, land: 8, size: 4, roads: 4, traffic: 4, railway: 4, water: 4, hills: 4, rings: 2, oneway: 2, single: 2, later: 2, seed: SEEDS };
 
 /** Multiplies two numbers under 32 as polynomials, so that each kind of mistake changes the last letter. */
@@ -49,6 +49,7 @@ function lastOf(digits) {
 /** The code for { version, land, size, roads, traffic, railway, water, hills, rings, oneway, single, seed }, without its dash. Anything after `traffic` is 'none' unless it is given. */
 export function writeCode(what) {
   let number = 0;
+  if (what.rings === 'large' && what.version >= 2) what = { ...what, rings: 'some', later: 1 };
   for (const [part, most] of Object.entries(PARTS)) {
     const value = CHOICES[part] ? Object.keys(CHOICES[part].of).indexOf(what[part] ?? 'none') : what[part] ?? 0;
     if (!Number.isInteger(value) || value < 0 || value >= most) throw new Error(`There is no ${part} ${what[part]}`);
@@ -79,5 +80,6 @@ export function readCode(code) {
     number = Math.floor(number / most);
   }
   for (const [part, { of }] of Object.entries(CHOICES)) what[part] = Object.keys(of)[what[part]];
+  if (what.version >= 2 && what.later && what.rings === 'some') Object.assign(what, { rings: 'large', later: 0 });
   return what;
 }

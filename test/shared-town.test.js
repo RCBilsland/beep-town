@@ -235,10 +235,23 @@ test('a dropped connection is picked up again', async (t) => {
   const a = await join();
   await until(() => a.time > 0, 'first picture');
   const [m] = towns.find(a.code).members.values();
-  m.stream.destroy();
-  await until(() => a.heard.some(([k]) => k === 'problem') && m.stream && !m.stream.destroyed, 'reconnected');
+  const drop = async () => {
+    a.heard.length = 0;
+    m.stream.destroy();
+    await until(() => a.heard.some(([k]) => k === 'problem') && m.stream && !m.stream.destroyed, 'reconnected');
+    const { time } = a;
+    await until(() => a.time > time, 'pictures again');
+    return a.heard.filter(([k]) => k === 'stopped');
+  };
+  assert.deepEqual(await drop(), []);    // there was no car to take off the road
+  a.drive();
+  await until(() => a.driving, 'driving');
+  assert.deepEqual(await drop(), [['stopped', 'lost']]);
   a.drive();
   await until(() => a.driving, 'driving again');
+  a.stop();
+  await until(() => !a.driving && a.heard.at(-1)[0] === 'stopped', 'stopped');
+  assert.equal(a.heard.at(-1)[1], null); // the child chose this, so there is nothing to explain
 });
 
 test('a world made without traffic has only the cars people drive', async (t) => {
@@ -392,6 +405,21 @@ test('a world can use a map from a code, on either side of the road', async (t) 
   const later = writeCode({ version: VERSION + 1, land: 'town', size: 'small', roads: 'few', traffic: 'quiet', seed: 1 });
   const wrong = code.slice(0, -1) + (code.endsWith('0') ? '1' : '0');
   for (const map of [later, wrong, `${code}0`, code.toLowerCase(), [code]]) assert.equal((await post('join', { title: 'x', map })).status, 400, String(map));
+});
+
+test('until it drives, a car waits on a road of the shared map, not where it was on the other one', async (t) => {
+  const { join } = await open(t);
+  const code = writeCode({ version: VERSION, land: 'city', size: 'large', roads: 'many', traffic: 'busy', seed: 12, rings: 'large' });
+  for (const map of ['countryside', 'harbour', code]) {
+    for (const side of ['left', 'right']) {
+      const host = await join(undefined, false, undefined, map, side);
+      const { x, z, heading } = new Sim({ map, side, empty: true }).addCar({ name: 'first' });
+      for (const { car, map: here } of [host, await join(host.code)]) {
+        assert.deepEqual([car.x, car.z, car.heading, car.off], [x, z, heading, true], `${map}, ${side}`);
+        assert.ok(here.edges.includes(car.edge), 'it is on one of the roads of this map');
+      }
+    }
+  }
 });
 
 test('a car that has not driven yet has every count a challenge needs', async (t) => {

@@ -10,7 +10,7 @@ import { t } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 export const GROUND = { sand: '#e6cf96', paving: '#cfd3dc' };
 export const GRASS = '#a5cc6b';
-export const COLOURS = { '#': '#4b5378', z: '#ffffff', Z: '#ffffff', h: '#c98b6b', c: '#8f7fb5', s: '#6b7488', f: '#5d9440', w: '#e3bd4e', g: '#7fae3a', y: '#b9bfcc', r: '#5aa9d6', '~': '#5aa9d6', b: '#4b5378', O: '#4b5378', o: '#4b5378' };
+export const COLOURS = { '#': '#4b5378', z: '#ffffff', Z: '#ffffff', h: '#c98b6b', c: '#8f7fb5', s: '#6b7488', f: '#5d9440', w: '#e3bd4e', g: '#7fae3a', y: '#b9bfcc', r: '#5aa9d6', '~': '#5aa9d6', b: '#4b5378', O: '#4b5378', o: '#4b5378', '@': '#4b5378' };
 const PIXELS = 16;                       // for each square
 const START = { land: 'countryside', size: 'medium', roads: 'some', traffic: 'normal', railway: 'none', water: 'none', hills: 'none', rings: 'none', oneway: 'none', single: 'none' };
 
@@ -59,7 +59,7 @@ function drawPlan(canvas, { rows, theme, marks, around, railways = [], hills = [
     g.fill();
     g.stroke();
   }));
-  rows.forEach((row, z) => [...row].forEach((mark, x) => drawSpecial(g, rows, mark, x, z)));
+  rows.forEach((row, z) => [...row].forEach((mark, x) => drawSpecial(g, rows, mark, x, z, GROUND[theme.paint] ?? GRASS)));
   g.strokeStyle = '#8a3b2a';
   g.lineWidth = 4;
   g.setLineDash([5, 3]);
@@ -71,12 +71,40 @@ function drawPlan(canvas, { rows, theme, marks, around, railways = [], hills = [
   }
 }
 
-/** The middle of a roundabout, the arrow of a one way road, or a piece of single track road. */
-function drawSpecial(g, rows, mark, x, z) {
-  if (!'On'.includes(mark) && !(mark in ARROWS)) return;
+/** A wide bend, from the middle of its corner: land over the squares it takes up, then the curve. Its roads go to the right (1) or left (-1), and down (1) or up (-1). */
+function drawBend(g, dx, dz, ground) {
+  g.save();
+  g.scale(dx, dz);
+  g.beginPath();
+  g.rect(-PIXELS / 2, -PIXELS / 2, PIXELS * 2, PIXELS * 2);
+  g.clip();
+  g.fillStyle = ground;
+  g.fillRect(-PIXELS / 2, -PIXELS / 2, PIXELS * 2, PIXELS * 2);
+  g.strokeStyle = COLOURS['#'];
+  g.lineWidth = PIXELS;
+  g.beginPath();
+  g.arc(PIXELS * 1.5, PIXELS * 1.5, PIXELS * 1.5, Math.PI, Math.PI * 1.5);
+  g.stroke();
+  g.restore();
+}
+
+/** A wide bend, the middle of a roundabout, the arrow of a one way road, or a piece of single track road. */
+function drawSpecial(g, rows, mark, x, z, ground) {
+  if (!'On@'.includes(mark) && !(mark in ARROWS)) return;
   g.save();
   g.translate((x + 0.5) * PIXELS, (z + 0.5) * PIXELS);
-  if (mark === 'O') {
+  if (mark === '@') drawBend(g, rows[z][x + 1] === '#' ? 1 : -1, rows[z + 1]?.[x] === '#' ? 1 : -1, ground);
+  else if (mark === 'O' && rows[z][x + 1] !== 'o') {     // a large roundabout, which has a wide bend at each corner
+    g.fillStyle = ground;
+    g.fillRect(-PIXELS / 2, -PIXELS / 2, PIXELS, PIXELS);
+    const [across, down] = [1, 2, 3, 4].reduce(([a, b], n) => [a || (rows[z][x + n] === 'o' && n), b || (rows[z + n][x] === 'o' && n)], [0, 0]);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+      g.save();
+      g.translate(-dx * across * PIXELS, -dz * down * PIXELS);
+      drawBend(g, dx, dz, ground);
+      g.restore();
+    }
+  } else if (mark === 'O') {
     g.fillStyle = GRASS;
     g.beginPath();
     g.arc(0, 0, PIXELS * 0.7, 0, Math.PI * 2);

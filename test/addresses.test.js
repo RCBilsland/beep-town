@@ -43,7 +43,8 @@ for (const map of maps) {
       for (let i = 1; i <= numbers; i++) {
         const s = (Math.floor((i - 1) / 2) + 0.5) * 0.5;
         const [x, z] = path.at(s);
-        if (map.cells.get(`${Math.round(x)},${Math.round(z)}`)?.kind !== 'straight') continue;
+        const cell = map.cells.get(`${Math.round(x)},${Math.round(z)}`);
+        if (cell?.kind !== 'straight' || cell.bend) continue;
         const { dir } = path.nearest(x, z);
         const out = i % 2 ? 0.12 : -0.12;
         assert.equal(map.addressAt(x + dir[1] * out, z - dir[0] * out).address, `${i} ${name}`);

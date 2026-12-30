@@ -3,7 +3,7 @@
 
 import { along } from './sim/network.js';
 import { mapFor } from './sim/maps.js';
-import { newTrip } from './sim/sim.js';
+import { newTrip, Sim } from './sim/sim.js';
 import { t } from './i18n.js';
 
 const GAP = 0.1;                        // seconds between pictures
@@ -79,7 +79,9 @@ export class SharedTown {
     this.locked = false;
     this.drivers = [];                   // everyone with a car, sent only to the host
     this.call = null;
-    this.car = { ...like, ...blank(), id, name, off: true, since: -1 };
+    // until it drives, it waits where a car starts on this map, not where it was on the child's own
+    const parked = new Sim({ map, side, empty: true }).addCar({ name, program: like.program, model: like.model });
+    this.car = { ...like, ...parked, ...blank(), id, name, off: true, since: -1 };
     this.cars = [this.car];
     this.others = new Map();
     this.old = null;                     // the start time of a drive that is over, whose news is ignored

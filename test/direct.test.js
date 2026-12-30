@@ -134,11 +134,13 @@ test('a lost connection is made again, with the same car', async (t) => {
   const { join } = open(t);
   const host = await join({ watch: true });
   const a = await join({ code: host.code });
-  await until(() => a.time > 0, 'first picture');
+  a.drive();
+  await until(() => a.driving, 'driving');
   [...host.link.connected.values()][0].close();
   await until(() => a.heard.some(([k]) => k === 'problem'), 'noticed');
   const { time } = a;
   await until(() => a.time > time && host.link.connected.size === 1, 'connected again');
+  assert.deepEqual(a.heard.filter(([k]) => k === 'stopped'), [['stopped', 'lost']]);
   a.drive();
   await until(() => a.driving, 'driving again');
   assert.equal(host.drivers.length, 1);

@@ -11,11 +11,12 @@
 // At traffic lights, roads and turns also have a `light`: see lights.js. `facing` is the part of `yields`
 // that has a green light at the same time, and `across` is every turn that crosses from the other road.
 
-import { ARROWS, Path, LANE, middleOf, laneBeside } from './road.js';
+import { ARROWS, Path, LANE, cornerOf, middleOf, laneBeside } from './road.js';
 
 const REACH = 0.5;                     // junction centre to the start of its turns
 const RING_REACH = 1.45;               // roundabout centre to the start of its entries
 const RING_LANE = 1.125;               // radius of the outer lane, which cars use
+const ROUND = 8;                       // further than all the way round a small roundabout and off it
 const MERGE = (36 * Math.PI) / 180;    // how far round the ring an entry or exit joins it
 const NOSE = 0.15;                     // stop lines are this far past the end of a road that gives way
 const CLEAR = 1;                       // others need this much road after a junction before they can pull out to pass
@@ -71,7 +72,15 @@ function bezier(a, b, c, d) {
 export function nextEdge(e, going) {
   if (e.junction) return e.junction[going.turn] ?? e.junction.straight ?? e.junction.left ?? e.junction.right;
   if (e.roundabout) return e.roundabout;
-  return e.next(going.from === null ? null : (going.from + going.exit) % 4);
+  return e.next(going.from === null || !e.arms ? null : (going.from + Math.min(going.exit, e.arms)) % e.arms);   // the last exit goes back
+}
+
+/** Which way to signal on the way in to a roundabout: 'left', 'right' or null, from where the chosen exit lies. */
+export function signalFor({ arm, ring }, exit) {
+  const count = ring.arms.length;
+  const turned = (ring.arms[(arm + Math.min(exit, count)) % count].way - ring.arms[arm].way + 4) % 4;
+  if (turned === 0) return exit === 1 ? 'left' : 'right';   // back the way it came, or by another road on the same side
+  return [null, 'left', null, 'right'][turned];
 }
 
 /** Every edge within `range` ahead, with the distance from the vehicle to its start. */
@@ -212,39 +221,69 @@ export function buildNetwork(ground) {
   }
 
   // ---- roundabouts ----
-  // arm: 0 east, 1 south, 2 west, 3 north, which is clockwise order
+  // An arm is a road that meets it, numbered clockwise. A small one is a circle, 3 squares wide. The road of a
+  // larger one is made of ordinary pieces, so vehicles join and leave it as they turn left at a T-junction.
 
-  function roundabout(centre) {
+  function roundabout([cx, cz, shape]) {
+    const { small, box: [x0, z0, x1, z1] } = shape;
+    const centre = [cx, cz];
+    const count = shape.arms.length;
     const node = { centre, kind: 'ring', arms: [], entry: [], exit: [], pass: [], gap: [] };
-    const spot = (angle) => [centre[0] + Math.cos(angle) * RING_LANE, centre[1] + Math.sin(angle) * RING_LANE];
+    // the lane, by how far round it is: an angle for a circle, and otherwise a distance
+    const circle = {
+      all: Math.PI * 2,
+      merge: MERGE,
+      at: (a) => [centre[0] + Math.cos(a) * RING_LANE, centre[1] + Math.sin(a) * RING_LANE],
+      part: (p, q) => Array.from({ length: 13 }, (_, i) => circle.at(p + (q - p) * (i / 12))),
+      of: ({ way }) => (way * Math.PI) / 2,
+    };
+    const rounded = () => {
+      const path = new Path(laneBeside(middleOf([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => cornerOf({ x, z, wide: true })), true), true));
+      return {
+        all: path.length,
+        merge: REACH,
+        at: (s) => path.at(s),
+        part: (p, q) => { const n = Math.ceil((q - p) / 0.04); return Array.from({ length: n + 1 }, (_, i) => path.at(p + (q - p) * (i / n))); },
+        of: ({ x, z, way }) => path.nearest(...add([x, z], [WAYS[way], LANE])).s,
+      };
+    };
+    const lane = small ? circle : rounded();
     const flow = (angle) => [-Math.sin(angle), Math.cos(angle)];
-    const arc = (p, q) => Array.from({ length: 13 }, (_, i) => spot(p + (q - p) * (i / 12)));
-    for (let arm = 0; arm < 4; arm++) {
-      const out = WAYS[arm];
-      const back = WAYS[oppositeOf(arm)];
-      const middle = (arm * Math.PI) / 2;
-      const on = middle + MERGE;
-      const off = middle - MERGE;
-      const start = add(centre, [out, RING_REACH], [left(back), LANE]);
-      const end = add(centre, [out, RING_REACH], [left(out), LANE]);
-      const joins = joint(node, arm, RING_REACH, true);
+    const middles = shape.arms.map(lane.of);
+    shape.arms.forEach(({ way, x, z }, arm) => {
+      const out = WAYS[way];
+      const back = WAYS[oppositeOf(way)];
+      const on = middles[arm] + lane.merge;
+      const off = middles[arm] - lane.merge;
+      const after = (arm + 1) % count;
+      const joins = small ? joint(node, way, RING_REACH, true) : joint(node, way, REACH, true, [x, z]);
+      const start = add(joins.centre, [out, joins.reach], [left(back), LANE]);
+      const end = add(joins.centre, [out, joins.reach], [left(out), LANE]);
+      joins.index = arm;
       node.arms[arm] = joins;
-      node.entry[arm] = edge('roundabout', 'turn', bezier(start, add(start, [back, 0.3]), add(spot(on), [flow(on), -0.36]), spot(on)));
-      node.exit[arm] = edge('roundabout exit', 'turn', bezier(spot(off), add(spot(off), [flow(off), 0.36]), add(end, [out, -0.3]), end));
-      node.pass[arm] = edge('roundabout', 'ring', arc(off, on));
-      node.gap[arm] = edge('roundabout', 'ring', arc(on, middle + Math.PI / 2 - MERGE));
+      node.entry[arm] = edge('roundabout', 'turn', small ? bezier(start, add(start, [back, 0.3]), add(lane.at(on), [flow(on), -0.36]), lane.at(on))
+        : leftTurn(start, back, left(back), LANE, LANE));
+      node.exit[arm] = edge('roundabout exit', 'turn', small ? bezier(lane.at(off), add(lane.at(off), [flow(off), 0.36]), add(end, [out, -0.3]), end)
+        : leftTurn(lane.at(off), left(back), out, LANE, LANE));
+      node.pass[arm] = edge('roundabout', 'ring', lane.part(off, on));
+      const next = middles[after] + (middles[after] > middles[arm] ? 0 : lane.all) - lane.merge;
+      node.gap[arm] = edge('roundabout', 'ring', lane.part(on, next));
       node.entry[arm].yields = [node.pass[arm]];
       Object.assign(node.entry[arm], { arm, ring: node });
       node.exit[arm].exitArm = arm;
+      node.exit[arm].arms = count;
       node.exit[arm].next = () => joins.out;
-    }
-    for (let arm = 0; arm < 4; arm++) {
-      const following = (arm + 1) % 4;
+    });
+    for (let arm = 0; arm < count; arm++) {
+      const following = (arm + 1) % count;
       node.entry[arm].next = () => node.gap[arm];
       node.pass[arm].next = () => node.gap[arm];
+      node.gap[arm].arms = count;
       // leave at the chosen exit; a car that does not know where it is going leaves at the next
       node.gap[arm].next = (target) => (target === following || target === null ? node.exit : node.pass)[following];
     }
+    // further than on to it, all the way round, and off again
+    node.around = small ? ROUND : lane.all + ROUND - Math.PI * 2 * RING_LANE;
     nodes.push(node);
   }
 
@@ -268,7 +307,7 @@ export function buildNetwork(ground) {
       const start = add(a.centre, [h, -NARROWS], [left(h), LANE]);
       const end = add(b.centre, [g, NARROWS], [left(g), LANE]);
       const [on, off] = [add(a.centre, [h, -REACH]), add(b.centre, [g, REACH])];
-      const bends = (p ? [...squares].reverse() : squares).filter((c) => c.kind === 'corner').map((c) => [c.x, c.z]);
+      const bends = (p ? [...squares].reverse() : squares).filter((c) => c.kind === 'corner').map(cornerOf);
       const middle = middleOf([on, ...bends, off], false);
       const path = middle.flatMap((m, i) => (i ? straight(middle[i - 1], m).slice(1) : []));
       const e = edge('single track', 'turn', [
@@ -295,24 +334,24 @@ export function buildNetwork(ground) {
     for (let c = cell; c; c = beside(c).find((o) => !tracks.has(o))) { squares.push(c); tracks.add(c); }
     narrows(squares);
   }
-  for (const centre of rings) roundabout(centre);
+  rings.forEach(roundabout);
 
   // ---- roads between junctions ----
 
   /** Follows a road from a junction to the next one: the corners on the way, and the arm it arrives at. */
   function follow(arm) {
-    const { node: { kind }, centre, way } = arm;
-    const first = kind === 'ring' ? 2 : 1;
+    const { centre, way, reach } = arm;
+    const first = reach === RING_REACH ? 2 : 1;
     let [x, z] = add(centre, [WAYS[way], first]);
     let w = way;
     const corners = [centre];
     for (let i = 0; i < 1000; i++) {
       const cell = cells.get(`${x},${z}`);
-      const met = cell ? armAt.get([x, z, oppositeOf(w)].join()) : armAt.get([...add([x, z], [WAYS[w], 1]), oppositeOf(w)].join());
+      const met = armAt.get([x, z, oppositeOf(w)].join()) ?? (cell ? null : armAt.get([...add([x, z], [WAYS[w], 1]), oppositeOf(w)].join()));
       if (met) return { corners: [...corners, met.centre], end: met };
       if (!cell) throw new Error(`The road from ${centre} stops at ${x}, ${z}`);
       if (cell.kind === 'corner') {
-        corners.push([x, z]);
+        corners.push(cornerOf(cell));
         w = cell.exits.findIndex((open, k) => open && k !== oppositeOf(w));
       }
       [x, z] = add([x, z], [WAYS[w], 1]);
@@ -324,14 +363,14 @@ export function buildNetwork(ground) {
     const { end } = start.journey;
     if (noOut.has([...start.centre, start.way].join())) return;
     const road = edge(name, 'road', points);
-    if (road.length < SHORTEST) throw new Error(`The road from ${start.centre} to ${end.centre} is too short`);
+    if (road.length < SHORTEST - 1e-6) throw new Error(`The road from ${start.centre} to ${end.centre} is too short`);
     start.out = end.in = road;
     road.line = road.length + (end.waits ? NOSE : 0);
     road.oneWay = oneWay.has([...start.centre, start.way].join());
     if (start.node.kind === 'ring') road.side = start.way;
     if (end.node.kind === 'ring') {
       road.side = end.way;
-      road.roundabout = end.node.entry[end.way];
+      road.roundabout = end.node.entry[end.index];
     } else {
       road.junction = end.node.turns[oppositeOf(end.way)];
       const { exits } = end.node;        // the roads that can be seen, whichever way their traffic goes
@@ -386,8 +425,8 @@ export function buildNetwork(ground) {
   for (const node of nodes) {
     if (node.kind === 'ring') {
       const { pass, gap, entry } = node;
-      for (let arm = 0; arm < 4; arm++) {
-        const before = (arm + 3) % 4;    // traffic comes round from the right
+      for (let arm = 0; arm < pass.length; arm++) {
+        const before = (arm + pass.length - 1) % pass.length;    // traffic comes round from the right
         const last = gap[before].length;
         node.arms[arm].in.sides = { left: [], ahead: [], right: [
           [pass[arm], 0], [gap[before], last], [pass[before], pass[before].length + last], [entry[before], entry[before].length + last],
@@ -399,7 +438,7 @@ export function buildNetwork(ground) {
       const road = arm.in;
       const start = arm.journey.end;     // where that road comes from
       const places = [[road, road.line], ...Object.values(road.junction).map((t) => [t, 0])];
-      if (start.node.kind === 'ring') places.push([start.node.exit[start.way], start.node.exit[start.way].length + road.line]);
+      if (start.node.kind === 'ring') places.push([start.node.exit[start.index], start.node.exit[start.index].length + road.line]);
       return { way: oppositeOf(arm.way), road, places };
     });
     for (const { way, road } of inbound) {
@@ -440,10 +479,12 @@ export function buildNetwork(ground) {
       return Object.entries(road.junction).map(([turn, e]) => ({ turn, road: e.next(), between: e.length }));
     }
     const { arm: from, ring } = road.roundabout;
-    return [1, 2, 3, 4].map((exit) => {
-      const arm = (from + exit) % 4;
+    const count = ring.arms.length;
+    return ring.arms.map((_, i) => {
+      const exit = i + 1;
+      const arm = (from + exit) % count;
       let between = road.roundabout.length + ring.exit[arm].length;
-      for (let k = 0; k < exit; k++) between += ring.gap[(from + k) % 4].length + (k ? ring.pass[(from + k) % 4].length : 0);
+      for (let k = 0; k < exit; k++) between += ring.gap[(from + k) % count].length + (k ? ring.pass[(from + k) % count].length : 0);
       return { exit, road: ring.exit[arm].next(), between };
     });
   }
@@ -488,8 +529,17 @@ export function buildNetwork(ground) {
   }
 
   /** Places where an emergency can happen: wherever there is room to stop. */
-  const scenes = roads.flatMap((edge) => [0.25, 0.6].map((part) => ({ edge, s: edge.length * part })))
-    .filter(({ edge, s }) => roomToStop(edge, s, 0.9))
+  const onWideBend = (edge) => edge.path.points.some(([x, z]) => ground.bends.has(`${Math.round(x)},${Math.round(z)}`));
+  /** The place nearest to s with room to stop. Only a road with a wide bend is searched, as those leave few places. */
+  const nearestRoom = (edge, s) => {
+    for (let d = 0; d < (onWideBend(edge) ? edge.length : 0.1); d += 0.5) {
+      const found = [s + d, s - d].find((at) => roomToStop(edge, at, 0.9));
+      if (found !== undefined) return found;
+    }
+    return null;
+  };
+  const scenes = roads.flatMap((edge) => [0.25, 0.6].map((part) => ({ edge, s: nearestRoom(edge, edge.length * part) })))
+    .filter(({ s }, i, all) => s !== null && !(i % 2 && all[i - 1].s !== null && Math.abs(all[i - 1].s - s) < 1))
     .map((place) => ({ ...place, at: place.edge.path.at(place.s) }));
 
   /** Where to stop for each place on the map: one spot on each side of the road outside it. */

@@ -28,6 +28,8 @@ test('a code holds every choice and the seed', () => {
     const read = readCode(code('town', 'large', 'some', 'busy', 99, { hills, rings, oneway, single }));
     assert.deepEqual([read.hills, read.rings, read.oneway, read.single], [hills, rings, oneway, single]);
   }
+  assert.equal(readCode(code('town', 'large', 'some', 'busy', 99, { rings: 'large' })).later, 0);
+  assert.throws(() => code('town', 'large', 'some', 'busy', 99, { version: 1, rings: 'large' }), /no rings large/);
   assert.throws(() => code('moon', 'small', 'few', 'quiet', 1));
   assert.throws(() => code('town', 'small', 'few', 'quiet', SEEDS));
 });
@@ -51,6 +53,8 @@ test('a code can be typed in any style, and mistakes are found', () => {
 test('a code from a later version is not made into the wrong map', () => {
   const later = writeCode({ version: VERSION + 1, land: 'town', size: 'small', roads: 'few', traffic: 'quiet', seed: 1 });
   assert.ok(readCode(later) && !isCode(later));
+  assert.ok(!isCode(writeCode({ version: 1, later: 1, land: 'town', size: 'medium', roads: 'few', traffic: 'quiet', rings: 'some', seed: 1 })));
+  assert.ok(!isCode(writeCode({ version: 0, land: 'town', size: 'small', roads: 'few', traffic: 'quiet', seed: 1 })));
   assert.ok(!isCode(writeCode({ version: VERSION, later: 1, land: 'town', size: 'small', roads: 'few', traffic: 'quiet', seed: 1 })));
 });
 
@@ -81,6 +85,15 @@ const GOLDEN = {
   '3AP000001H': '2890829a4ce2',
   '3F81000020': '638b70abb48c',
   '260M00003N': 'c61a11cb2a9f',
+  // version 2
+  '4NAKC3A5FF': 'e0d9a4a98694',
+  '44SBG9YBKT': '2bbd230c95bb',
+  '4HAG0D8ENA': '95b9f17aa5e4',
+  '54R3CGJHQ4': '612d9b26dcf8',
+  '4T9XMEXG68': '24aa536e4f4d',
+  '4Y9SW4Z702': '16ecfa1313ec',
+  '5EA14J7K85': '43562de455f8',
+  '5A8N8W5WE2': '42975fc40005',
 };
 
 test('several hundred codes all make a map, different for each seed, with as much road as was asked for', () => {
@@ -147,6 +160,20 @@ test('industrial land has mostly factories, with tanks, chimneys and cargo in pa
   assert.ok(!/y/.test(planFor(code('town', 'large', 'some', 'normal', 77)).rows.join('')));
 });
 
+test('version 2 has wide bends on most maps, and roundabouts with 3 and 4 exits. Version 1 has neither', () => {
+  const seen = { 1: { bends: 0, exits: new Set() }, 2: { bends: 0, exits: new Set() } };
+  for (const version of [1, 2]) {
+    for (let i = 0; i < 40; i++) {
+      const map = mapFor(code(of('land')[i % 6], of('size')[1 + (i % 3)], of('roads')[i % 3], 'normal', i * 70001 + 9, { version, rings: 'some' }));
+      if (map.bends.size) seen[version].bends++;
+      map.rings.forEach(([, , { arms }]) => seen[version].exits.add(arms.length));
+    }
+  }
+  assert.deepEqual([seen[1].bends, [...seen[1].exits]], [0, [4]]);
+  assert.ok(seen[2].bends >= 36, `${seen[2].bends} of 40`);
+  assert.deepEqual([...seen[2].exits].sort(), [3, 4]);
+});
+
 test('an extra large map is larger than a large one, with more traffic', () => {
   const [large, extra] = ['large', 'xlarge'].map((size) => mapFor(code('town', size, 'some', 'busy', 77)));
   assert.ok(extra.W * extra.H > large.W * large.H * 1.4, `${extra.W} by ${extra.H}`);
@@ -180,7 +207,7 @@ test('the train challenge is only for maps where the main road crosses a railway
 test('every mix of special roads and hills that goes together makes a map with all of them', () => {
   let [n, none] = [0, 0];
   for (const size of of('size')) for (const railway of of('railway')) for (const water of of('water')) for (const rings of of('rings')) for (const oneway of of('oneway')) for (const single of of('single')) {
-    if (![rings, oneway, single].includes('some')) continue;
+    if ([rings, oneway, single].every((choice) => choice === 'none')) continue;
     const choices = { railway, water, rings, oneway, single, hills: of('hills')[n % 3] };
     const id = code(of('land')[n % 5], size, of('roads')[n % 3], 'normal', n * 9001 + 3, choices);
     if (!goTogether({ size, ...choices })) { assert.ok(!isCode(id)); none++; continue; }
@@ -188,7 +215,8 @@ test('every mix of special roads and hills that goes together makes a map with a
     assert.ok(isCode(id), `${id} ${size} ${JSON.stringify(choices)}`);
     const { rows, streets, hills = [], most } = planFor(id);
     const drawn = rows.join('');
-    assert.equal(/O/.test(drawn), rings === 'some');
+    assert.equal(/O/.test(drawn), rings !== 'none');
+    assert.equal(mapFor(id).rings.filter(([, , ring]) => !ring.small).length, rings === 'large' ? 1 : 0);
     assert.equal(streets.rings?.length ?? 0, drawn.match(/O/g)?.length ?? 0);
     assert.equal(/[<>^V]/.test(drawn), oneway === 'some');
     assert.equal(drawn.match(/n/g)?.length ?? 0, single === 'some' ? 2 : 0);
@@ -207,6 +235,9 @@ for (const size of of('size')) for (const [rings, oneway, single, hills] of [['s
   mixed.push(code(of('land')[mixed.length % 5], size, of('roads')[mixed.length % 3], 'busy', more += 7919, { rings, oneway, single, hills, railway: size === 'small' ? 'none' : 'both' }));
 }
 mixed.push(code('town', 'large', 'many', 'busy', more, { rings: 'some', oneway: 'some', single: 'some', hills: 'steep', railway: 'line', water: 'river' }));
+for (const size of ['medium', 'large', 'xlarge']) for (const [railway, water, hills] of [['none', 'river', 'steep'], ['loop', 'none', 'gentle'], ['line', 'lake', 'none'], ['none', 'sea', 'steep']]) {
+  mixed.push(code(of('land')[mixed.length % 6], size, of('roads')[mixed.length % 3], 'busy', more += 7919, { railway, water, hills, rings: 'large' }));
+}
 mixed.forEach(checkGround);
 checkRailways('maps from codes', mixed.map(mapFor));
 

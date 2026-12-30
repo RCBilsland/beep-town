@@ -42,8 +42,14 @@ const between = (...stops) => visit(25, ...rounds(stops[0], Object.fromEntries(s
 const tours = [between('red', 'blue', 'yellow', 'school', 'shop', 'hospital'), between('shop', 'red', 'hospital', 'school', 'blue', 'yellow'), between('red', 'school')];
 /** To the address in the brief, and back from somewhere else. */
 const backAndForth = ({ gaps }) => ['shop', 'red', 'school'].map((place) => between(gaps.address, place));
+/** Back and forth between two roads that meet at some traffic lights. */
+const acrossLights = (_, map) => {
+  const lit = map.edges.filter((e) => e.kind === 'road' && e.light);
+  const near = (e) => map.addressAt(...e.path.at(Math.max(0.6, e.length - 1.5))).address;
+  return lit.slice(1).filter((e) => near(e) !== near(lit[0])).slice(0, 3).map((e) => between(near(lit[0]), near(e)));
+};
 const OTHERS = {
-  lights: tours,
+  lights: (c, map) => [...tours, ...acrossLights(c, map)],
   ring: [town(25, turn('left'), exit(2)), town(25, turn('left'), exit(1)), town(25, turn('right'), exit(2)), ...tours],
   oneway: backAndForth,
   turns: backAndForth,
@@ -60,7 +66,7 @@ export function checkMap(id) {
     test(`${id}: "${c.name}" can be solved cleanly`, () => {
       const first = ANSWERS[c.id] ?? (c.addresses && deliverTo(...c.addresses));
       const others = map.made ? OTHERS[c.id] ?? [] : [];
-      const programs = [...(first ? [first] : []), ...(typeof others === 'function' ? others(c) : others)];
+      const programs = [...(first ? [first] : []), ...(typeof others === 'function' ? others(c, map) : others)];
       const attempt = (program) => STARTS.map((trafficShift) => {
         const sim = new Sim({ map: id, trafficShift });
         const car = sim.addCar({ name: 'a', program, model: c.vehicle });
