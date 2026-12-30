@@ -23,10 +23,10 @@ const clean = (car) => assert.deepEqual([car.error, bumps(car), offRoad(car), pu
 test('between them the larger maps have bridges over roads, rivers and the sea, single track roads and one way roads', () => {
   const having = (has) => maps.filter(has).map((m) => m.id);
   assert.deepEqual(having((m) => m.decks.some((d) => d.over.length)), ['city', 'desert']);
-  assert.deepEqual(having((m) => m.decks.some((d) => d.sea)), ['coast']);
+  assert.deepEqual(having((m) => m.decks.some((d) => d.sea)), ['coast', 'circuit']);
   assert.deepEqual(having((m) => [...m.cells.values()].some((c) => c.mark === 'b')), ['countryside', 'industrial']);
   assert.deepEqual(having((m) => m.edges.some((e) => e.against)), ['countryside', 'hills']);
-  assert.deepEqual(having((m) => m.edges.some((e) => e.oneWay)), ['city', 'harbour', 'railway']);
+  assert.deepEqual(having((m) => m.edges.some((e) => e.oneWay)), ['city', 'harbour', 'railway', 'circuit']);
 });
 
 test('a bridge is high enough for every vehicle to go under it, and gentle enough to climb', () => {

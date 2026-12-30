@@ -7,7 +7,7 @@ import { MAP_LIST, mapFor } from '../src/sim/maps.js';
 const maps = MAP_LIST.map(({ id }) => [id, mapFor(id)]);
 
 test('every tunnel goes through a hill, and there are no others', () => {
-  assert.deepEqual(maps.filter(([, m]) => m.mounds.length).map(([id, m]) => [id, m.mounds.length]), [['town', 1], ['hills', 2]]);
+  assert.deepEqual(maps.filter(([, m]) => m.mounds.length).map(([id, m]) => [id, m.mounds.length]), [['town', 1], ['hills', 2], ['circuit', 1]]);
   for (const [id, map] of maps) {
     for (const [x0, z0, x1, z1] of map.tunnels) {
       for (let x = x0 + 0.01; x < x1; x += 0.07) for (let z = z0 + 0.01; z < z1; z += 0.07) assert.ok(map.raisedAt(x, z) > 0.56, `${id}: the roof shows at ${x}, ${z}`);

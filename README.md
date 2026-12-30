@@ -46,13 +46,13 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 
 - **Sensors:** distance to the car ahead, direction to the lane centre, speed, top speed, distance to the next junction, whether the way is clear, whether the roundabout is next, junctions passed, and what the road signs say. The coloured beam and white dots follow the way the car plans to go.
 - **Actions:** drive at a speed, brake, steer, follow the lane, choose a turn, choose a roundabout exit, and say. Cars indicate by themselves unless an Advanced program chooses otherwise.
-- **Maps:** ten, from the small town to large ones made for sharing. See below.
+- **Maps:** eleven, from the small town to large ones made for sharing. See below.
 - **Make a map:** choose the land, size, roads and traffic, and share the result as a 10 letter code. See below.
 - **Trains, level crossings and boats:** trains and boats on most maps, which move by themselves. A car has to wait at the barriers. See below.
 - **Road signs:** speed limits, give way signs and warnings on every map, which a car can read. See below.
 - **Empty roads:** untick **Traffic** in the World menu to check a program with no other vehicles about. A shared world can be made without traffic too. See [Without traffic](#without-traffic).
 - **Traffic lights:** on five of the larger maps. The traffic obeys them, and cars can sense them. See below.
-- **Places:** six named places on every map that a car can be sent to, and one special place on each larger map. See below.
+- **Places:** six named places on every map but the World circuit that a car can be sent to, and one special place on each larger map. See below.
 - **Addresses:** every road has a name and every part of it a number, so a car can be sent anywhere. See below.
 - **Decisions:** if and else, comparisons, and / or / not, and basic sums.
 - **Garage:** 20 vehicles, each with its own top speed, acceleration, brakes and cornering. Press the vehicle's picture beside the controls. The choice is remembered on that device.
@@ -66,7 +66,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Local map:** click the tab at the right of the picture to slide out a map of the roads around the car. The car stays in the middle, pointing up, and the map turns round it. The small compass shows which way is north. Zoom with **+** and **−**, or by scrolling over it. It shows road names, places, parcels still to deliver and the other vehicles. Someone who is only watching sees the car they follow. The device remembers which tabs are out, and the zoom.
 - **Simple blocks:** choose **Simple** in the Blocks menu for rules such as "whenever a car ahead is close, brake". New users start here. See below.
 - **Advanced blocks:** choose **Advanced** in the Blocks menu for pedals, details of approaching vehicles, and memory. See below.
-- **Challenges:** seventeen in the town, and eleven to thirteen on each larger map, listed below, each with goals, a hint and a tick when solved. Four are against the clock and two have emergencies.
+- **Challenges:** seventeen in the town, and eleven to thirteen on each larger map but the World circuit, which has one, listed below, each with goals, a hint and a tick when solved. Four are against the clock and two have emergencies.
 
 Changes to the blocks take effect at once. The program is saved in the browser on that device only.
 
@@ -157,8 +157,9 @@ Choose one in the World menu, or when making a shared world. The choice is remem
 | Factory town | 25 by 17 | 20 | 12 | Factories, chimneys and paved yards, a canal with bridges, traffic lights, a roundabout with three exits, a goods railway and a toy factory |
 | Railway town | 26 by 19 | 20 | 11 | Level crossings: a main line, a steam railway in a loop, a large roundabout, a one way road and a station |
 | Lakeside park | 23 by 19 | 20 | 10 | Quiet roads through an autumn forest, a roundabout with three exits, a campsite and boats on a lake |
+| World circuit | 45 by 32 | 12 | None | A race track for lap times, with a pit lane. It passes through farmland, snow, desert, beach, forest and a town |
 
-- Every map has the red, blue and yellow houses, school, shop and hospital, so the same program works on all of them.
+- Every map but the World circuit has the red, blue and yellow houses, school, shop and hospital, so the same program works on all of them.
 - **Tunnels:** every tunnel goes through a hill, in the Town and in High hills. The hill is made to fit the space between the roads, railways and buildings around it, and the road below keeps its own height. Cars cannot drive over it.
 - **Hills:** climbing slows a car, and heavy vehicles most. Brakes work less well downhill. "Steepness of the hill", in the Advanced Sense menu, is 0 on the flat, about 25 on the steepest climb and less than 0 going down. Slopes pull about twice as hard as real ones, so that they matter. The traffic is not affected.
 - **Crossroads:** one road has priority and goes straight through. It is the main road round the outside, then usually the one running east to west. Except where there are traffic lights, the other road has white lines and give way signs, and "I must give way" and "the way is clear" tell a program what to do.
@@ -166,6 +167,15 @@ Choose one in the World menu, or when making a shared world. The choice is remem
 - **Roundabouts:** most have four exits. Factory town and Lakeside park have one with three, and the Desert has one with five. The roundabouts in Railway town and the Desert are larger, with straight sides.
 - **Keeping junctions clear:** if the road beyond a junction is full and someone is waiting to cross, "the way is clear" is false and the traffic waits at the line. Otherwise busy streets, above all in the Big city, would lock up. In the same way, nobody joins a roundabout while the road they want to leave by is full, if that would block someone going another way.
 - **The sea and rivers** stop a car, like a wall.
+
+### World circuit
+
+A race track on an island, about 2.5 km round at the size of the squares. Everyone drives the same way, anticlockwise, and there is no built-in traffic. The only challenge is [Lap times](#lap-times).
+
+- **Round the lap:** Grand Prix Straight, a bridge over the sea by a palm beach (Palm Bay Drive), desert (Red Rock Run), snowy mountains with a tunnel (Snow Pass), a lake (Alpine Descent), an autumn forest (Golden Wood Road) and farmland (Windmill Bends).
+- **Pit lane:** cars start in a pit box, and join the straight at the end of the lane. "Head for the pits" chooses the way back in. From the pits, it means a whole lap first. The limit there is 30 mph, and 120 on the rest of the track. Going over it does not spoil a lap.
+- **Timing:** a lap runs from the chequered line to the line again. The first is timed from where the car crosses the line after leaving the pits. The pit lane crosses the line too, so stopping there ends a lap. A car has to go round nearly all of the track for it to count.
+- **Shared worlds:** up to 12 cars, each with its own pit box.
 
 ### Make a map from a code
 
@@ -199,7 +209,7 @@ Choose **Make a map** in the World menu. Pick the land (countryside, town, city,
 | Bridge over a road | Castle Street over Queen Street in the Big city, and Mirage Road over Lizard Road in the Desert | Vehicles above and below do not notice each other. The ramps count as hills, so "steepness of the hill" is not 0 |
 | Bridge over water | Island coast, over the bay. Countryside, three over the river, and Factory town, three over the canal | The Island coast bridge has ramps and railings. The river bridges are flat |
 | Single track road | Willow Lane in the Countryside and Bluebell Lane in High hills | There is room for one vehicle at a time. Traffic heading south or east has priority. The other end has a give way sign, and "I must give way" and "the way is clear" work there as at a junction |
-| One way road | King Street (north) and Garden Street (south) in the Big city, Warehouse Road (west, between Cargo Lane and Sailor Road) in the Harbour, and Buffer Road (south) in Railway town | "At the next junction I can turn left", and the same for straight on and right, is false where that road is one way against the car. The wrong end has no entry signs |
+| One way road | King Street (north) and Garden Street (south) in the Big city, Warehouse Road (west, between Cargo Lane and Sailor Road) in the Harbour, Buffer Road (south) in Railway town, and the whole of the World circuit, with its Pit Lane | "At the next junction I can turn left", and the same for straight on and right, is false where that road is one way against the car. The wrong end has no entry signs |
 
 - The Town has none of these, so it stays the simplest map.
 - A single track road is not counted as a junction, so it does not use up a turn or change "junctions passed".
@@ -244,7 +254,7 @@ Every map has signs on the driver's side of the road, in the style of [UK signs]
 | Blue circle with an arrow | One way road |
 | Red circle with a white bar | No entry. It stands at the wrong end of a one way road. Cars do not sense it, as the road is not offered as a turn |
 
-- Limits are 30 mph in the town, city, harbour, factory town and park, 40 in the countryside, hills, coast and railway town, and 60 in the desert. They drop to 20 by schools and zebra crossings, and are at most 30 on short roads. In km/h the signs show 30, 50, 60 and 100.
+- Limits are 30 mph in the town, city, harbour, factory town and park, 40 in the countryside, hills, coast and railway town, 60 in the desert and 120 on the World circuit, with 30 in its pit lane. They drop to 20 by schools and zebra crossings, and are at most 30 on short roads. In km/h the signs show 30, 50, 60 and 100.
 - **Signs do not control a car.** The program has to read them and choose what to do. The built-in traffic drives at about 20 mph, so it keeps within every limit. An emergency vehicle on a call may go faster.
 - **Simple:** "drive at the speed limit", and rules for "the signs warn of a bend" and "the signs warn of a crossing or school". **Starter** adds the speed limit as a number and "the signs warn of" anything. **Advanced** adds the limit on the next sign, what the next sign is, and how far away it is. All are in the Signs menu.
 - A car reads signs up to 12 car lengths ahead on the way it plans to go. "The signs warn of" is true from 4 car lengths before the sign until the car has passed what it warns of.
@@ -328,7 +338,7 @@ These marks make the special roads:
 | `@` | Corner of a wide bend. It needs a plain straight road, `#`, on each side of it, and open land inside it |
 | `O` with `o` round it | Roundabout. The `o` squares make a ring 3 by 3, or a rectangle at least 4 squares each way with one `O` and any land inside. It needs at least 2 roads. In a larger one, they can meet it anywhere along its straight sides, at least 3 squares apart |
 | `n` | Single track road |
-| `>` `<` `^` `V` | One way road in that direction. It must run straight from one junction to the next, neither of them a roundabout. Places a car can be sent to cannot be beside it, because cars stop on both sides of the road |
+| `>` `<` `^` `V` | One way road in that direction. It may turn corners, drawn with the mark for the new direction, and runs from one junction to the next, neither of them a roundabout. Places a car can be sent to cannot be beside it, because cars stop on both sides of the road |
 | `=` | Bridge, at least 5 squares long. The first two and last two are ramps |
 | `+` | Part of a bridge with a road passing beneath |
 | `r` | River |
@@ -342,8 +352,11 @@ Railways, boats and small scenery are lists beside the drawing, because they can
 | `boats` | A place to moor, or a loop to sail |
 | `buildings` | Buildings that stand somewhere in particular, such as chimneys. Their sizes are in `src/sim/town.js` |
 | `things` | Small scenery, such as tents and cargo containers |
+| `zones` | Parts of the map with a landscape of their own, each with the squares it covers and what differs from the theme |
 
-A real map also needs the other places, set back at least 2 squares from a junction. Add it to `MAPS` with a name, a theme, some traffic and, if wanted, hills. It then appears in both lists. `test/maps.test.js` checks it: that every road leads to every other, that nothing overlaps, that somebody gives way wherever paths cross, and that no road is too steep.
+`circuit` makes a map a race track, where everyone goes the same way round. It gives the square with the timing line, how wide the line is, and the pit boxes where cars start.
+
+A real map also needs the other places, unless it is a circuit, set back at least 2 squares from a junction. Add it to `MAPS` with a name, a theme, some traffic and, if wanted, hills. It then appears in both lists. `test/maps.test.js` checks it: that every road leads to every other, that nothing overlaps, that somebody gives way wherever paths cross, and that no road is too steep.
 
 ## Projects
 
@@ -368,7 +381,7 @@ Challenges are ticked separately on each map. Those solved before this was added
 
 ## Challenges
 
-These are in the town. A clean lap, Read the signs, Good manners (not in the desert), Three right turns, Make way (not in the city), School run, Parcel round and Answer the call are on the larger maps too.
+These are in the town. A clean lap, Read the signs, Good manners (not in the desert), Three right turns, Make way (not in the city), School run, Parcel round and Answer the call are on the larger maps too, except the World circuit.
 
 | Challenge | Goal | Needs |
 |---|---|---|
@@ -399,6 +412,17 @@ Each larger map has one of its own. Four share Green for go, and three share Min
 | Toys for the shop | Factory town | Take toys from the toy factory to the shop |
 | Catch the train | Railway town | Take a passenger from the blue house to the station |
 | Camping trip | Lakeside park | Take food from the shop to the campsite |
+
+### Lap times
+
+This is the only challenge on the World circuit, and it is nowhere else. Leave the pits, drive a clean lap, then stop in the pits.
+
+- The page shows the time of the lap in progress, the last lap and the best one. Each vehicle has its own best lap, kept on that device.
+- A lap with a bump, a push in or time off the road does not count. Unlike other challenges, the next lap can still be clean, so there is no need to restart.
+- The example "Rules for a lap" solves it gently, in the Simple blocks. Faster laps need speeds chosen for each bend.
+- There is no traffic, so there is nothing to check from other starting places, and laps count although the world is empty.
+
+### On maps from codes
 
 Maps from codes have A clean lap, Read the signs, Three right turns, School run, Parcel round and the two deliveries below. These are added where the map has what they need:
 
@@ -452,7 +476,7 @@ A challenge is solved only with no bumps, no pushing in, no red lights passed an
 Untick **Traffic** in the World menu to take the built-in vehicles off the road, and tick it to bring them back. Either starts the world again. The choice is remembered on that device.
 
 - Everything else stays: signs, traffic lights, trains and level crossings.
-- **Challenges are not ticked and best times are not kept,** because most are about other vehicles. After a clean finish, the page says to do it again in a world with traffic.
+- **Challenges are not ticked and best times are not kept,** except on the World circuit, because most are about other vehicles. After a clean finish, the page says to do it again in a world with traffic.
 - "Make way" is not offered, as it needs an emergency vehicle in the traffic. With **Emergencies** ticked, calls still come to a child who drives an emergency vehicle.
 - Opening a project turns the traffic back on, because its challenges need it.
 - For a shared world, untick **Traffic** when making it. The only vehicles are then the ones people drive, and this cannot be changed later. Anyone who wants the road to themselves can make a world of their own.
@@ -472,7 +496,7 @@ whenever a car ahead is close
 - Situations: a car ahead is close (2 car lengths), I must give way, a junction is near (3), the roundabout is next, I am near my destination (2), flashing lights are near (7), the signs warn of a bend, the signs warn of a crossing or school, the traffic light says stop, and where I last stopped. Each distance has to grow a little before the rule ends, so that the car does not jerk.
 - If two rules want different things, the higher one on the page wins. Only the blocks in charge glow, and "Why did it do that?" names the situation.
 - Changes to "when the car starts" also apply at once.
-- Tests solve six challenges with these blocks alone: A clean lap, Into town, Good manners, Make way, School run and Parcel round. Others, such as Every exit, may need counting or comparing, which starts at **Starter**.
+- Tests solve seven challenges with these blocks alone: A clean lap, Into town, Good manners, Make way, School run, Parcel round and Lap times. Others, such as Every exit, may need counting or comparing, which starts at **Starter**.
 - "whenever" blocks are in the **Rules** menu at every level, once each and nowhere else. Children choose the situation from the list on the block. A program without "again and again" always follows its lane by itself, whichever level is chosen.
 - To add a situation, add a line to `SITUATIONS` in `src/sim/interpreter.js`.
 
@@ -629,7 +653,7 @@ For a class sharing one room, headphones are a good idea, or sound on the host's
 - A stop counts after 2 seconds standing still within two and a half car lengths, on either side of the road. "My last stop was the shop" then lets a program decide where to go next.
 - Buildings are part of each map's drawing. To use another model, copy it into `public/models/homes` or `public/models/city` and add its size to `src/sim/town.js`. To add a kind of place, add it to `PLACES` there and to a map's `marks`. `npm test` checks that nothing overlaps.
 - The nature, industry, boat and train models are copied from the kit folders by `tools/lab_models.py`. Run it from the kit folder, `python3 tools/lab_models.py`, after changing any of them. It also gives the rail tiles the road kit's grass. Trees, large rocks and tents are solid. Flowers, crops and containers are not.
-- The lighthouse is made by `src/view.js`, because the kits have none.
+- The lighthouse is made by `src/view.js`, because the kits have none. So are the World circuit's grandstands and gantry.
 - Indicators and brake lights use the lamps in each vehicle's own model. The racing cars, tractors and loader have none, and nor does the back of the ambulance, so small lamps appear there when lit.
 - Coloured roofs are made from the green ones when the page loads, by `src/view.js`.
 

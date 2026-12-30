@@ -181,15 +181,25 @@ export class LocalMap {
     g.fillRect(0, 0, size, size);
     world();
     const seam = 0.6 / scale;            // so that no line shows between two squares
+    const looks = new Map();             // where the landscape is not the map's usual one
     const land = new Map();              // all the squares of a kind are filled together
     for (let z = Math.round(centre[1] - reach); z <= Math.round(centre[1] + reach); z++) {
       for (let x = Math.round(centre[0] - reach); x <= Math.round(centre[0] + reach); x++) {
         const found = map.at(x, z);
         const mark = '~rb'.includes(found) ? '~' : found;
+        const paint = mark === '~' ? map.theme.paint : map.paintAt(x, z);
+        if (paint !== map.theme.paint) {
+          if (!looks.has(paint)) looks.set(paint, new Path2D());
+          looks.get(paint).rect(x - 0.5, z - 0.5, 1 + seam, 1 + seam);
+        }
         if (mark !== '~' && mark !== 'f' && mark !== 'y' && !map.fields?.[mark]) continue;
         if (!land.has(mark)) land.set(mark, new Path2D());
         land.get(mark).rect(x - 0.5, z - 0.5, 1 + seam, 1 + seam);
       }
+    }
+    for (const [paint, squares] of looks) {
+      g.fillStyle = GROUND[paint] ?? GRASS;
+      g.fill(squares);
     }
     for (const [mark, squares] of land) {
       g.globalAlpha = mark === '~' ? 1 : mark === 'f' ? 0.35 : 0.55;

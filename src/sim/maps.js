@@ -31,6 +31,10 @@
 //   boats    moored or sailing. Big ships keep to the open sea: see boats.js
 //   things   small scenery, as [model, x, z, degrees]
 //   buildings that stand somewhere in particular, as [model, x, z, degrees]. The drawing's letters choose their own
+//   zones    parts of the map with a landscape of their own: { at: [x0, z0, x1, z1], ... } and what differs from `theme`
+//   circuit  for a race track, where everyone goes the same way round: { line, wide, boxes }. `line` is the square of the main
+//            road where laps are timed, which counts for `wide` squares to the left too. `boxes` are where cars start,
+//            all before the line
 //   limit    the usual speed limit, in mph: 30 without one. signs.js slows it by schools and crossings
 
 import { buildGround } from './road.js';
@@ -520,6 +524,82 @@ const MAPS = {
       '..f...h..f..h...f..h...',
     ],
   },
+  circuit: {
+    name: 'World circuit', about: 'A long race track through beach, desert, snow, forest and farmland. Start and stop in the pits, and beat your best lap.',
+    // everyone goes the same way round, anticlockwise. Laps are timed at the line, which goes across the pits too. A car
+    // starts in the first box that is free, just before the line, and the pits are a place to stop, just after it
+    circuit: { line: [20, 29], wide: 2.5, boxes: Array.from({ length: 12 }, (_, i) => [19.4 - i * 0.8, 27]) },
+    theme: { ...GREEN, fields: { w: 'wheat', g: 'crops' }, most: 3 },
+    zones: [
+      { at: [13, 10, 30, 19], plants: [...FLOWERS, ...nature('plant_bushLarge')], growth: 4 },
+      {
+        at: [-3, -3, 12, 16], paint: 'autumn', kinds: nature('tree_oak_fall', 'tree_default_fall', 'tree_fat_fall', 'tree_detailed_fall', 'tree_oak'), most: 4, growth: 3,
+        plants: nature('mushroom_redGroup', 'mushroom_tanGroup', 'log', 'stump_round', 'grass'),
+      },
+      { at: [13, -3, 29, 9], paint: 'snow', leaves: 'frost', shore: 'snow', kinds: ['tree-pine', 'tree-pine-tall', 'tree-pine-tall'], most: 4, rocks: 0.12, stones: ['rocks'], plants: [] },
+      {
+        at: [30, -3, 48, 14], paint: 'sand', kinds: [], rocks: 1, most: 2, stones: ['rocks', ...nature('rock_largeA', 'rock_tallA')], growth: 1,
+        plants: nature('cactus_short', 'cactus_tall', 'cactus_tall'),
+      },
+      { at: [34, 13, 48, 24], paint: 'sand', kinds: nature('tree_palm', 'tree_palmTall', 'tree_palmBend', 'tree_palmShort'), most: 3, plants: nature('grass', 'plant_bush') },
+      { at: [29, 24, 48, 35], built: 'paving', most: 2 },
+    ],
+    most: 12, limit: 120, seed: 26, around: '~', sight: 20,
+    traffic: [[], []],                    // only the cars that children drive
+    hills: [[18, 3, 5, 1.7], [26, 5, 3.5, 0.9], [36, 7, 3, 0.8], [30, 7, 2.5, 0.7], [6, 10, 3.5, 0.7], [20, 21, 3.5, 0.6], [9, 21, 3, 0.35]],
+    marks: { P: 'pits' },
+    streets: {
+      names: {
+        'Grand Prix Straight': [20, 29], 'Palm Bay Drive': [42, 17], 'Red Rock Run': [37, 11], 'Snow Pass': [27, 5], 'Alpine Descent': [18, 9],
+        'Golden Wood Road': [11, 9], 'Windmill Bends': [12, 18], 'Pit Lane': [15, 27],
+      },
+      ends: [[2, 29], [39, 29], [42, 9], [33, 3], [14, 2], [16, 13], [3, 16]],
+    },
+    boats: [
+      { model: 'ship-ocean-liner', route: around(-6, -6, 50, 38), turn: 3, pace: 0.3 }, { model: 'ship-cargo-b', route: around(-6, -6, 50, 38), turn: 3, pace: 0.3, part: 0.5 },
+      { model: 'boat-speed-d', route: around(38.2, 15.4, 40.6, 20.4), turn: 0.6, pace: 0.5 }, { model: 'boat-sail-a', at: [37, 17, 30] }, { model: 'boat-sail-b', at: [44.2, 16, 200] },
+      { model: 'boat-row-small', at: [21.6, 14.2, 60] }, { model: 'nature/canoe', at: [22.6, 15, 140] }, { model: 'boat-row-large', at: [30, 16, 10] },
+    ],
+    buildings: [
+      ...row(3, 'industry/building-s', 13, 26.06, 1.7, 0), ...row(3, 'industry/building-s', 24.4, 26.06, 1.7, 0),   // garages
+      ...row(6, 'made/grandstand', 12.5, 29.95, 1.5, 0, 180), ...row(6, 'made/grandstand', 23.5, 29.95, 1.5, 0, 180), ['industry/windmill', 13.6, 17.6, 90], ['industry/water-tower', 10.8, 25.2, 0],
+    ],
+    things: [['made/gantry', 20, 29, 90], ['nature/tent_detailedOpen', 8.6, 9.2, 40], ['nature/tent_smallClosed', 8.9, 10.2, 100], ['nature/campfire_logs', 8.2, 9.8, 0], ['nature/statue_obelisk', 39.6, 7.6, 0], ...row(3, 'nature/log_stack', 5, 6, 0.4, 0)],
+    rows: [
+      '~~~~~~~~~~~~~..~~....~~..~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~..............~~....~~..~~~~~~~~~',
+      '~~~~~~~~~~~~..@##ttt###@.~..........~~~~~~~~~',
+      '~~~~....~~....#........#.~.@#####@..~~~~~~~~~',
+      '~~............#........#...#.....#.~~~~~~~~~~',
+      '~~.@#######@..#........#...#.....#.~~~~~~~~~~',
+      '~~.#.......#..#........#...#.....#.~~~~~~~~~~',
+      '~..#ffffff.#..@###@....#...#.....#.~...~~...~',
+      '~f.#ffffff.#......#....#####.....#..........~',
+      '~f.#ffffff.#.fff..#..............#...@####@.~',
+      '~f.#ffffff.#.fff..#..............#...#....#.~',
+      '~f.#ffffff.#.fff..@########@.....#...#....#.~',
+      '~f.#ffffff.#...............#.....#...#..~~#~~',
+      '~~.#ffffff.######...~~~~~..#.....@###@..~~=~~',
+      '~~.#ffffff......#...~~~~~..#.~~~...~~~~~~~=~~',
+      '~~.#.h..........#...~~~~~..#.~~~...~~~~~~~=~~',
+      '~..@########@...#....~~~...#.~~~...~~~~~~~=~~',
+      '~...wwwwwww.#...#..........#.~~~...~~~~~~~=~~',
+      '~...wwwwwww.#...@##########@.~~~...~~~~~~~=~~',
+      '~~~....h..h.#......................~~~~~~~=~~',
+      '~~~...#######.ffff......fff........~~~~~~~=~~',
+      '~~~gg.#.h.....ffff......fff........~~~~~~~=~~',
+      '~~~gg.#.wwwwwgggffwwww..fff........~~~~~~~#~~',
+      '~...h.#.wwwwwgggffwwww..fff.........s.....#~~',
+      '~.@###@.wwwwwggg..wwww.................@##@..',
+      '~.#............................c.s.c...#.....',
+      '~.#...................P................#....~',
+      '..#......>>>>>>>>>>>>>>>>>>>>>>V..s.s..#..~~~',
+      '..#......^,,,,,,,,,,,,,,,,,,,,,V.......#..~~~',
+      '..@####################################@..~~~',
+      '.........................................~~~~',
+      '~~~....~~....~~...~~....~~....~~...~~....~~~~',
+    ],
+  },
 };
 
 const built = new Map();
@@ -571,5 +651,5 @@ function build(id, plan) {
   const ground = buildGround(plan);
   const network = buildNetwork(ground);
   placeCrossings(ground, network);
-  return { id, name: plan.name, theme: plan.theme, around: plan.around ?? '.', sight: plan.sight ?? 17, traffic: plan.traffic, most: plan.most, start: plan.start, ...ground, ...network, ...placeSigns(ground, network, plan.limit ?? 30), ...placeLights(ground, network), ...placeAddresses(ground, network, plan.streets) };
+  return { id, name: plan.name, circuit: plan.circuit ?? null, theme: plan.theme, around: plan.around ?? '.', sight: plan.sight ?? 17, traffic: plan.traffic, most: plan.most, start: plan.start, ...ground, ...network, ...placeSigns(ground, network, plan.limit ?? 30), ...placeLights(ground, network), ...placeAddresses(ground, network, plan.streets) };
 }

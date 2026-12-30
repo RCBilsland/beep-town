@@ -151,6 +151,7 @@ export const EXAMPLES = {
   rulesDelivery: { name: 'Rules for a delivery', simple: true, state: delivery },
   signs: { name: 'Obey the road signs', simple: true, state: rules([{ type: 'car_legal' }], ['close', stop], ['giveWay', stop], ['bend', speed(20)]) },
   lights: { name: 'Stop at traffic lights', simple: true, state: rules([speed(25), turn('left')], ['close', stop], ['light', stop], ['giveWay', stop]) },
+  rulesLap: { name: 'Rules for a lap', simple: true, state: rules([speed(35), head('pits')], ['close', stop], ['giveWay', stop], ['arriving', stop], ['bend', speed(30)]) },
   first: { name: 'First drive', state: page(speed(30, { type: 'car_follow' })) },
   gap: { name: 'Keep a safe gap', state: gapCheck({ type: 'car_follow' }) },
   steer: {

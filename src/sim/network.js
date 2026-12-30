@@ -146,9 +146,14 @@ export function buildNetwork(ground) {
     const way = ARROWS[mark];
     for (const [w, shut] of [[way, noOut], [(way + 2) % 4, noIn]]) {
       let here = [x, z];
-      while (cells.get(here.join())?.mark === mark) here = add(here, [WAYS[w], 1]);
+      let going = w;
+      while (cells.get(here.join())?.mark in ARROWS) {
+        const cell = cells.get(here.join());
+        if (cell.kind === 'corner') going = cell.exits.findIndex((open, k) => open && k !== (going + 2) % 4);
+        here = add(here, [WAYS[going], 1]);
+      }
       if (!['tee', 'cross'].includes(cells.get(here.join())?.kind)) throw new Error(`The one way road at ${x}, ${z} has to go from one junction to another`);
-      const end = [...here, (w + 2) % 4].join();
+      const end = [...here, (going + 2) % 4].join();
       shut.add(end);
       oneWay.add(end);
     }
@@ -397,7 +402,8 @@ export function buildNetwork(ground) {
   for (const arm of others) {
     const { corners, end } = arm.journey;
     if (corners.length > 2) {
-      const path = new Path(laneBeside(middleOf(corners, false), false), false);
+      const middle = middleOf(corners, false);
+      const path = new Path(oneWay.has([...arm.centre, arm.way].join()) ? middle : laneBeside(middle, false), false);
       connect(arm, 'side road', sampled(path, arm.reach, path.length - arm.reach - end.reach));
     } else {
       // both lanes are measured from the junction that is not a roundabout, or from the first
@@ -417,6 +423,31 @@ export function buildNetwork(ground) {
       connect(arm, 'main road', sampled(lane, s + REACH, length));
     });
   });
+
+  // ---- a circuit: everyone goes the same way round, so the other lane is no part of the network ----
+
+  if (ground.circuit) {
+    const gone = new Set();
+    for (const { arm } of loops[0]) {
+      gone.add(arm.out);
+      arm.journey.end.in = null;
+      arm.out = null;
+    }
+    for (const node of nodes) {
+      for (const [w, by] of Object.entries(node.turns)) {
+        for (const [turn, e] of Object.entries(by)) {
+          if (node.arms[oppositeOf(Number(w))]?.in && e.next()) continue;
+          gone.add(e);
+          delete by[turn];
+        }
+      }
+    }
+    edges.splice(0, edges.length, ...edges.filter((e) => !gone.has(e)));
+    for (const e of edges) {
+      e.yields = e.yields.filter((o) => !gone.has(o));
+      if (gone.has(e.swing)) delete e.swing;
+    }
+  }
 
   // ---- who can be seen approaching ----
   // Each road has `sides`: for the left, ahead and right, the edges other vehicles
@@ -510,9 +541,12 @@ export function buildNetwork(ground) {
     return best;
   }
 
-  /** The shortest way from a place on one road to a place on another: { distance, steps, roads }, one step for each junction. */
-  function findWay(edge, s, target, at) {
-    if (edge === target && at > s) return { distance: at - s, steps: [], roads: [edge] };
+  /**
+   * The shortest way from a place on one road to a place on another: { distance, steps, roads }, one step for each junction.
+   * With `round`, it leaves this road first, even if the place is further along it.
+   */
+  function findWay(edge, s, target, at, round = false) {
+    if (edge === target && at > s && !round) return { distance: at - s, steps: [], roads: [edge] };
     const way = waysFrom(edge).get(target);
     return way ? { ...way, distance: edge.length - s + way.distance - target.length + at } : null;
   }

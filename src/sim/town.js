@@ -29,6 +29,7 @@ const SIZES = {
   'city/building-skyscraper-c': [0.64, 0.69],
   'city/building-skyscraper-e': [0.65, 0.62],
   'made/lighthouse': [0.4, 0.4],
+  'made/grandstand': [0.95, 0.4],
   'industry/building-a': [1.04, 0.62],
   'industry/building-g': [0.84, 0.64],
   'industry/building-k': [0.65, 0.46],
@@ -85,5 +86,6 @@ export const PLACES = {
   docks: { name: 'docks', colour: '#23607a', model: 'industry/building-s' },
   factory: { name: 'toy factory', colour: '#8c2f5a', model: 'industry/building-m' },
   campsite: { name: 'campsite', colour: '#4d7a2c', model: 'homes/building-type-k' },
+  pits: { name: 'pits', colour: '#353f6e', model: 'industry/building-s' },
   services: { name: 'service station', colour: '#2d6b4f', model: 'city/building-h' },
 };

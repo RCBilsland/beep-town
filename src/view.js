@@ -38,6 +38,7 @@ const FLASH = 0.8;                        // seconds for both sides to flash onc
 const PAINTS = {
   red: [4, 1.25, 0.95], blue: [215, 1.15, 0.95], yellow: [44, 1.4, 1.2],
   sand: [40, 1.05, 1.42], wheat: [46, 1.25, 1.12], crops: [92, 1.05, 0.72], paving: [225, 0.14, 1.28],
+  snow: [210, 0.35, 1.95], frost: [165, 0.3, 1.6], autumn: [52, 0.95, 1.05],
 };
 const SEA = 0x58b4d6;
 const BLOCK = 3.5;                        // land is joined in blocks this wide, so that those out of sight are not drawn
@@ -137,6 +138,38 @@ function repaint(source, [hue, vivid, bright]) {
   map.source = new THREE.TextureSource(canvas);
   map.needsUpdate = true;
   return map;
+}
+
+/** A plain shape for a model made here, with a colour that has a name so that shapes can be joined. */
+const part = (group, name, color, geometry, x, y, z) => {
+  const mesh = new THREE.Mesh(geometry.toNonIndexed(), new THREE.MeshLambertMaterial({ name, color }));
+  mesh.position.set(x, y, z);
+  group.add(mesh);
+};
+
+/** A stand beside a race track, with rows of coloured seats that look towards +z. */
+function makeGrandstand() {
+  const group = new THREE.Group();
+  const seats = [['seats blue', 0x2f62c4], ['seats red', 0xc8372d], ['seats yellow', 0xf2b91d]];
+  for (let i = 0; i < 4; i++) {
+    const [y, z] = [0.1 + i * 0.1, 0.3 - i * 0.18];
+    part(group, 'steps', 0xc9ccd4, new THREE.BoxGeometry(1.8, y, 0.18), 0, y / 2, z);
+    for (let k = 0; k < 9; k++) part(group, ...seats[(k + i) % 3], new THREE.BoxGeometry(0.15, 0.07, 0.07), (k - 4) * 0.19, y + 0.035, z - 0.03);
+  }
+  for (const x of [-0.85, 0, 0.85]) part(group, 'posts', 0x353f6e, new THREE.BoxGeometry(0.04, 0.8, 0.04), x, 0.4, -0.36);
+  part(group, 'roof', 0xf7f4ee, new THREE.BoxGeometry(1.84, 0.04, 0.72).rotateX(-0.12), 0, 0.82, -0.05);
+  group.updateMatrixWorld(true);
+  return group;
+}
+
+/** The chequered board over the line of a race track, for a road that goes along z. */
+function makeGantry() {
+  const group = new THREE.Group();
+  for (const x of [-0.36, 0.36]) part(group, 'posts', 0x353f6e, new THREE.BoxGeometry(0.05, 0.98, 0.05), x, 0.49, 0);
+  part(group, 'board', 0x161616, new THREE.BoxGeometry(0.78, 0.2, 0.04), 0, 0.9, 0);
+  for (let i = 0; i < 16; i++) for (let k = 0; k < 4; k++) if ((i + k) % 2) part(group, 'white', 0xffffff, new THREE.BoxGeometry(0.0488, 0.05, 0.046), (i - 7.5) * 0.0488, 0.825 + k * 0.05, 0);
+  group.updateMatrixWorld(true);
+  return group;
 }
 
 /** A striped lighthouse, because the kits have none. */
@@ -304,7 +337,7 @@ export class View {
     this.paints = new Map();
     this.pictures = new Map();            // vehicle and colour -> the address of its picture
     this.studio = null;
-    this.models = new Map([['made/lighthouse', makeLighthouse()]]);
+    this.models = new Map([['made/lighthouse', makeLighthouse()], ['made/grandstand', makeGrandstand()], ['made/gantry', makeGantry()]]);
     this.coming = new Map();              // model -> the promise of it, while it is on its way
     this.arriving = new Arriving();       // how much has come of the models asked for. Replace it to start again
     this.nodes = new Map();               // vehicle -> its drawn parts
@@ -569,10 +602,13 @@ export class View {
 
   /** The hills over the tunnels: grass on top, and a stone wall round each way in. */
   #buildMounds() {
-    const { mounds, heightAt, theme } = this.map;
-    const grass = [];
+    const { mounds, heightAt, paintAt } = this.map;
+    const lands = new Map();             // the grass of the hills, by the colour of the land they stand on
     const stone = [];
     for (const { u0, u1, middle, eastWest, heightOf, from, to } of mounds) {
+      const paint = paintAt(...(eastWest ? [(u0 + u1) / 2, middle] : [middle, (u0 + u1) / 2]));
+      if (!lands.has(paint)) lands.set(paint, []);
+      const grass = lands.get(paint);
       const point = (u, v, h) => {
         const [x, z] = eastWest ? [u, v] : [v, u];
         return [x, GRASS_Y + heightAt(x, z) + h, z];
@@ -605,7 +641,7 @@ export class View {
         }
       }
     }
-    for (const [corners, color] of [[grass, this.#groundColour(theme.paint)], [stone, 0xb9b4a8]]) {
+    for (const [corners, color] of [...[...lands].map(([paint, grass]) => [grass, this.#groundColour(paint)]), [stone, 0xb9b4a8]]) {
       if (!corners.length) continue;
       const shape = new THREE.BufferGeometry();
       shape.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));

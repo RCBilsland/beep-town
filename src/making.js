@@ -8,7 +8,7 @@ import { PLACES } from './sim/town.js';
 import { t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
-export const GROUND = { sand: '#e6cf96', paving: '#cfd3dc' };
+export const GROUND = { sand: '#e6cf96', paving: '#cfd3dc', snow: '#eef3f8', autumn: '#d3bd62' };
 export const GRASS = '#a5cc6b';
 export const COLOURS = { '#': '#4b5378', z: '#ffffff', Z: '#ffffff', h: '#c98b6b', c: '#8f7fb5', s: '#6b7488', f: '#5d9440', w: '#e3bd4e', g: '#7fae3a', y: '#b9bfcc', r: '#5aa9d6', '~': '#5aa9d6', b: '#4b5378', O: '#4b5378', o: '#4b5378', '@': '#4b5378' };
 const PIXELS = 16;                       // for each square

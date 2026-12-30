@@ -6,6 +6,7 @@
 // A delivery also has the `addresses` its parcels go to, and `gaps` to fill in its brief.
 // No drawing or page code here, so the tests can check that every one can be solved.
 
+// With `laps`, the lap times of a race track are what counts. A mistake spoils only the lap it is made in.
 // With `signs`, time spent over the speed limit on the road signs counts as a mistake.
 
 // `maps` lists the maps a challenge is for. Without it, it works on every map. For maps made from codes, `made`
@@ -21,6 +22,8 @@ const lapsDone = (car, map) => {
   const length = map.lanes[car.lapLane ?? car.lane].length;
   return car.laps.length + Math.max(0, car.lap.distance / length);
 };
+/** The laps of a race track without a mistake. */
+export const cleanLaps = (car) => car.laps.filter((lap) => !lap.bumps && !lap.offRoad && !lap.pushedIn);
 const tookExit = (n) => (car) => car.trip.exits.filter((e) => e === n).length;
 
 /** The stops a car has made after first stopping at a place. */
@@ -277,6 +280,15 @@ export const CHALLENGES = [
       { text: 'Campsite', target: 1, count: (car) => (since('shop', car).includes('campsite') ? 1 : 0) },
     ],
   },
+  {
+    id: 'laps', name: 'Lap times', maps: ['circuit'], laps: true,
+    brief: 'Leave the pits, drive a clean lap as fast as you can, then stop in the pits. Each vehicle has its own best lap.',
+    hint: 'Where could your car go faster, and how early must it slow down for each bend? A second lap crosses the line at full speed. “Junctions passed” can tell your car when to head for the pits.',
+    goals: [
+      { text: 'Clean lap', target: 1, count: (car, map) => (cleanLaps(car).length ? 1 : car.lap.timed ? Math.min(0.99, Math.max(0, car.lap.distance / map.lanes[1].length)) : 0), percent: true },
+      { text: 'Stop in the pits', target: 1, count: (car) => (cleanLaps(car).length && car.lastStop === 'pits' ? 1 : 0) },
+    ],
+  },
   // these are only for maps from codes
   {
     id: 'keeper', name: 'Lighthouse supplies', maps: [], made: (map) => 'lighthouse' in map.places,
@@ -314,15 +326,15 @@ const mirrored = (c) => ({
 });
 const MIRRORED = CHALLENGES.map(mirrored);
 
-/** Whether a challenge can be done on a map. */
-export const suits = (challenge, map) => Boolean(map.made && challenge.made ? challenge.made(map) : !challenge.maps || challenge.maps.includes(map.id));
+/** Whether a challenge can be done on a map. A race track has only those about lap times, and nowhere else has them. */
+export const suits = (challenge, map) => Boolean(map.circuit) === Boolean(challenge.laps) && Boolean(map.made && challenge.made ? challenge.made(map) : !challenge.maps || challenge.maps.includes(map.id));
 
 /** The challenges that can be done on a map, with the parts that depend on it filled in. */
 export const challengesOn = (map, side = 'left') => challengesFor(side).filter((c) => suits(c, map)).map((c) => (map.made && c.made ? { ...c, ...c.made(map) } : c));
 
 /** Everything that went wrong since the last restart. */
-export function faults(car) {
-  const total = (key) => car.laps.reduce((t, l) => t + l[key], car.lap[key]);
+export function faults(car, laps = car.laps) {
+  const total = (key) => laps.reduce((t, l) => t + l[key], car.lap[key]);
   return { bumps: total('bumps'), pushedIn: total('pushedIn'), offRoad: total('offRoad'), heldUp: total('heldUp'), overLimit: total('speeding'), jumped: total('jumped') };
 }
 
@@ -332,9 +344,9 @@ export function progress(challenge, car, map, t = speaker('en')) {
     const n = Math.min(target, count(car, map));
     return { text, met: n >= target, value: percent ? `${Math.floor(n * 100)}%` : target > 1 ? t('{n} of {total}', { n, total: target }) : '' };
   });
-  const wrong = faults(car);
+  const wrong = challenge.laps ? faults(car, []) : faults(car);     // on a race track, only this lap
   // half a mile an hour of grace, so the reading on the dial is what counts
   wrong.speeding = challenge.limit && car.trip.fastest >= challenge.limit + 0.5 ? Math.round(car.trip.fastest) : 0;
   wrong.overLimit = challenge.signs ? faults(car).overLimit : 0;
-  return { goals, faults: wrong, done: goals.every((g) => g.met), clean: Object.values(wrong).every((v) => !v) };
+  return { goals, faults: wrong, done: goals.every((g) => g.met), clean: Boolean(challenge.laps) || Object.values(wrong).every((v) => !v) };
 }

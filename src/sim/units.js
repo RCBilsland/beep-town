@@ -4,7 +4,7 @@
 export const MILE = 1.609344;            // kilometres
 export const UNITS = { mph: { name: 'mph', per: 1 }, kmh: { name: 'km/h', per: MILE } };
 /** Speed limits are round numbers in either unit, as they are on real signs. */
-const LIMITS = { 20: 30, 30: 50, 40: 60, 50: 80, 60: 100 };
+const LIMITS = { 20: 30, 30: 50, 40: 60, 50: 80, 60: 100, 120: 200 };
 export const limitIn = (mph, metric) => (metric ? LIMITS[mph] ?? Math.round(mph * MILE) : mph);
 export const unitOf = (metric) => (metric ? UNITS.kmh : UNITS.mph);
 

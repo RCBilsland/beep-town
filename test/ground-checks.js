@@ -34,10 +34,10 @@ export function checkGround(id) {
   });
 
   test(`${id}: has the usual places, each with a clear spot on both sides of the road`, () => {
-    for (const place of EVERYWHERE) assert.ok(map.places[place], place);
+    for (const place of map.circuit ? ['pits'] : EVERYWHERE) assert.ok(map.places[place], place);
     for (const place of Object.keys(map.places)) {
       assert.ok(PLACES[place]);
-      assert.equal(map.spots[place].length, 2, place);
+      assert.equal(map.spots[place].length, map.circuit ? 1 : 2, place);   // everyone goes the same way through the pits
       for (const { edge, s } of map.spots[place]) assert.ok(s > 0.8 && edge.length - s > 0.8, `${place} ${s} of ${edge.length}`);
     }
   });

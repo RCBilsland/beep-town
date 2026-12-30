@@ -75,7 +75,8 @@ export function checkRailways(what, maps) {
   test(`${what}: small plants and scenery have their models, and stay off the road and the track`, () => {
     for (const map of maps) {
       for (const { model, x, z } of map.plants) {
-        assert.ok(existsSync(new URL(`../public/models/${model}.glb`, import.meta.url)), model);
+        assert.ok(model.startsWith('made/') || existsSync(new URL(`../public/models/${model}.glb`, import.meta.url)), model);
+        if (model === 'made/gantry') continue;   // it stands over the road, with its legs beside it
         assert.ok(!map.onRoad(x, z), `${map.id}: ${model} at ${x}, ${z}`);
         assert.ok(!map.railways.squares.has(`${Math.round(x)},${Math.round(z)}`), `${map.id}: ${model} at ${x}, ${z}`);
         if (!/log_stack|tent|container|campfire|canoe/.test(model)) continue;

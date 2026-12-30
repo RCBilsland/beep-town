@@ -166,7 +166,7 @@ export function readPlan({ rows, margin = 3, around = '.' }) {
       const kind = mark === '+' ? 'over' : count === 4 ? 'cross' : count === 3 ? 'tee' : count === 2 ? (exits[0] === exits[2] ? 'straight' : 'corner') : null;
       if (!kind) throw new Error(`The road at ${x}, ${z} leads nowhere`);
       if (mark === '+' && count !== 4) throw new Error(`The bridge at ${x}, ${z} needs a road below it and one above`);
-      if (kind !== 'straight' && (STRAIGHTS[mark] || 'b='.includes(mark) || (mark in ARROWS && exits[0] !== !(ARROWS[mark] % 2)))) throw new Error(`The special piece of road at ${x}, ${z} is not on a straight`);
+      if (kind !== 'straight' && (STRAIGHTS[mark] || 'b='.includes(mark) || (mark in ARROWS && kind !== 'corner' && exits[0] !== !(ARROWS[mark] % 2)))) throw new Error(`The special piece of road at ${x}, ${z} is not on a straight`);
       cells.set(key(x, z), { x, z, mark, kind, exits });
     }
   }
@@ -369,9 +369,24 @@ function buildHeights({ W, H, margin, at, cells, rings, bends }, { hills = [], a
   return { flat, heightAt };
 }
 
+/**
+ * The landscape of each square: a map's theme, or that of the last of its `zones` to cover the square. The edges of the
+ * zones wander a little, so that one landscape does not stop at a straight line.
+ */
+export function landscapes({ theme, zones = [] }) {
+  if (!zones.length) return () => theme;
+  const all = zones.map(({ at, ...own }) => ({ at, look: { ...theme, ...own } }));
+  return (x, z) => {
+    const [i, j] = [x + Math.round(1.3 * Math.sin(z * 1.7 + x * 0.4)), z + Math.round(1.3 * Math.sin(x * 1.9 + z * 0.3))];
+    return all.findLast(({ at: [x0, z0, x1, z1] }) => i >= x0 && i <= x1 && j >= z0 && j <= z1)?.look ?? theme;
+  };
+}
+
 /** Everything about a map except its lanes. */
 export function buildGround(plan) {
   const { theme } = plan;
+  const lookOf = landscapes(plan);
+  const paintAt = (x, z) => lookOf(Math.round(x), Math.round(z)).paint;
   const drawing = readPlan(plan);
   const { W, H, margin, at, cells, rings, bends } = drawing;
   const tiles = [];                      // { model, x, z, degrees, paint }
@@ -393,11 +408,11 @@ export function buildGround(plan) {
     const model = road ? 'roads/rail-road-crossing' : bend ? 'roads/rail-corner' : 'roads/rail-straight';
     // the corner joins south to east, and the straight pieces go north to south, except the crossing, whose road does
     const turned = bend ? spin(-ways.find((w) => ways.includes((w + 1) % 4))) : ways[0] % 2 !== (road ? 1 : 0) ? 0 : 90;
-    tiles.push({ model, x, z, degrees: turned, paint: theme.paint });
+    tiles.push({ model, x, z, degrees: turned, paint: paintAt(x, z) });
   }
 
   // ---- roads ----
-  const lay = (model, x, z, degrees) => tiles.push({ model: `roads/${model}`, x, z, degrees, paint: theme.paint });
+  const lay = (model, x, z, degrees) => tiles.push({ model: `roads/${model}`, x, z, degrees, paint: paintAt(x, z) });
   const oneWay = (x, z) => cells.get(key(x, z))?.mark in ARROWS;
   for (const cell of cells.values()) {
     const { x, z, mark, kind, exits } = cell;
@@ -407,7 +422,7 @@ export function buildGround(plan) {
     const eastWest = mark === '+' ? cells.get(key(x + 1, z)).mark !== '=' : exits[0];
     const side = kind === 'tee' ? (exits.indexOf(false) + 2) % 4 : null;
     if (mark === '=') {                  // the bridge itself is laid below
-      if (!overSea.has(cell)) tiles.push({ model: 'scenery/terrain-grass', x, z, degrees: 0, paint: theme.paint });
+      if (!overSea.has(cell)) tiles.push({ model: 'scenery/terrain-grass', x, z, degrees: 0, paint: paintAt(x, z) });
       else tiles.push({ model: 'scenery/terrain-grass', x, z, degrees: 0, paint: 'sand' });
     } else if (NARROW.includes(mark)) {
       if (kind === 'corner') lay(`${theme.road}-small-corner`, x, z, spin(2 - exits.findIndex((open, w) => open && exits[(w + 1) % 4])));
@@ -451,7 +466,7 @@ export function buildGround(plan) {
       const bend = small ? 1 : 2;
       for (let i = x0 + bend; i <= x1 - bend; i++) for (const [j, turned] of [[z0, 0], [z1, 2]]) lay(join(i, j) ? exit : side, i, j, small || join(i, j) ? spin(turned) : 90);
       for (let j = z0 + bend; j <= z1 - bend; j++) for (const [i, turned] of [[x0, 1], [x1, 3]]) lay(join(i, j) ? exit : side, i, j, small || join(i, j) ? spin(turned) : 0);
-      if (!small) tiles.push({ model: 'scenery/terrain-grass', x, z, degrees: 0, paint: theme.paint });
+      if (!small) tiles.push({ model: 'scenery/terrain-grass', x, z, degrees: 0, paint: paintAt(x, z) });
     }
     for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) {
       const inBend = Math.min(i - x0, x1 - i) < 2 && Math.min(j - z0, z1 - j) < 2;
@@ -511,7 +526,8 @@ export function buildGround(plan) {
   }
   const pick = (list) => list[Math.floor(random() * list.length)];
   for (const [x, z, mark] of drawn) {
-    const kinds = { h: theme.homes, c: theme.shops, s: theme.towers }[mark];
+    const look = lookOf(x, z);
+    const kinds = { h: look.homes, c: look.shops, s: look.towers }[mark];
     if (!kinds) continue;
     for (let tries = 0; tries < 6; tries++) {
       const model = pick(kinds);
@@ -528,7 +544,7 @@ export function buildGround(plan) {
     const space = radius ? radius + 0.05 : CROWN;
     return x > x0 - space && x < x1 + space && z > z0 - space && z < z1 + space;
   });
-  const { kinds = ['tree', 'tree-tall', 'tree-pine', 'tree-pine-tall'], most = 4, rocks = 0, stones = ['rocks'], plants: small = [], growth = 2 } = theme;
+  const usualKinds = ['tree', 'tree-tall', 'tree-pine', 'tree-pine-tall'];
   const inKit = (model) => (model.includes('/') ? model : `scenery/${model}`);
   const chance = seeded((plan.seed ?? 7) + 100);   // apart from the trees, so that small plants move none of them
   const plants = [];                     // { model, x, z, degrees, scale } for anything a car can drive through
@@ -536,7 +552,9 @@ export function buildGround(plan) {
     for (let z = -margin; z <= H + margin; z++) {
       if (occupied.has(key(x, z))) continue;
       const mark = at(x, z);
-      const paint = theme.fields?.[mark] ?? (mark === '~' || WAYS.some(([a, b]) => at(x + a, z + b) === '~') ? theme.shore ?? 'sand' : 'hcsy'.includes(mark) ? theme.built ?? theme.paint : theme.paint);
+      const look = lookOf(x, z);
+      const { kinds = usualKinds, most = 4, rocks = 0, stones = ['rocks'], plants: small = [], growth = 2 } = look;
+      const paint = theme.fields?.[mark] ?? (mark === '~' || WAYS.some(([a, b]) => at(x + a, z + b) === '~') ? look.shore ?? 'sand' : 'hcsy'.includes(mark) ? look.built ?? look.paint : look.paint);
       if (mark === '~') {
         solid.push([x - 0.5, z - 0.5, x + 0.5, z + 0.5]);
         // only the sea beside a raised road has land to draw, because the rest is under water
@@ -559,6 +577,7 @@ export function buildGround(plan) {
           z: z + random() * 0.7 - 0.35,
           degrees: random() * 360,
           ...(model.includes('nature/') && { scale: scaleOf(model) }),
+          ...(look.leaves && { paint: look.leaves }),
           ...(rock && (ROCKS[model] ? { radius: ROCKS[model] } : { radius: ROCK, scale: 0.6 })),
         };
         const near = rock ? 0.85 : 0.5;  // keep big rocks off the road
@@ -586,8 +605,9 @@ export function buildGround(plan) {
     ...drawn.filter(([, , mark]) => mark === '~').map((at) => square(at)), ...buildings.map((b) => b.box),
   ]);
   const crowns = crown.map(([x, z], i) => {   // trees over the road, apart from the rest because they must not stop a car in the tunnel
+    const { kinds = usualKinds, stones = ['rocks'], leaves } = lookOf(Math.round(x), Math.round(z));
     const model = inKit(kinds[i % kinds.length] ?? stones[0]);
-    return { model, x, z, degrees: i * 77, scale: scaleOf(model) };
+    return { model, ...(leaves && { paint: leaves }), x, z, degrees: i * 77, scale: scaleOf(model) };
   });
 
   // ---- what stops a car, looked up by square ----
@@ -679,7 +699,7 @@ export function buildGround(plan) {
   const lanes = [middle, [...middle].reverse()].map((path) => new Path(laneBeside(path, true)));
   const { decks, pillars, covers, levelAt, surfaceAt, laneHeight, apart: levelsApart, onDeck } = above;
   return {
-    W, H, margin, at, fields: theme.fields, cells, rings, bends, tiles, trees, plants, buildings, driveways, places, tunnels, mounds, raisedAt, crowns, railways, boats: planBoats(plan.boats), lake: plan.around !== '~' && plan.rows.some((row) => row.includes('~')), lanes, onRoad, pushOut, ...heights,
+    W, H, margin, at, paintAt, circuit: plan.circuit ?? null, fields: theme.fields, cells, rings, bends, tiles, trees, plants, buildings, driveways, places, tunnels, mounds, raisedAt, crowns, railways, boats: planBoats(plan.boats), lake: plan.around !== '~' && plan.rows.some((row) => row.includes('~')), lanes, onRoad, pushOut, ...heights,
     decks, pillars, covers, levelAt, surfaceAt, laneHeight, levelsApart, onDeck, level: heights.flat && !decks.length,
   };
 }

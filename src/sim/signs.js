@@ -23,7 +23,7 @@ export const SIGNS = { limit: p('a speed limit'), giveWay: p('a give way sign'),
 export const matches = (kind, asked) => kind === asked || (asked === 'bend' && (kind === 'left bend' || kind === 'right bend'));
 
 const SLOW = 20;                        // mph, by schools and crossings
-const SIDE_ROAD = 30;                   // the most on a short road
+const SIDE_ROAD = 30;                   // the most on a short road, and in the pits
 const SHORT = 4;
 const ASIDE = 0.24;                     // from the lane centre to the post
 const SPACE = 0.35;                     // between signs
@@ -52,7 +52,7 @@ function stretches(length, test, join = 0) {
 }
 
 /** Puts signs beside every road, and gives each road its `signs` and `limits`: [{ s, limit }...]. */
-export function placeSigns({ tunnels, cells, places, onRoad, onDeck, pushOut, flat, laneHeight }, { edges, spots }, usual) {
+export function placeSigns({ circuit, tunnels, cells, places, onRoad, onDeck, pushOut, flat, laneHeight }, { edges, spots }, usual) {
   const roads = edges.filter((e) => e.kind === 'road');
   const inTunnel = ([x, z], space) => tunnels.some(([x0, z0, x1, z1]) => x > x0 - space && x < x1 + space && z > z0 - space && z < z1 + space);
   /** Whether a post here is clear of the road, trees, buildings and the way in to a place. */
@@ -67,7 +67,8 @@ export function placeSigns({ tunnels, cells, places, onRoad, onDeck, pushOut, fl
     const { length, path } = edge;
     const [mx, mz] = path.at(length / 2);
     const back = roads.find((e) => e !== edge && e.path.nearest(mx, mz, 0.4).d < 0.3);
-    const normal = Math.max(length, back?.length ?? 0) < SHORT ? Math.min(usual, SIDE_ROAD) : usual;
+    const pits = circuit && edge.oneWay;
+    const normal = pits || Math.max(length, back?.length ?? 0) < SHORT ? Math.min(usual, SIDE_ROAD) : usual;
     edge.crossings = stretches(length, (s) => 'zZ'.includes(markAt(path.at(s)) ?? '-'));
     edge.schools = (spots.school ?? []).filter((spot) => spot.edge === edge).map(({ s }) => [s - 0.3, s + 0.3]);
     const slow = [...edge.crossings, ...edge.schools].map(([a, b]) => [a - 1.3, b + 0.8]).sort((a, b) => a[0] - b[0]);

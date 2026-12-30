@@ -17,7 +17,7 @@ const BLUE = '#1c5fae';
 const BLACK = '#161616';
 const GREY = '#8b9097';
 const NAMES = ['20', '30', '40', '60', 'giveWay', 'left bend', 'right bend', 'crossroads', 'tee', 'side left', 'side right', 'roundabout',
-  'lights', 'crossing', 'school', 'hill up', 'hill down', 'tunnel', 'bridge', 'railway', 'narrow', 'one way', 'no entry', 'back triangle', 'back giveWay', 'back circle'];
+  'lights', 'crossing', 'school', 'hill up', 'hill down', 'tunnel', 'bridge', 'railway', 'narrow', 'one way', 'no entry', 'back triangle', 'back giveWay', 'back circle', '120'];
 /** These turn round with the world when driving on the right. The others have to stay as they are. */
 const TURNS = new Set(['left bend', 'right bend', 'side left', 'side right', 'roundabout']);
 

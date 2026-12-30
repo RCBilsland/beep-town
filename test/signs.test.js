@@ -23,9 +23,9 @@ test('every map has the signs it needs, standing clear of everything', () => {
     const roads = edges.filter((e) => e.kind === 'road');
     const has = new Set(signs.map((s) => s.kind));
     assert.equal(has.has('lights'), map.lights.length > 0, id);
-    for (const kind of ['limit', 'giveWay', 'junction', 'school', 'left bend', 'right bend']) assert.ok(has.has(kind), `${id} has no ${kind}`);
+    for (const kind of ['limit', 'giveWay', 'junction', ...(map.circuit ? [] : ['school']), 'left bend', 'right bend']) assert.ok(has.has(kind), `${id} has no ${kind}`);
     assert.equal(has.has('tunnel'), map.tunnels.length > 0, id);
-    assert.equal(has.has('hill up') && has.has('hill down'), ['countryside', 'hills', 'coast', 'desert'].includes(id), id);
+    assert.equal(has.has('hill up') && has.has('hill down'), ['countryside', 'hills', 'coast', 'desert', 'circuit'].includes(id), id);
     for (const { edge, s, kind, until } of signs) {
       const { at: [x, z] } = postAt(edge, s);
       const where = `${id}: ${kind} at ${x.toFixed(2)}, ${z.toFixed(2)}`;

@@ -10,7 +10,7 @@ import { copyText, inviteLink } from './invite.js';
 import { compile } from './compile.js';
 import { EXAMPLES, sameBlocks, sayExample } from './programs.js';
 import { isSolved, projectCalled, readSolved } from './path.js';
-import { challengesOn as englishChallenges, progress } from './challenges.js';
+import { challengesOn as englishChallenges, cleanLaps, progress } from './challenges.js';
 import { STARTS, startAfter } from './starts.js';
 import { isRoadSide, mirrorProgram } from './sim/sides.js';
 import { LIGHTS } from './sim/lights.js';
@@ -73,6 +73,7 @@ let last = 0;
 let test = null;
 let finished = false;
 let finishedAt = 0;                      // the challenge clock stops here
+let shownLaps = 0;                       // laps of a race track that have been told about
 let checking = null;                     // the worker trying the program from the other traffic starts
 let toShow = null;                       // the traffic start where it went wrong, if it did
 let shownLog = null;
@@ -255,8 +256,8 @@ function setEmergencies() {
     return;
   }
   const needed = Boolean(challenge.emergencies);
-  $('emergency').disabled = needed;
-  $('emergency').checked = needed || wantEmergencies;
+  $('emergency').disabled = needed || Boolean(sim.map.circuit);   // a race track has only its lap times
+  $('emergency').checked = needed || (wantEmergencies && !sim.map.circuit);
   // where the challenge is to make way, the traffic answers the calls whatever the child drives
   sim.setEmergencies($('emergency').checked, { answer: !needed || Boolean(challenge.vehicle) });
   restart();
@@ -430,9 +431,10 @@ async function showMap(map) {
 
 /** The tick for traffic shows what the world in use has. A shared one stays as it was made. */
 function showTraffic() {
-  $('others').checked = !sim.empty;
-  $('others').disabled = Boolean(town);
-  $('traffic').disabled = Boolean(town) || sim.empty;    // nothing to start in different places
+  const none = !sim.traffic.length;      // a race track never has any, whatever was chosen for other maps
+  $('others').checked = !sim.empty && !(sim.map.circuit && !town);
+  $('others').disabled = Boolean(town) || Boolean(sim.map.circuit);
+  $('traffic').disabled = Boolean(town) || none;   // nothing to start in different places
 }
 
 /** Starts the child's own world again on another map, on the other side of the road, or with or without traffic. */
@@ -501,7 +503,7 @@ $('side').onchange = (e) => {
     : t('Everyone now drives on the right, and the map is a mirror image.')} ${t('Your blocks have not changed, so check any that say left or right.')}`);
 };
 
-$('others').checked = !alone.empty;
+showTraffic();
 $('others').onchange = (e) => changeWorld({ empty: !e.target.checked }, e.target.checked ? t('The traffic is back.')
   : t('There is no traffic now, so you can check your program on empty roads. Challenges count as solved only with traffic.'));
 
@@ -620,6 +622,7 @@ $('garage-choose').onclick = async () => {
     car.model = model;
     store.set('vehicle', model);
     showVehicle();
+    showBest();                          // each vehicle has its own on a race track
     restart();
     notice(t('{vehicle}: up to {speed}. Does your program still work?', { vehicle: t(VEHICLES[model].name), speed: speedText(VEHICLES[model].top, metric) }), '', 8);
   } catch (e) {
@@ -661,8 +664,10 @@ function listChallenges() {
   $('challenge-pick').replaceChildren(...list.filter((c) => !c.seconds && !c.addresses).map(option), deliveries, ...(timed.children.length ? [timed] : []));
 }
 
+/** Where the best time is kept. Each vehicle has its own on a race track, as they are so different. */
+const bestKey = ({ id, laps }) => (laps ? `best-${id}-${sim.map.id}-${car.model}` : `best-${id}`);
 /** The quickest clean finish of a timed challenge on this device, in seconds, or 0. */
-const best = ({ id }) => Number(store.get(`best-${id}`)) || 0;
+const best = (c) => Number(store.get(bestKey(c))) || 0;
 
 /** A board on the map for each parcel to deliver. Someone who only watches has none. */
 function showParcels() {
@@ -676,13 +681,38 @@ function showGoals() {
     li.append(`${name} `, document.createElement('b'));
     return li;
   }));
-  $('clock').hidden = !challenge.seconds;
+  $('clock').hidden = !challenge.seconds && !challenge.laps;
+  $('g-last').hidden = !challenge.laps;
   $('g-speed').hidden = !challenge.limit;
   $('g-limit').hidden = !challenge.signs;
   $('g-held').hidden = !challenge.emergencies || Boolean(challenge.vehicle);
   $('g-speed').querySelector('span').textContent = t('Over {speed}', { speed: speedText(challenge.limit, metric) });
+  showBest();
+}
+
+function showBest() {
   $('g-best').hidden = !best(challenge);
-  goal($('g-best'), `${best(challenge).toFixed(1)} s`, '');
+  goal($('g-best'), challenge.laps ? lapText(best(challenge)) : `${best(challenge).toFixed(1)} s`, '');
+}
+
+const lapText = (seconds) => `${seconds.toFixed(2)} s`;
+
+/** Tells about each lap of a race track as it ends, and keeps the best clean one. */
+function checkLaps() {
+  if (car.laps.length === shownLaps) return;
+  const more = car.laps.length > shownLaps;
+  shownLaps = car.laps.length;
+  if (!more || !challenge.laps) return;
+  const lap = car.laps.at(-1);
+  const says = { n: shownLaps, time: lapText(lap.seconds) };
+  if (!cleanLaps(car).includes(lap)) {
+    notice(t('Lap {n}: {time}, but not cleanly ({list}), so it does not count.', { ...says, list: listFaults({ bumps: lap.bumps, pushedIn: lap.pushedIn, offRoad: lap.offRoad }) }), '', 8);
+    return;
+  }
+  const record = !best(challenge) || lap.seconds < best(challenge) - 0.005;
+  if (record) store.set(bestKey(challenge), lap.seconds);
+  showGoals();
+  notice(`${t('Lap {n}: {time}.', says)}${record ? ` ${t('Your best lap with this vehicle!')}` : ''}`, 'good', 8);
 }
 
 /** A vehicle's name inside an English sentence. Other languages keep their capitals, as German needs them. */
@@ -731,6 +761,10 @@ function checkFinished({ done, clean, faults }) {
   if (!done || finished) return;
   finished = true;
   finishedAt = clock();
+  if (challenge.laps) {
+    markSolved('');
+    return;
+  }
   const usual = Boolean(town) || sim.trafficShift === STARTS[0];   // the target times are only for the usual start
   if (clean && usual && challenge.seconds && finishedAt > challenge.seconds) {
     const times = { n: finishedAt.toFixed(1), target: challenge.seconds };
@@ -756,6 +790,10 @@ function markSolved(record) {
   solved.add(`${sim.map.id}:${challenge.id}`);
   store.set('solved', [...solved].join());
   listChallenges();
+  if (challenge.laps) {
+    notice(t('Back in the pits. Your best lap this time was {time}. Can you change your program to beat it?', { time: lapText(Math.min(...cleanLaps(car).map((lap) => lap.seconds))) }), 'good', 0);
+    return;
+  }
   const list = usable();
   const at = list.indexOf(challenge);
   const next = [...list.slice(at), ...list.slice(0, at)].find((c) => !ticked(c));
@@ -877,6 +915,11 @@ function showReadings() {
   goal($('g-give'), String(pushedIn), pushedIn ? 'no' : 'ok');
   goal($('g-road'), `${offRoad.toFixed(1)} s`, offRoad ? 'no' : 'ok');
   if (challenge.limit) goal($('g-speed'), speeding ? speedText(car.trip.fastest, metric) : t('no'), speeding ? 'no' : 'ok');
+  if (challenge.laps) {
+    goal($('g-time'), car.lap.timed && !car.off ? lapText(sim.time - car.lap.start) : '–', '');
+    goal($('g-last'), car.laps.length ? lapText(car.laps.at(-1).seconds) : '–', '');
+    checkLaps();
+  }
   if (challenge.seconds) {
     const taken = finished ? finishedAt : car.off ? 0 : clock();
     goal($('g-time'), t('{n} of {total} s', { n: taken.toFixed(1), total: challenge.seconds }), taken > challenge.seconds ? 'no' : finished ? 'ok' : '');

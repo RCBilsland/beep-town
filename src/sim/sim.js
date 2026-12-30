@@ -65,7 +65,9 @@ const SLOWING = 0.3;                    // losing speed faster than this counts 
 const LOG_LENGTH = 40;
 /** A car's settings before its program has done anything. */
 const USUAL = { mph: 0, steer: 0, brake: false, throttle: null, force: 1, turn: 'straight', exit: 2, lights: false, signal: 'auto', gear: null, side: 0, place: null, legal: false };
-const START_LANE = 1;                   // the lane with every side road on its left
+const START_LANE = 1;                   // the lane with every side road on its left, and the one a race track uses
+const ON_TRACK = 0.4;                   // how far from its lane a car can be on a race track, which is as wide as both lanes
+const WHOLE_LAP = 0.85;                 // how much of the track a lap must have, as one through the pits misses a part of it
 const FIRST_SPOT = 8.2;
 const RUN_UP = 1.6;                     // from where a car starts to the next junction, if there is room
 const HILL = 1.6;                       // how strongly a slope pulls: about twice as much as a real one, so that it matters
@@ -140,9 +142,9 @@ export class Sim {
    */
   enter(car) {
     this.leave(car);
-    const spot = this.#freeSpot();
+    const spot = this.map.circuit ? this.#freeBox() : this.#freeSpot();
     if (spot === null) return false;
-    Object.assign(car, { lane: START_LANE, start: spot });
+    Object.assign(car, { lane: START_LANE, ...(this.map.circuit ? { box: spot } : { start: spot }) });
     this.#resetCar(car);
     this.cars.push(car);
     Object.assign(car, { before: { x: car.x, z: car.z, heading: car.heading }, speedBefore: 0, slowing: false });
@@ -190,6 +192,24 @@ export class Sim {
       if (near > (busy ? beside : space)) busy ? [second, beside] = [s, near] : [best, space] = [s, near];
     }
     return best ?? second;
+  }
+
+  /** The first place in the pits with nobody near it, or null. */
+  #freeBox() {
+    const free = this.map.circuit.boxes.findIndex(([x, z]) => this.vehicles.every((v) => Math.hypot(v.x - x, v.z - z) > 0.7));
+    return free < 0 ? null : free;
+  }
+
+  /** Where a car starts, and which way it faces: { x, z, dir }. On a race track that is in the pits. */
+  #startOf(car) {
+    const lane = this.map.lanes[car.lane];
+    if (!this.map.circuit) {
+      const [x, z] = lane.at(car.start);
+      return { x, z, dir: lane.nearest(x, z).dir };
+    }
+    const { boxes } = this.map.circuit;
+    const [x, z] = boxes[(car.box ?? this.cars.indexOf(car)) % boxes.length];
+    return { x, z, dir: this.map.edges.find((e) => e.oneWay).path.nearest(x, z).dir };
   }
 
   get vehicles() {
@@ -261,8 +281,7 @@ export class Sim {
   // ---- cars driven by programs ----
 
   #resetCar(car) {
-    const [x, z] = this.map.lanes[car.lane].at(car.start);
-    const { dir } = this.map.lanes[car.lane].nearest(x, z);
+    const { x, z, dir } = this.#startOf(car);
     Object.assign(car, {
       up: this.map.levelAt(x, z, Math.atan2(dir[0], dir[1])),
       x, z, heading: Math.atan2(dir[0], dir[1]), speed: 0, steer: 0, roll: 0, wait: 0, gear: 0, manual: false, changing: 0, checked: null,
@@ -860,21 +879,23 @@ export class Sim {
   #wayTo(car, place) {
     const spots = this.map.spotsFor(place);
     if (!spots) return null;
-    return this.#guide(car, 'trail', place, spots) ?? { lengths: NOWHERE, turn: 'straight', exit: 2 };
+    // from the pits of a race track, the way back to them is a whole lap
+    return this.#guide(car, 'trail', place, spots, Boolean(this.map.circuit) && place === 'pits' && car.passed === 0) ?? { lengths: NOWHERE, turn: 'straight', exit: 2 };
   }
 
   /**
    * How far it is to the nearest of some `targets`, and what to do at the next junction.
    * The choice is made on the road before a junction, and kept in car[memo] until the next road.
+   * With `round`, a target further along the same road is reached the long way round.
    */
-  #guide(car, memo, purpose, targets) {
+  #guide(car, memo, purpose, targets, round = false) {
     const { edge, s } = car;
     if (edge?.kind === 'road') {
-      const passed = targets.find((t) => t.edge === edge && s > t.s);
+      const passed = !round && targets.find((t) => t.edge === edge && s > t.s);
       if (passed && s < passed.s + NEAR_SCENE) return { lengths: 0, turn: 'straight', exit: 2 };
       const known = car[memo];
       if (known?.edge !== edge || known.purpose !== purpose || s < known.s || (passed && !known.steps.length)) {
-        const ways = targets.map((t) => ({ ...this.map.findWay(edge, s, t.edge, t.s), t }))
+        const ways = targets.map((t) => ({ ...this.map.findWay(edge, s, t.edge, t.s, round), t }))
           .map((way) => ({ ...way, cost: way.distance + this.#queues(car, way) }));
         car[memo] = { edge, purpose, s, ...ways.reduce((a, b) => (b.cost < a.cost ? b : a)) };
       }
@@ -1232,7 +1253,38 @@ export class Sim {
     return false;
   }
 
+  /**
+   * Laps of a race track are timed from the line to the line, to a part of a tick. The line goes across the pits as well,
+   * so the first lap counts from a standing start. A lap that has not begun at the line, or misses out some of the track,
+   * is not kept. `lap.timed` is whether this one began at the line.
+   */
+  #timeLap(car) {
+    const { line: [lx, lz], wide } = this.map.circuit;
+    const lane = this.map.lanes[START_LANE];
+    const { s: at, dir: [dx, dz] } = lane.nearest(lx, lz);
+    const [fx, fz] = [Math.sin(car.heading), Math.cos(car.heading)];
+    const n = lane.nearest(car.x, car.z, ON_TRACK);
+    if (n.d < ON_TRACK && n.dir[0] * fx + n.dir[1] * fz > 0) {
+      const s = lane.wrap(n.s - at);
+      const moved = s - car.lapS;
+      if (car.lapLane !== null && moved > -0.3 && moved < 0.3) car.lap.distance += moved;
+      Object.assign(car, { lapLane: START_LANE, lapS: s });
+    } else car.lapLane = null;
+    const past = ({ x, z }) => (x - lx) * dx + (z - lz) * dz;
+    const [before, after] = [past(car.before), past(car)];
+    const left = (car.x - lx) * dz - (car.z - lz) * dx;
+    if (before >= 0 || after < 0 || left < -0.5 || left > wide) return;
+    const now = this.time + TICK * (before / (before - after));
+    const { distance, start, timed, ...wrong } = car.lap;
+    if (timed && distance > lane.length * WHOLE_LAP) car.laps.push({ seconds: now - start, ...wrong });
+    car.lap = { distance: 0, start: now, timed: true, bumps: 0, offRoad: 0, pushedIn: 0, heldUp: 0, speeding: 0, jumped: 0 };
+  }
+
   #countLap(car) {
+    if (this.map.circuit) {
+      this.#timeLap(car);
+      return;
+    }
     // only the outer loop counts towards a lap
     const fx = Math.sin(car.heading);
     const fz = Math.cos(car.heading);
