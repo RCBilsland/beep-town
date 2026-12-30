@@ -19,7 +19,7 @@ Your car remembers the last place where it stopped. You can use that to choose t
 
 --- task ---
 
-From **Places**, drag `whenever I last stopped at the red house`{:class="labrules"} into an empty space at the bottom of your program.
+From **Rules**, drag `whenever I last stopped at the red house`{:class="labrules"} into an empty space at the bottom of your program.
 
 Check that it says **red house**.
 

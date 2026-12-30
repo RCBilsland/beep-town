@@ -35,7 +35,7 @@ Look at **Bumps**, **Pushed in** and **Red lights passed**. What went wrong?
 
 --- task ---
 
-You know how to help with this from the first project. From **Rules**, drag `whenever I must give way`{:class="labrules"} into a space below your other rules, and put a `brake`{:class="labdrive"} block inside it.
+You know how to help with this from the first project. From **Rules**, drag a `whenever`{:class="labrules"} block into a space below your other rules. Choose **I must give way** from its list, and put a `brake`{:class="labdrive"} block inside it.
 
 --- /task ---
 

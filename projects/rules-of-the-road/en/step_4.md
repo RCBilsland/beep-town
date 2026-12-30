@@ -33,7 +33,9 @@ While you wait, look for signs shaped like a triangle with a red edge. What do y
 
 --- task ---
 
-From **Signs**, drag `whenever the signs warn of a bend`{:class="labrules"} into an empty space below your other rule.
+From **Rules**, drag a `whenever`{:class="labrules"} block into an empty space below your other rule.
+
+Click **a car ahead is close** on the block, and choose **the signs warn of a bend** from the list.
 
 --- /task ---
 

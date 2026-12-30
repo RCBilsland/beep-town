@@ -19,7 +19,7 @@ Your car starts to brake at the right place, but it is going too fast to stop th
 
 --- task ---
 
-From **Rules**, drag `whenever a junction is near`{:class="labrules"} to the very bottom of your program.
+From **Rules**, drag a `whenever`{:class="labrules"} block to the very bottom of your program. Choose **a junction is near** from its list.
 
 --- /task ---
 

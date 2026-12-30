@@ -163,7 +163,7 @@ test('there is time to slow down after a sign, and vehicles answering a call are
 
 test('each level offers sign blocks, and numbers compared with a limit stay round in km/h', () => {
   const types = (level) => englishToolbox(level).contents.find((c) => c.name === 'Signs').contents.map((b) => b.type);
-  assert.deepEqual(types('simple'), ['car_legal', 'car_whenever', 'car_whenever', 'car_whenever']);
+  assert.deepEqual(types('simple'), ['car_legal']);
   assert.ok(types('starter').includes('car_limit') && !types('starter').includes('car_next_sign'));
   assert.ok(types('advanced').includes('car_next_sign') && types('advanced').includes('car_to_sign'));
   const state = { blocks: { blocks: [{ type: 'logic_compare', fields: { OP: 'EQ' }, inputs: {

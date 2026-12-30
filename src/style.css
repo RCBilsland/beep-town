@@ -214,10 +214,12 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #editor .blocklyTreeRowContentContainer { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 62px; padding-left: 4px; }   /* Blockly sets the row's own to none */
 #editor .blocklyToolboxCategoryIcon { flex: none; width: 30px; height: 30px; background: center / contain no-repeat; visibility: visible; }
 #editor .blocklyToolboxCategoryLabel { color: #fff; font: 700 13px/1.2 "Beep Town blocks", system-ui, sans-serif; }
-/* one line each, when there are many or little room */
-#editor .blocklyToolbox:has(.blocklyToolboxCategoryContainer:nth-child(8)) .blocklyToolboxCategory { margin-bottom: 5px; padding: 4px 8px 4px 6px; border-radius: 10px; }
-#editor .blocklyToolbox:has(.blocklyToolboxCategoryContainer:nth-child(8)) .blocklyTreeRowContentContainer { flex-direction: row; gap: 6px; }
-#editor .blocklyToolbox:has(.blocklyToolboxCategoryContainer:nth-child(8)) .blocklyToolboxCategoryIcon { width: 22px; height: 22px; }
+/* the lines between groups of menus */
+#editor .blocklyTreeSeparator { height: 0; margin: 2px 4px 9px; border-bottom: 2px solid rgb(255 255 255 / 0.3); }
+/* one line each, when there are many or little room. Starter has 8 menus and 2 lines between them, and Blockly counts both */
+#editor .blocklyToolbox:has(.blocklyToolboxCategoryContainer:nth-child(n + 11)) .blocklyToolboxCategory { margin-bottom: 5px; padding: 4px 8px 4px 6px; border-radius: 10px; }
+#editor .blocklyToolbox:has(.blocklyToolboxCategoryContainer:nth-child(n + 11)) .blocklyTreeRowContentContainer { flex-direction: row; gap: 6px; }
+#editor .blocklyToolbox:has(.blocklyToolboxCategoryContainer:nth-child(n + 11)) .blocklyToolboxCategoryIcon { width: 22px; height: 22px; }
 @media (max-width: 820px), (max-height: 640px) {
   #editor .blocklyToolbox { padding: 6px 5px; }
   #editor .blocklyToolboxCategory { margin-bottom: 5px; padding: 3px 6px 3px 4px; border-radius: 9px; }

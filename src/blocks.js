@@ -11,7 +11,7 @@ import { unitOf } from './sim/units.js';
 import { editorWords, t } from './i18n.js';
 import { mapFor } from './sim/maps.js';
 import { WATCHED, HAPPENINGS } from './sim/events.js';
-import { MOVE, SENSE, EVENT, TRAFFIC, TOWN_COLOUR, SIGN, BLOCK_PICTURES, MENU_PICTURES, LOOK } from './look.js';
+import { MOVE, SENSE, EVENT, TRAFFIC, TOWN_COLOUR, SIGN, ENGINE, VEHICLE, EMERGENCY, BLOCK_PICTURES, MENU_PICTURES, LOOK } from './look.js';
 
 const NORMAL_SIZE = 0.75;
 
@@ -181,19 +181,19 @@ export const BLOCKS = [
     tooltip: 'The fastest your vehicle can go. It changes when you choose a different vehicle.',
   },
   {
-    type: 'car_junction', message0: 'car lengths to next junction', colour: SENSE, output: 'Number',
+    type: 'car_junction', message0: 'car lengths to next junction', colour: TRAFFIC, output: 'Number',
     tooltip: 'The distance to where you should stop for the next junction or roundabout. It is 8 when none is close.',
   },
   {
-    type: 'car_clear', message0: 'the way is clear', colour: SENSE, output: 'Boolean',
+    type: 'car_clear', message0: 'the way is clear', colour: TRAFFIC, output: 'Boolean',
     tooltip: 'True when nobody you must give way to is coming at the next junction or roundabout, and any traffic light is green.',
   },
   {
-    type: 'car_roundabout', message0: 'the roundabout is next', colour: SENSE, output: 'Boolean',
+    type: 'car_roundabout', message0: 'the roundabout is next', colour: TRAFFIC, output: 'Boolean',
     tooltip: 'True when the next junction is the roundabout and it is within 8 car lengths.',
   },
   {
-    type: 'car_passed', message0: 'junctions passed', colour: SENSE, output: 'Number',
+    type: 'car_passed', message0: 'junctions passed', colour: TRAFFIC, output: 'Number',
     tooltip: 'How many junctions and roundabouts you have entered since the start. Use it to plan a route.',
   },
   {
@@ -230,13 +230,13 @@ export const BLOCKS = [
     tooltip: 'How far it is to the next road sign on your way. It is 12 when none is closer.',
   },
   {
-    type: 'car_accelerator', message0: 'press accelerator %1 %%', colour: MOVE, inputsInline: true,
+    type: 'car_accelerator', message0: 'press accelerator %1 %%', colour: ENGINE, inputsInline: true,
     args0: [{ type: 'input_value', name: 'PRESS', check: 'Number' }],
     previousStatement: null, nextStatement: null,
     tooltip: '0 lets the car roll, 100 is full power. The speed is up to you. Takes your foot off the brake.',
   },
   {
-    type: 'car_brake_pedal', message0: 'press brake %1 %%', colour: MOVE, inputsInline: true,
+    type: 'car_brake_pedal', message0: 'press brake %1 %%', colour: ENGINE, inputsInline: true,
     args0: [{ type: 'input_value', name: 'PRESS', check: 'Number' }],
     previousStatement: null, nextStatement: null,
     tooltip: '0 is no braking, 100 is as hard as possible. Takes your foot off the accelerator.',
@@ -276,7 +276,7 @@ export const BLOCKS = [
     tooltip: 'What a vehicle coming to the junction is doing. False when there is no such vehicle.',
   },
   {
-    type: 'car_near', message0: 'vehicle %1 : %2', colour: SENSE, output: 'Number',
+    type: 'car_near', message0: 'vehicle %1 : %2', colour: VEHICLE, output: 'Number',
     args0: [
       { type: 'field_dropdown', name: 'FROM', options: NEAR },
       { type: 'field_dropdown', name: 'WHAT', options: [['car lengths away', 'lengths'], ['speed in %{BKY_LAB_UNIT}', 'mph']] },
@@ -284,7 +284,7 @@ export const BLOCKS = [
     tooltip: 'The nearest vehicle within 8 car lengths in front of you in your lane, behind you, or on the other side of the road. With nobody there, it is 8 car lengths away at 0 %{BKY_LAB_UNIT}.',
   },
   {
-    type: 'car_near_is', message0: 'vehicle %1 is %2', colour: SENSE, output: 'Boolean',
+    type: 'car_near_is', message0: 'vehicle %1 is %2', colour: VEHICLE, output: 'Boolean',
     args0: [
       { type: 'field_dropdown', name: 'FROM', options: NEAR },
       { type: 'field_dropdown', name: 'STATE', options: STATES },
@@ -292,7 +292,7 @@ export const BLOCKS = [
     tooltip: 'What a vehicle near you is doing, or what it is. False when there is no such vehicle.',
   },
   {
-    type: 'car_flashing', message0: 'car lengths to nearest flashing lights', colour: SENSE, output: 'Number',
+    type: 'car_flashing', message0: 'car lengths to nearest flashing lights', colour: VEHICLE, output: 'Number',
     tooltip: 'How far away the nearest emergency vehicle with its lights flashing is, in any direction. It is 12 when there are none closer.',
   },
   {
@@ -338,15 +338,15 @@ export const BLOCKS = [
     tooltip: 'A stop counts once you have headed for that address and stood still there for 2 seconds. Use this to decide where to deliver next.',
   },
   {
-    type: 'car_called', message0: 'I have been called to an emergency', colour: SENSE, output: 'Boolean',
+    type: 'car_called', message0: 'I have been called to an emergency', colour: EMERGENCY, output: 'Boolean',
     tooltip: 'Calls come to the police car, police tractor, ambulance and fire engine when Emergencies is ticked. To answer one, stop beside the warning sign for 3 seconds with your lights flashing.',
   },
   {
-    type: 'car_to_emergency', message0: 'car lengths to the emergency', colour: SENSE, output: 'Number',
+    type: 'car_to_emergency', message0: 'car lengths to the emergency', colour: EMERGENCY, output: 'Number',
     tooltip: 'How far you still have to drive, along the roads. It is 0 beside the warning sign, and 100 when you have not been called.',
   },
   {
-    type: 'car_advice', message0: 'the way to the emergency is %1', colour: SENSE, output: 'Boolean',
+    type: 'car_advice', message0: 'the way to the emergency is %1', colour: EMERGENCY, output: 'Boolean',
     args0: [{ type: 'field_dropdown', name: 'WAY', options: [
       ['left', 'left'], ['straight on', 'straight'], ['right', 'right'],
       ['the 1st exit', 'exit1'], ['the 2nd exit', 'exit2'], ['the 3rd exit', 'exit3'], ['the 4th exit', 'exit4'],
@@ -354,34 +354,34 @@ export const BLOCKS = [
     tooltip: 'What to do at the next junction or roundabout. Always false when you have not been called.',
   },
   {
-    type: 'car_go_to', message0: 'choose the way to the emergency', colour: MOVE, previousStatement: null, nextStatement: null,
+    type: 'car_go_to', message0: 'choose the way to the emergency', colour: EMERGENCY, previousStatement: null, nextStatement: null,
     tooltip: 'Chooses the turn or exit for you at every junction. You still have to steer, set the speed, give way and stop. It does nothing when you have not been called.',
   },
   {
-    type: 'car_lights', message0: 'flashing lights %1', colour: MOVE, previousStatement: null, nextStatement: null,
+    type: 'car_lights', message0: 'flashing lights %1', colour: EMERGENCY, previousStatement: null, nextStatement: null,
     args0: [{ type: 'field_dropdown', name: 'ON', options: [['on', 'on'], ['off', 'off']] }],
     tooltip: 'Only the police car, police tractor, ambulance and fire engine have flashing lights. They stay on until you switch them off.',
   },
   {
-    type: 'car_gear', message0: 'select %1', colour: MOVE, previousStatement: null, nextStatement: null,
+    type: 'car_gear', message0: 'select %1', colour: ENGINE, previousStatement: null, nextStatement: null,
     args0: [{ type: 'field_dropdown', name: 'GEAR', options: [...Array.from({ length: MOST_GEARS }, (_, i) => [`gear ${i + 1}`, String(i + 1)]), ['automatic gears', 'auto']] }],
     tooltip: 'Choosing a gear turns on manual gears. A low gear pulls hard but cannot go fast. A high gear at a low speed hardly pulls. Without gear blocks, your car changes gear by itself.',
   },
   {
-    type: 'car_shift', message0: 'change %1 a gear', colour: MOVE, previousStatement: null, nextStatement: null,
+    type: 'car_shift', message0: 'change %1 a gear', colour: ENGINE, previousStatement: null, nextStatement: null,
     args0: [{ type: 'field_dropdown', name: 'WAY', options: [['up', 'up'], ['down', 'down']] }],
     tooltip: 'Turns on manual gears. Each change takes a moment, when the engine cannot pull.',
   },
   {
-    type: 'car_my_gear', message0: 'my gear', colour: SENSE, output: 'Number',
+    type: 'car_my_gear', message0: 'my gear', colour: ENGINE, output: 'Number',
     tooltip: 'The gear your car is in, from 1.',
   },
   {
-    type: 'car_revs', message0: 'my engine revs', colour: SENSE, output: 'Number',
+    type: 'car_revs', message0: 'my engine revs', colour: ENGINE, output: 'Number',
     tooltip: 'How fast your engine is turning, in revs a minute. The rev counter round the speedometer shows it.',
   },
   {
-    type: 'car_red', message0: 'my highest revs', colour: SENSE, output: 'Number',
+    type: 'car_red', message0: 'my highest revs', colour: ENGINE, output: 'Number',
     tooltip: 'The fastest your engine can turn. It depends on your vehicle.',
   },
   {
@@ -418,7 +418,12 @@ Blockly.defineBlocksWithJsonArray(BLOCKS.map(translated));
 const num = (n) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
 
 const more = (advanced, ...blocks) => (advanced ? blocks : []);
-const rule = (WHEN) => ({ kind: 'block', type: 'car_whenever', fields: { WHEN } });
+/** The "whenever" blocks are only in the Rules menu, once each: children choose the situation from the list on the block. */
+const WHENEVER = [
+  { kind: 'block', type: 'car_whenever' },
+  { kind: 'block', type: 'car_whenever_stopped' },
+  { kind: 'block', type: 'car_whenever_address' },
+];
 
 /** Only rules and actions: the car follows its lane by itself. */
 const SIMPLE = {
@@ -426,7 +431,7 @@ const SIMPLE = {
   contents: [
     { kind: 'category', name: 'Rules', colour: EVENT, contents: [
       { kind: 'block', type: 'car_start' },
-      ...Object.keys(SITUATIONS).map(rule),
+      ...WHENEVER,
     ] },
     { kind: 'category', name: 'Drive', colour: MOVE, contents: [
       { kind: 'block', type: 'car_speed', inputs: { MPH: num(20) } },
@@ -439,27 +444,40 @@ const SIMPLE = {
     { kind: 'category', name: 'Places', colour: TOWN_COLOUR, contents: [
       { kind: 'block', type: 'car_head', fields: { PLACE: 'school' } },
       { kind: 'block', type: 'car_head_address', inputs: { NUMBER: num(10) } },
-      rule('arriving'),
-      { kind: 'block', type: 'car_whenever_stopped' },
-      { kind: 'block', type: 'car_whenever_address' },
     ] },
     { kind: 'category', name: 'Signs', colour: SIGN, contents: [
       { kind: 'block', type: 'car_legal' },
-      rule('light'),
-      rule('bend'),
-      rule('crossing'),
     ] },
   ],
 };
 
 const inUnits = (menu) => (metric ? JSON.parse(JSON.stringify(menu), (_, v) => (v?.type === 'car_speed' ? { ...v, inputs: { MPH: num(30) } } : v)) : menu);
 const inLanguage = (menu) => ({ ...menu, contents: menu.contents.map((c) => ({ ...c, name: t(c.name), icon: MENU_PICTURES[c.name] })) });
-const toolbox = (level) => inLanguage(inUnits(englishToolbox(level)));
+/** Lines in the menu, before the world around the car and before thinking. Simple has too few menus to need them. */
+const LINE_BEFORE = ['Junctions', 'Decide'];
+const inGroups = (menu, english) => ({ ...menu, contents: menu.contents.flatMap((c, i) => (LINE_BEFORE.includes(english.contents[i].name) ? [{ kind: 'sep' }, c] : [c])) });
+const toolbox = (level) => {
+  const english = englishToolbox(level);
+  return inGroups(inLanguage(inUnits(english)), english);
+};
 /** The menu of blocks, before it is translated. */
 export const englishToolbox = (level) => (level === 'simple' ? SIMPLE : fullToolbox(level === 'advanced'));
+/** The same menus in the same order at both levels: driving the car, then the world around it, then thinking. Advanced adds to them. */
 const fullToolbox = (advanced) => ({
   kind: 'categoryToolbox',
   contents: [
+    { kind: 'category', name: 'Rules', colour: EVENT, contents: [
+      { kind: 'block', type: 'car_start' },
+      { kind: 'block', type: 'car_tick' },
+      ...WHENEVER,
+      ...more(advanced,
+        { kind: 'block', type: 'car_when_vehicle' },
+        { kind: 'block', type: 'car_when_true' },
+        { kind: 'block', type: 'car_that' },
+        { kind: 'block', type: 'car_that_is' },
+        { kind: 'block', type: 'car_for', inputs: { SECONDS: num(2) } },
+        { kind: 'block', type: 'car_after', inputs: { SECONDS: num(2) } }),
+    ] },
     { kind: 'category', name: 'Drive', colour: MOVE, contents: [
       { kind: 'block', type: 'car_speed', inputs: { MPH: num(20) } },
       { kind: 'block', type: 'car_brake' },
@@ -469,32 +487,41 @@ const fullToolbox = (advanced) => ({
       { kind: 'block', type: 'car_exit', fields: { EXIT: '2' } },
       { kind: 'block', type: 'car_say' },
       ...more(advanced,
-        { kind: 'block', type: 'car_accelerator', inputs: { PRESS: num(50) } },
-        { kind: 'block', type: 'car_brake_pedal', inputs: { PRESS: num(50) } },
         { kind: 'block', type: 'car_pull_over' },
         { kind: 'block', type: 'car_keep' },
-        { kind: 'block', type: 'car_indicate' },
-        { kind: 'block', type: 'car_gear' },
-        { kind: 'block', type: 'car_shift' },
-        { kind: 'block', type: 'car_lights' }),
+        { kind: 'block', type: 'car_indicate' }),
     ] },
+    ...more(advanced, { kind: 'category', name: 'Engine', colour: ENGINE, contents: [
+      { kind: 'block', type: 'car_accelerator', inputs: { PRESS: num(50) } },
+      { kind: 'block', type: 'car_brake_pedal', inputs: { PRESS: num(50) } },
+      { kind: 'block', type: 'car_gear' },
+      { kind: 'block', type: 'car_shift' },
+      { kind: 'block', type: 'car_my_gear' },
+      { kind: 'block', type: 'car_revs' },
+      { kind: 'block', type: 'car_red' },
+    ] }),
     { kind: 'category', name: 'Sense', colour: SENSE, contents: [
       { kind: 'block', type: 'car_ahead' },
       { kind: 'block', type: 'car_lane' },
       { kind: 'block', type: 'car_mph' },
       { kind: 'block', type: 'car_top' },
+      ...more(advanced,
+        { kind: 'block', type: 'car_closing' },
+        { kind: 'block', type: 'car_bend' },
+        { kind: 'block', type: 'car_slope' },
+        { kind: 'block', type: 'car_room' },
+        { kind: 'block', type: 'car_time' }),
+    ] },
+    { kind: 'category', name: 'Junctions', colour: TRAFFIC, contents: [
       { kind: 'block', type: 'car_junction' },
       { kind: 'block', type: 'car_clear' },
       { kind: 'block', type: 'car_roundabout' },
       { kind: 'block', type: 'car_passed' },
       ...more(advanced,
-        { kind: 'block', type: 'car_closing' },
-        { kind: 'block', type: 'car_bend' },
-        { kind: 'block', type: 'car_slope' },
-        { kind: 'block', type: 'car_revs' },
-        { kind: 'block', type: 'car_red' },
-        { kind: 'block', type: 'car_my_gear' },
-        { kind: 'block', type: 'car_time' }),
+        { kind: 'block', type: 'car_way' },
+        { kind: 'block', type: 'car_other', fields: { FROM: 'right' } },
+        { kind: 'block', type: 'car_other', fields: { FROM: 'right', WHAT: 'lengths' } },
+        { kind: 'block', type: 'car_other_signal', fields: { FROM: 'right' } }),
     ] },
     { kind: 'category', name: 'Places', colour: TOWN_COLOUR, contents: [
       { kind: 'block', type: 'car_head', fields: { PLACE: 'school' } },
@@ -515,36 +542,19 @@ const fullToolbox = (advanced) => ({
         { kind: 'block', type: 'car_next_sign' },
         { kind: 'block', type: 'car_to_sign' }),
     ] },
-    ...more(advanced, { kind: 'category', name: 'Events', colour: EVENT, contents: [
-      { kind: 'block', type: 'car_when_vehicle' },
-      { kind: 'block', type: 'car_when_vehicle', fields: { FROM: 'right', WHAT: 'slowing' } },
-      { kind: 'block', type: 'car_when_true' },
-      { kind: 'block', type: 'car_that' },
-      { kind: 'block', type: 'car_that_is' },
-      { kind: 'block', type: 'car_for', inputs: { SECONDS: num(2) } },
-      { kind: 'block', type: 'car_after', inputs: { SECONDS: num(2) } },
-      ...Object.keys(SITUATIONS).slice(0, 2).map(rule),
-    ] }),
-    ...more(advanced, { kind: 'category', name: 'Vehicles', colour: SENSE, contents: [
+    ...more(advanced, { kind: 'category', name: 'Vehicles', colour: VEHICLE, contents: [
       { kind: 'block', type: 'car_near_is' },
       { kind: 'block', type: 'car_near_is', fields: { FROM: 'behind', STATE: 'flashing' } },
       { kind: 'block', type: 'car_near', fields: { FROM: 'behind' } },
       { kind: 'block', type: 'car_near', fields: { FROM: 'oncoming', WHAT: 'mph' } },
       { kind: 'block', type: 'car_flashing' },
-      { kind: 'block', type: 'car_room' },
     ] }),
-    ...more(advanced, { kind: 'category', name: 'Emergencies', colour: MOVE, contents: [
+    ...more(advanced, { kind: 'category', name: 'Emergencies', colour: EMERGENCY, contents: [
       { kind: 'block', type: 'car_called' },
       { kind: 'block', type: 'car_to_emergency' },
       { kind: 'block', type: 'car_advice' },
       { kind: 'block', type: 'car_go_to' },
       { kind: 'block', type: 'car_lights' },
-    ] }),
-    ...more(advanced, { kind: 'category', name: 'Junctions', colour: TRAFFIC, contents: [
-      { kind: 'block', type: 'car_other', fields: { FROM: 'right' } },
-      { kind: 'block', type: 'car_other', fields: { FROM: 'right', WHAT: 'lengths' } },
-      { kind: 'block', type: 'car_other_signal', fields: { FROM: 'right' } },
-      { kind: 'block', type: 'car_way' },
     ] }),
     { kind: 'category', name: 'Decide', categorystyle: 'logic_category', contents: [
       { kind: 'block', type: 'controls_if' },
@@ -560,13 +570,6 @@ const fullToolbox = (advanced) => ({
       ...more(advanced, { kind: 'block', type: 'math_choose', inputs: { A: num(0), B: num(100) } }),
     ] },
     ...more(advanced, { kind: 'category', name: 'Memory', categorystyle: 'variable_category', custom: 'VARIABLE' }),
-    { kind: 'category', name: 'Start', colour: EVENT, contents: [
-      { kind: 'block', type: 'car_start' },
-      { kind: 'block', type: 'car_tick' },
-      rule('close'),
-      { kind: 'block', type: 'car_whenever_stopped' },
-      { kind: 'block', type: 'car_whenever_address' },
-    ] },
   ],
 });
 

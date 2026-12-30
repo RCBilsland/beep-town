@@ -455,14 +455,16 @@ whenever a car ahead is close
 - If two rules want different things, the higher one on the page wins. Only the blocks in charge glow, and "Why did it do that?" names the situation.
 - Changes to "when the car starts" also apply at once.
 - Tests solve six challenges with these blocks alone: A clean lap, Into town, Good manners, Make way, School run and Parcel round. Others, such as Every exit, may need counting or comparing, which starts at **Starter**.
-- "whenever" blocks are also in the Start menu of Starter and Advanced. A program without "again and again" always follows its lane by itself, whichever level is chosen.
+- "whenever" blocks are in the **Rules** menu at every level, once each and nowhere else. Children choose the situation from the list on the block. A program without "again and again" always follows its lane by itself, whichever level is chosen.
 - To add a situation, add a line to `SITUATIONS` in `src/sim/interpreter.js`.
 
 ## How the blocks look
 
 `src/look.js` gives [Blockly](https://docs.blockly.com/guides/configure/appearance/css/) its own look here:
 
-- **Menu:** a picture button for each kind of block. When there are more than seven, or the screen is small, each button is one line.
+- **Menu:** a picture button for each kind of block. When there are more than eight, or the screen is small, each button is one line.
+- **Groups:** Starter and Advanced have the same menus in the same order, and Advanced adds to them. Lines separate driving the car (Rules, Drive, Engine, Sense), the world around it (Junctions, Places, Signs, Vehicles, Emergencies) and thinking (Decide, Numbers, Memory).
+- **Colours:** each menu has its own, shared by its blocks.
 - **Pictures on blocks:** on every block that starts something or does something. Blocks that fit inside others have none, so that long sums and questions stay short. A test checks that no block is missed.
 - **Shape:** rounder corners, and a hump on blocks that start something. If a program from before this has blocks that would now touch, they are moved apart as it opens.
 - **Lettering:** [Nunito](https://www.npmjs.com/package/@fontsource/nunito), sent with the page and never from another site. Its licence is in `licences.txt`.
@@ -472,7 +474,7 @@ None of this is saved with a program.
 
 ## Events
 
-The Advanced level has an **Events** menu, for moments when something changes:
+At the Advanced level, the **Rules** menu also has events, for moments when something changes:
 
 ```text
 when [the vehicle ahead] [slows down]
@@ -499,10 +501,12 @@ when [the vehicle ahead] [slows down]
 
 | Menu | Blocks |
 |---|---|
-| Drive | Press accelerator and press brake, each from 0 to 100%. Flashing lights on or off, pull over and stop, and follow the lane keeping left or right |
-| Vehicles | For the vehicle ahead, behind or coming towards you: distance, speed, and whether it is indicating, slowing down, stopped, flashing its lights, an emergency vehicle or a long vehicle. Also, the distance to the nearest flashing lights, and whether there is room to pull over |
-| Sense | Closing speed on the car ahead, bend in the road ahead, steepness of the hill, seconds since the start |
-| Emergencies | Whether you have been called, how far it is, which way to go, and a block that chooses the way |
+| Rules | Events: see above |
+| Drive | Pull over and stop, follow the lane keeping left or right, and indicate |
+| Engine | Press accelerator and press brake, each from 0 to 100%. Gears and revs: see below |
+| Vehicles | For the vehicle ahead, behind or coming towards you: distance, speed, and whether it is indicating, slowing down, stopped, flashing its lights, an emergency vehicle or a long vehicle. Also, the distance to the nearest flashing lights |
+| Sense | Closing speed on the car ahead, bend in the road ahead, steepness of the hill, whether there is room to pull over, seconds since the start |
+| Emergencies | Whether you have been called, how far it is, which way to go, a block that chooses the way, and flashing lights on or off |
 | Junctions | For the 1st, 2nd or 3rd vehicle from the left, ahead or right: seconds away, car lengths away, speed, and the same facts as in the Vehicles menu. Also, which ways the next junction offers |
 | Decide, Numbers | True and false, the smaller or larger of two numbers |
 | Memory | Variables, which last from one decision to the next until Restart |
@@ -525,10 +529,7 @@ The **indicate** block, in the Drive menu, sets the car's indicators: left, righ
 
 Cars change gear by themselves unless the program has a gear block. Any gear block turns on manual gears for that car, and taking them all away goes back to automatic.
 
-| Menu | Blocks |
-|---|---|
-| Drive | Select gear 1 to 6, or automatic gears. Change up or down a gear |
-| Sense | My engine revs, my highest revs, my gear |
+The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, change up or down a gear, my gear, my engine revs and my highest revs.
 
 - A low gear pulls harder but runs out of revs, so it limits the speed. A high gear at a low speed hardly pulls. A gear that is too low for the speed slows the car.
 - Each change takes a tenth of a second, when the engine cannot pull.

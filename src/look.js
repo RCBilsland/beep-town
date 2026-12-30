@@ -9,6 +9,9 @@ export const EVENT = '#8a5a00';
 export const TRAFFIC = '#7a3e9d';
 export const TOWN_COLOUR = '#a03a6b';
 export const SIGN = '#2c7548';
+export const ENGINE = '#56606e';
+export const VEHICLE = '#5f6b1f';
+export const EMERGENCY = '#2b4fb0';
 const LOGIC = '#3d6a96';
 const MATHS = '#5a5fae';
 const MEMORY = '#965072';
@@ -55,8 +58,8 @@ export const BLOCK_PICTURES = {
 };
 /** The picture on each button of the menu, by its name in English. */
 export const MENU_PICTURES = {
-  Rules: 'flag', Drive: 'wheel', Places: 'pin', Signs: 'sign', Sense: 'eye', Events: 'bolt', Vehicles: 'car', Emergencies: 'siren',
-  Junctions: 'crossroads', Decide: 'choose', Numbers: 'sums', Memory: 'memory', Start: 'flag',
+  Rules: 'flag', Drive: 'wheel', Places: 'pin', Signs: 'sign', Sense: 'eye', Engine: 'gear', Vehicles: 'car', Emergencies: 'siren',
+  Junctions: 'crossroads', Decide: 'choose', Numbers: 'sums', Memory: 'memory',
 };
 
 // each language defines the same blocks again, in the tests
