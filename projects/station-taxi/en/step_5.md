@@ -71,6 +71,15 @@ After the last stop, your taxi goes back to the first one by itself.
 
 --- collapse ---
 ---
+title: My taxi no longer says that it is waiting for a train
+---
+
+If two rules both have something to say, the higher one wins. Drag `whenever a level crossing is closed`{:class="labrules"} above the rules that choose the next stop.
+
+--- /collapse ---
+
+--- collapse ---
+---
 title: My taxi goes to the wrong place
 ---
 

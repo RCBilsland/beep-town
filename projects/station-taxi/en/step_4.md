@@ -16,7 +16,7 @@ Choose **9. Mind the train** in the challenge list.
 
 **Test:** Click **Restart**, then **Drive**. Watch what your taxi does when the lights flash and the barriers come down.
 
-This should happen in the first minute and a half. Keep driving until your taxi has gone over 4 level crossings.
+Your taxi solves the challenge in about a minute, when it has gone over 4 level crossings. Do not stop yet! It may take about three minutes to meet a train.
 
 --- /task ---
 
@@ -36,6 +36,39 @@ It is `whenever a car ahead is close`{:class="labrules"}.
 Your car uses radar to find out what is in front of it. The radar sees a lowered barrier just as it sees a car, so one rule keeps you safe from both.
 
 --- /collapse ---
+
+--- collapse ---
+---
+title: My taxi never has to wait for a train
+---
+
+The fastest cars can miss the trains for a long time. Choose the **Taxi** for this test, then click **Restart** and **Drive**.
+
+--- /collapse ---
+
+### Tell your passengers
+
+Your taxi is safe, but its passengers may wonder why it has stopped.
+
+--- task ---
+
+From **Rules**, drag a `whenever`{:class="labrules"} block into an empty space at the bottom of your program. Choose **a level crossing is closed** from its list.
+
+--- /task ---
+
+--- task ---
+
+Put a `say`{:class="labdrive"} block inside it, such as **Waiting for the train**.
+
+You do not need another `brake`{:class="labdrive"} block. Your other rule already stops the taxi.
+
+--- /task ---
+
+--- task ---
+
+**Test:** Click **Restart**, then **Drive**. Does your taxi speak when it waits at a barrier, and stop speaking when it sets off?
+
+--- /task ---
 
 --- collapse ---
 ---

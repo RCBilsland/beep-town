@@ -31,7 +31,7 @@ Click **Signs** in the blocks menu, then drag `drive at the speed limit`{:class=
 
 --- task ---
 
-**Test:** Click **Restart**, then **Drive**. Watch **My speed** and **Speed limit** together. Your car should slow down for a 20 sign and speed up again after it.
+**Test:** Click **Restart**, then **Drive**. Watch **My speed** and **Speed limit** together. Your car should slow down for a 30 sign and speed up again at the next 40 sign.
 
 --- /task ---
 
