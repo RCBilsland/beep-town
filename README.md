@@ -235,7 +235,8 @@ Choose **Make a map** in the World menu. Pick the land (countryside, town, city,
 
 - The lights follow the UK order: [a steady amber light, then flashing red lights, then the barriers](https://www.gov.uk/guidance/the-highway-code/road-works-level-crossings-and-tramways-288-to-307). The barriers are down for 2 seconds before a train arrives. With **Reduce motion** set on the device, the red lights stay lit instead of flashing.
 - **Programs that keep a safe gap stop at a level crossing without any changes.** The radar sees a lowered barrier as it sees a car: "car lengths to car ahead" falls as the car gets near. It also sees the barrier while the lights flash, if there is still room to stop.
-- To keep the track clear, a car also has to wait if there is not enough road beyond the crossing. The traffic does the same.
+- **"whenever a level crossing is closed"** is a rule for this alone, at every level. It starts 2 car lengths from the barrier, when the barriers are down or when the lights flash and there is still room to stop. It lasts until the lights go out. "A car ahead is close" still sees the barrier too, so a program needs only one of them to stop here.
+- To keep the track clear, a car also has to wait if there is not enough road beyond the crossing. The traffic does the same. The radar shows this as a car ahead, but the crossing is not closed.
 - Driving past the lights once the barriers are down counts as passing a red light. A train never stops. It pushes a car aside, which counts as a bump.
 - Emergency vehicles have to wait too.
 - There is a warning sign before each one, so "the signs warn of a level crossing" works.
@@ -497,7 +498,7 @@ whenever a car ahead is close
 ```
 
 - A rule applies while its situation lasts. The car then goes back to how it started, so no rule is needed to set off again.
-- Situations: a car ahead is close (2 car lengths), I must give way, a junction is near (3), the roundabout is next, I am near my destination (2), flashing lights are near (7), the signs warn of a bend, the signs warn of a crossing or school, the traffic light says stop, and where I last stopped. Each distance has to grow a little before the rule ends, so that the car does not jerk.
+- Situations: a car ahead is close (2 car lengths), I must give way, a junction is near (3), the roundabout is next, I am near my destination (2), flashing lights are near (7), the signs warn of a bend, the signs warn of a crossing or school, the traffic light says stop, a level crossing is closed (2), and where I last stopped. Each distance has to grow a little before the rule ends, so that the car does not jerk.
 - If two rules want different things, the higher one on the page wins. Only the blocks in charge glow, and "Why did it do that?" names the situation.
 - Changes to "when the car starts" also apply at once.
 - Tests solve seven challenges with these blocks alone: A clean lap, Into town, Good manners, Make way, School run, Parcel round and Lap times. Others, such as Every exit, may need counting or comparing, which starts at **Starter**.

@@ -127,6 +127,7 @@ export const SITUATIONS = {
   flashing: [p('flashing lights are near'), (s, on) => (s.flashing ?? 12) < (on ? 8 : 7)],
   bend: [p('the signs warn of a bend'), (s) => warned(s, 'bend')],
   crossing: [p('the signs warn of a crossing or school'), (s) => warned(s, 'crossing') || warned(s, 'school')],
+  shut: [p('a level crossing is closed'), (s, on) => (s.shut ?? 8) < (on ? 2.5 : 2)],
 };
 /** What a program can do with its indicators. `auto` shows the turn it has chosen. */
 export const INDICATE = { left: p('indicate left'), right: p('indicate right'), off: p('stop indicating'), auto: p('indicate automatically') };

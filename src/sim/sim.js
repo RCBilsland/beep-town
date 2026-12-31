@@ -352,6 +352,7 @@ export class Sim {
     const sign = this.mirrored ? -1 : 1;  // for anything that is less than 0 on the left
     car.sensors = {
       ahead: car.radar.distance / CAR_LENGTH,
+      shut: barrier < Infinity ? Math.min(this.#barrier(car, range, true), range) / CAR_LENGTH : RADAR_LENGTHS,
       mirrored: this.mirrored,
       lane: sign * limit(offset),
       mph: car.speed * MPH,
@@ -651,9 +652,9 @@ export class Sim {
   /**
    * How far the front bumper is from a level crossing where the vehicle must wait, or Infinity. A program's radar sees
    * the barrier like anything else in the way, so a car that keeps a safe gap stops for it. A barrier also counts as down
-   * where there is not enough road beyond to get clear of the track, so that nobody stops on it.
+   * where there is not enough road beyond to get clear of the track, so that nobody stops on it, unless `shutOnly`.
    */
-  #barrier(v, range) {
+  #barrier(v, range, shutOnly = false) {
     if (!v.edge || !this.map.railways.crossings.length) return Infinity;
     const { half } = VEHICLES[v.model];
     for (const { edge, start } of route(v, range + half[1])) {
@@ -664,6 +665,7 @@ export class Sim {
         const { state } = crossingAt(crossing, this.time);
         const canStop = distance > v.speed ** 2 / (2 * GENTLE) + 0.1;
         if (state === 'closed' || (state === 'flashing' && canStop)) return Math.max(0, distance);
+        if (shutOnly) return Infinity;
         const beyond = clear - line + half[1] * 2 + 0.2;   // from the line to where its front has to get to
         const { gap, who } = this.#gapAhead(v, distance + beyond + 0.3);
         if (canStop && who && gap < distance + beyond && (who.speed < 0.35 || edge.length - clear < 2.5)) return Math.max(0, distance);
