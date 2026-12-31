@@ -433,7 +433,7 @@ async function showMap(map) {
 
 /** The tick for traffic shows what the world in use has. A shared one stays as it was made. */
 function showTraffic() {
-  const none = !sim.traffic.length;      // a race track never has any, whatever was chosen for other maps
+  const none = !town && !sim.traffic.length;   // a race track never has any, whatever was chosen for other maps
   $('others').checked = !sim.empty && !(sim.map.circuit && !town);
   $('others').disabled = Boolean(town) || Boolean(sim.map.circuit);
   $('traffic').disabled = Boolean(town) || none;   // nothing to start in different places
