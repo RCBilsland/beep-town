@@ -134,7 +134,9 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/studio.js` | Takes the small pictures of painted vehicles |
 | `src/lamps.js` | Finds the headlamps and rear lamps in each vehicle's model, and chooses their colours |
 | `src/engines.js` | What each vehicle sounds like, and which can be heard |
-| `src/sound.js` | Plays the sounds from where the vehicles are |
+| `src/railsounds.js` | Which trains and level crossings can be heard, and what each sounds like |
+| `src/sound.js` | Plays the sounds from where the vehicles, trains and crossings are |
+| `tools/engine-loops.js` | Cuts loops from recordings of real engines, sirens, trains and level crossings |
 | `src/main.js` | The page |
 
 Nothing in `src/sim` depends on the browser, so the shared world server runs the same code. The world moves in fixed steps of 1/60 second and cars decide 20 times a second, so results do not depend on screen speed.
@@ -623,14 +625,48 @@ The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, chang
 
 ## Sound
 
-Every vehicle has its own engine sound, made by the page rather than recorded, so there are no sound files. Untick **Sound** in the Settings menu to turn it off. The choice is remembered on that device.
+Every vehicle has its own engine sound. All but one are made from recordings of real engines. The page makes up the future racer's, as there is nothing like it to record: a throbbing hum, a shimmering chord and a turbine's whistle. Untick **Sound** in the Settings menu to turn it off. The choice is remembered on that device.
 
-- No two vehicles sound the same: each has its own cylinders, exhaust note, gears and range of revs. The sound follows the gear the car is really in, automatic or manual. It rises with speed, drops as it changes gear, and sounds harder when gaining speed. Diesels clatter and the future racer whines.
+- No two vehicles sound the same: each has its own recording or pitch, gears and range of revs. The sound follows the gear the car is really in, automatic or manual. It rises with speed, drops as it changes gear, and is louder when gaining speed.
 - Sounds come from where each vehicle is, as heard from the current view: left or right, louder when close, and slightly higher in pitch when approaching. In the driver's seat, the windows muffle them. From above and in the whole map view, they are quieter.
-- A siren sounds while an emergency vehicle's lights flash, and stops after it has been still for 4 seconds, as when parked at an emergency. The ambulance wails, the police car yelps, and the fire engine and police tractor use two notes.
+- A siren sounds while an emergency vehicle's lights flash, and stops after it has been still for 4 seconds, as when parked at an emergency. Each has its own, from recordings of British sirens: the ambulance wails and then yelps, the police car yelps, the fire engine uses two notes, and the police tractor wails.
 - Only the 8 nearest vehicles are played, with sirens always first.
+- **Trains** have an engine sound at the front and wheels that are heard from whichever part of the train is closest. Steam, goods, timber, electric and bullet trains all sound different. The 2 nearest are played, up to 26 squares away.
+- A train sounds its horn 3 seconds before a level crossing, or its whistle if it is a steam train. Where crossings are close together, it waits at least 15 seconds before the next.
+- **Level crossings** sound an alarm from when the lights come on until they go out. The two notes were recorded at a crossing in Norfolk.
 - It is silent while paused or while the page is hidden. Browsers allow sound only after the first click or key press.
-- The sounds are chosen by ear to be believable. They are not recordings or measurements of real vehicles.
+- The page also makes a sound for each vehicle from its cylinders and exhaust note, and makes the tyres. It has sirens of its own too, which play only if a recording has not arrived. These are chosen to be believable. They are not measurements of real vehicles.
+- Vehicles that share a recording are set apart by pitch. An idling engine sounds wrong when played much faster, so its pitch rises more gently than the revs. The page's own sound plays if a recording cannot be downloaded.
+
+The recordings are all [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from Freesound:
+
+| Vehicle | File in `public/sounds` | Made from |
+|---|---|---|
+| Sedan, sports hatchback | `car-interior.mp3` | [Car Engine interior](https://freesound.org/people/NachtmahrTV/sounds/556692/) by NachtmahrTV |
+| Sports sedan, police car | `v8-idle.mp3` | [v8 engine rev](https://freesound.org/people/overmedium/sounds/651534/) by overmedium |
+| Delivery truck, flatbed delivery truck | `diesel-truck.mp3` | [Diesel Truck Idling Front](https://freesound.org/people/ibirdfilm/sounds/128160/) by ibirdfilm |
+| SUV, luxury SUV | `classic-v8.mp3` | [Classic Car Idle](https://freesound.org/people/jackthemurray/sounds/348430/) by jackthemurray |
+| Taxi, van, ambulance | `diesel-car.mp3` | [Diesel engine idle and gas](https://freesound.org/people/Iridiuss/sounds/399773/) by Iridiuss |
+| Truck, flatbed truck | `diesel-pickup.mp3` | [Diesel idle 1](https://freesound.org/people/C-V/sounds/565598/) by C-V |
+| Fire engine | `bus.mp3` | [Bus Engine Idling](https://freesound.org/people/bikesnbassboi/sounds/540398/) by bikesnbassboi |
+| Garbage truck | `garbage-truck.mp3` | [Noisy Garbage truck](https://freesound.org/people/mmplisskin/sounds/254228/) by mmplisskin |
+| Tractors | `combine.mp3` | [engine big truck diesel combine](https://freesound.org/people/kyles/sounds/637514/) by kyles |
+| Race car | `v12.mp3` | [Lambo idle and rev](https://freesound.org/people/cheesepuff/sounds/112075/) by cheesepuff |
+| Ambulance siren | `siren-ambulance.mp3` | [Siren Ambulance British](https://freesound.org/people/SoundingSam/sounds/706294/) by SoundingSam |
+| Fire engine siren | `siren-fire.mp3` | [Siren fire engine British](https://freesound.org/people/SoundingSam/sounds/706295/) by SoundingSam |
+| Police car siren | `siren-police.mp3` | [Sirens](https://freesound.org/people/deleted_user_2104797/sounds/325280/), by a user who has since left |
+| Police tractor siren | `siren-tractor.mp3` | [Siren police car British](https://freesound.org/people/SoundingSam/sounds/706296/) by SoundingSam |
+| Steam trains | `steam.mp3` | [Steam train passing by](https://freesound.org/people/Stek59/sounds/578759/) by Stek59 |
+| Goods trains | `diesel-train.mp3` | [Engine Train Idle](https://freesound.org/people/Wakerone/sounds/417553/) by Wakerone |
+| Timber trains | `diesel-shunter.mp3` | [Diesel loco idling and departing](https://freesound.org/people/odilonmarcenaro/sounds/234678/) by odilonmarcenaro |
+| City and double-deck trains | `electric-train.mp3` | [Accelerating S-Bahn](https://freesound.org/people/HolophonicAudioLab/sounds/174023/) by HolophonicAudioLab |
+| Bullet trains | `fast-train.mp3` | [Train, electric, medium, fast, passing by](https://freesound.org/people/golovlev.sound/sounds/631588/) by golovlev.sound |
+| Wheels of every train | `train-wheels.mp3` | [Train on Railway Loop](https://freesound.org/people/MeijstroAudio/sounds/402074/) by MeijstroAudio |
+| Train horn | `train-horn.mp3` | [Locomotive Horn (whistle)](https://freesound.org/people/kangaroovindaloo/sounds/278176/) by kangaroovindaloo |
+| Steam whistle | `steam-whistle.mp3` | [Steam Whistle](https://freesound.org/people/Bidone/sounds/71778/) by Bidone |
+| Level crossings | `crossing-alarm.mp3` | [Train passing at level crossing](https://freesound.org/people/TheGeckoGeek/sounds/712799/) by TheGeckoGeek |
+
+To add another, put the original in `audio-sources` (too large for git), describe the part to use in `tools/engine-loops.js`, and run `node tools/engine-loops.js`. It needs ffmpeg. Then add the file, with the seconds, revs and gain it prints, to `RECORDED` in `src/engines.js`, or to `RAIL` in `src/railsounds.js` for a train or crossing, or to `RECORDED_SIRENS` for a siren.
 
 For a class sharing one room, headphones are a good idea, or sound on the host's screen only.
 

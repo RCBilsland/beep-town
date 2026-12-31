@@ -35,16 +35,72 @@ const VOICES = {
   'tractor-police': engine(4, 104, 0.2, 0.55, 0.95),
   'tractor-shovel': engine(3, 80, 0.34, 0.85, 1),
   race: engine(8, 290, 0.1, 0.02, 1),
-  'race-future': { ...engine(0, 0, 0, 0, 0.55), electric: true },
+  'race-future': { ...engine(0, 0, 0, 0, 1), electric: true },
 };
 
 export const ENGINES = Object.fromEntries(Object.entries(VOICES).map(([model, e]) => [model, { ...e, ...GEARBOXES[model] }]));
 
-// Each kind of emergency vehicle can be told apart with your eyes shut.
+// Each kind of emergency vehicle can be told apart with your eyes shut. These are made by the page, and play if a recording has not arrived.
 export const SIRENS = { ambulance: 'wail', police: 'yelp', firetruck: 'horns', 'tractor-police': 'horns' };
 
+// Recordings of real sirens, also from tools/engine-loops.js, with how long each loop is and how much louder to play it.
+export const RECORDED_SIRENS = {
+  ambulance: { file: 'siren-ambulance', seconds: 9.27104, gain: 2.44 },
+  police: { file: 'siren-police', seconds: 5.99406, gain: 3.5 },
+  firetruck: { file: 'siren-fire', seconds: 7.62141, gain: 2.22 },
+  'tractor-police': { file: 'siren-tractor', seconds: 9.26569, gain: 1.77 },
+};
+
+// Recordings of real engines, made into loops by tools/engine-loops.js.
+//   seconds     exactly how long the loop is
+//   revs        how fast the engine was turning, worked out from the recording
+//   gain        makes it as strong as the made sound it replaces
+const recording = (file, seconds, revs, gain) => ({ file, seconds, revs, gain, pitch: 1 });
+const CAR = recording('car-interior', 5.99603, 780, 1.67);
+const V8 = recording('v8-idle', 1.23018, 683, 1.4);
+const DIESEL = recording('diesel-truck', 5.43553, 640, 1.75);
+const CLASSIC = recording('classic-v8', 2.77662, 519, 1.8);
+const DIESEL_CAR = recording('diesel-car', 3.1766, 680, 2.1);
+const PICKUP = recording('diesel-pickup', 5.06653, 639, 1.33);
+const COMBINE = recording('combine', 4.99007, 1347, 1);
+
+// Which vehicle has which. `pitch` sets apart those that share one. The future racer has none,
+// as there is nothing like it to record.
+export const RECORDED = {
+  'sedan-cockpit': CAR,
+  'sedan-sports': V8,
+  'hatchback-sports': { ...CAR, pitch: 1.08 },
+  taxi: DIESEL_CAR,
+  police: { ...V8, pitch: 0.9 },
+  suv: CLASSIC,
+  'suv-luxury': { ...CLASSIC, pitch: 0.8 },
+  truck: PICKUP,
+  'truck-flat': { ...PICKUP, pitch: 1.18 },
+  van: { ...DIESEL_CAR, pitch: 1.2 },
+  ambulance: { ...DIESEL_CAR, pitch: 0.9 },
+  firetruck: recording('bus', 5.06782, 710, 1.72),
+  delivery: DIESEL,
+  'delivery-flat': { ...DIESEL, pitch: 0.9 },
+  'garbage-truck': recording('garbage-truck', 5.15283, 675, 1),
+  tractor: COMBINE,
+  'tractor-police': { ...COMBINE, pitch: 1.25 },
+  'tractor-shovel': { ...COMBINE, pitch: 0.8 },
+  race: { ...recording('v12', 4.38005, 1096, 1.55), pitch: 0.95 },
+};
+export const LEAD = 0.15;                // seconds of the loop repeated before and after it in the file
+
+/**
+ * How much faster to play a recording when the engine turns `faster` times as fast as it did
+ * then. The engines here rev high even in town, and an idling engine sounds wrong when played
+ * four times as fast, so the pitch rises more gently than the revs.
+ */
+export const hurry = (faster) => faster ** 0.55;
+
 /** The turning speed each loop is made at, in the middle of what it has to cover. */
-export const loopRevs = (e) => (e.electric ? 3000 : Math.sqrt(e.idle * e.red));
+export const loopRevs = (e) => Math.sqrt(e.idle * e.red);
+
+/** How fast to play the future racer's loop: it hums while it waits, and soars. `spin` is from 0 to 1. */
+export const soar = (spin) => 0.6 + 2 * spin ** 0.7;
 
 /** The same random numbers every time, so that the sounds are too. */
 function chance(seed) {
@@ -66,16 +122,28 @@ function level(samples, peak) {
   return samples.map((s) => ((s - middle) / most) * peak);
 }
 
+/**
+ * The future racer's drive: a deep hum that throbs, a chord that shimmers over it, and a
+ * turbine's whistle on top. Every note and wobble fits the loop a whole number of times.
+ */
+function driveLoop() {
+  const seconds = 4;
+  return level(Float32Array.from({ length: RATE * seconds }, (_, i) => {
+    const t = i / RATE;
+    const wave = (hz, bend = 0) => Math.sin(2 * Math.PI * hz * t + bend);
+    const throb = 0.7 + 0.3 * wave(5);
+    const hum = Math.tanh(1.8 * (wave(55) + wave(55.5) + 0.5 * wave(110.25))) * throb;
+    // the wobble inside each note opens and closes slowly, which is what makes it sound unearthly
+    const open = 1.6 + 1.2 * wave(0.5);
+    const chord = wave(220, open * wave(330.25)) + 0.8 * wave(330.5, open * wave(110)) + 0.6 * wave(441, open * wave(660.75));
+    const whistle = wave(1320, 1.2 * wave(6)) + 0.7 * wave(1327, 1.2 * wave(6.5)) + 0.4 * wave(1980.5, wave(4));
+    return hum * 0.5 + chord * 0.3 + whistle * 0.13 * (0.75 + 0.25 * wave(2.5));
+  }), 0.9);
+}
+
 /** A loop of the engine running steadily. It joins up with itself exactly. */
 export function engineLoop(e) {
-  if (e.electric) {
-    // a motor's whine: a few steady notes, each fitting the loop a whole number of times
-    const length = RATE;
-    return level(Float32Array.from({ length }, (_, i) => {
-      const at = (hz) => Math.sin((2 * Math.PI * hz * i) / length);
-      return at(300) * 0.5 + at(600) * 0.25 + at(903) * 0.3 + at(1807) * 0.14 + at(97) * 0.25;
-    }), 0.9);
-  }
+  if (e.electric) return driveLoop();
   const random = chance(e.cylinders * 1000 + e.body);
   const cycle = Math.round((RATE * 120) / loopRevs(e));   // two turns of the engine, when every cylinder fires once
   const cycles = Math.max(1, Math.round((LOOP * RATE) / cycle));

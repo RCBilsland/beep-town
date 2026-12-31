@@ -56,11 +56,11 @@ function squaresOf({ points, loop }, margin, W, H) {
   return { corners, squares: [...squares.values()].map(({ x, z, ways }) => ({ x, z, ways: [...ways].sort() })) };
 }
 
-/** Lays the track: { squares, lines, crossings }. A square's `bend` says that it is a corner, and `road` that it is a crossing. */
+/** Lays the track: { squares, lines, crossings }. A square's `bend` says that it is a corner, and `road` that it is a crossing. A crossing's `railway` is which line it is on. */
 export function layRailways(railways = [], { W, H, margin, at, cells, bends }) {
   const squares = new Map();
   const crossings = [];
-  const lines = railways.map((line) => {
+  const lines = railways.map((line, n) => {
     const { corners, squares: mine } = squaresOf(line, margin, W, H);
     const path = new Path(middleOf(corners, Boolean(line.loop)), Boolean(line.loop));
     const trains = timetable(line.trains, path);
@@ -73,7 +73,7 @@ export function layRailways(railways = [], { W, H, margin, at, cells, bends }) {
       squares.set(key(x, z), { x, z, ways, bend, road: Boolean(cell) });
       if (cell) {
         const { s } = path.nearest(x, z);
-        crossings.push({ x, z, along: ways[0] % 2 ? [0, 1] : [1, 0], passes: trains.map((train) => passOf(train, s, path)) });
+        crossings.push({ x, z, railway: n, along: ways[0] % 2 ? [0, 1] : [1, 0], passes: trains.map((train) => passOf(train, s, path)) });
       }
     }
     return { path, trains };

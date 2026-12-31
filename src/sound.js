@@ -1,11 +1,14 @@
 // Plays what can be heard from the camera: each vehicle's engine, tyres and siren, placed
-// where the vehicle is. Browsers allow sound only after a click or a key press.
+// where the vehicle is, and the trains and level crossings. Browsers allow sound only after a click or a key press.
 
 import { MPH } from './sim/sim.js';
-import { ENGINES, SIRENS, RATE, engineLoop, roadLoop, sirenLoop, loopRevs, heard, shift, sirenOn } from './engines.js';
+import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, RATE, hurry, soar, engineLoop, roadLoop, sirenLoop, loopRevs, heard, shift, sirenOn } from './engines.js';
+import { RAIL, alarmsHeard, hornDue, hornOf, railSounds, trainsHeard } from './railsounds.js';
 import { nextGear, revsAt, topSpeed } from './sim/gearbox.js';
 
 const VOICES = 8;                        // more would be hard to tell apart, and work for a small computer
+const TRAINS = 2;                        // and as many level crossings
+const HORN_GAP = 15;                     // seconds before a train sounds its horn again, where crossings are close together
 const EVERY = 0.04;                      // seconds between changes
 const SMOOTH = 0.06;
 const METRES = 12;                       // in one unit of the world
@@ -17,6 +20,10 @@ export class Sound {
     this.on = on;
     this.voices = new Map();
     this.loops = new Map();
+    this.recordings = new Map();
+    this.trains = new Map();
+    this.alarms = new Map();
+    this.horns = new Map();              // when each train last sounded its own
     this.since = 0;
     const wake = () => this.#wake();
     for (const event of ['pointerup', 'keydown']) document.addEventListener(event, wake);
@@ -60,9 +67,30 @@ export class Sound {
     return this.loops.get(name);
   }
 
+  /** The recording of a real engine, or nothing until it has arrived. Without it, the made sound plays alone. */
+  #recording(model) {
+    return RECORDED[model] ? this.#file(RECORDED[model].file) : null;
+  }
+
+  #file(file) {
+    if (!this.recordings.has(file)) {
+      this.recordings.set(file, null);
+      fetch(`./sounds/${file}.mp3`)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
+        .then((bytes) => this.context.decodeAudioData(bytes))
+        .then((buffer) => this.recordings.set(file, buffer))
+        .catch((error) => console.warn(`No recording of ${file}:`, error.message));
+    }
+    return this.recordings.get(file);
+  }
+
   #play(buffer, ...through) {
-    const source = new AudioBufferSourceNode(this.context, { buffer, loop: true });
-    source.start(0, Math.random() * buffer.duration);   // so that two of the same do not sound like one
+    return this.#playPart(buffer, 0, buffer.duration, ...through);
+  }
+
+  #playPart(buffer, from, seconds, ...through) {
+    const source = new AudioBufferSourceNode(this.context, { buffer, loop: true, loopStart: from, loopEnd: from + seconds });
+    source.start(0, from + Math.random() * seconds);    // so that two of the same do not sound like one
     through.reduce((from, to) => from.connect(to), source);
     return source;
   }
@@ -76,13 +104,15 @@ export class Sound {
   #start(v) {
     const c = this.context;
     const e = ENGINES[v.model];
+    if (SIRENS[v.model]) this.#file(RECORDED_SIRENS[v.model].file);   // so that it is ready for an emergency
     const place = this.#place(0.6, 1.3);
     const tone = new BiquadFilterNode(c, { type: 'lowpass', frequency: 600, Q: 0.6 });
     const loud = new GainNode(c, { gain: 0 });
     const roll = new GainNode(c, { gain: 0 });
+    const made = new GainNode(c, { gain: 1 });
     return {
-      model: v.model, e, place, tone, loud, roll, siren: null, gear: 0, speed: v.speed, load: 0, still: 0, distance: null, closing: 0,
-      engine: this.#play(this.#loop(v.model, () => engineLoop(e)), tone, loud, place),
+      model: v.model, e, place, tone, loud, roll, made, real: null, siren: null, gear: 0, speed: v.speed, load: 0, still: 0, distance: null, closing: 0,
+      engine: this.#play(this.#loop(v.model, () => engineLoop(e)), tone, made, loud, place),
       road: this.#play(this.#loop('road', roadLoop), roll, place),
     };
   }
@@ -92,6 +122,7 @@ export class Sound {
     for (const g of [voice.loud, voice.roll]) g.gain.setTargetAtTime(0, c.currentTime, 0.05);
     voice.engine.stop(c.currentTime + 0.4);
     voice.road.stop(c.currentTime + 0.4);
+    voice.real?.source.stop(c.currentTime + 0.4);
     voice.engine.onended = () => voice.place.disconnect();
     this.#hush(voice);
   }
@@ -106,7 +137,7 @@ export class Sound {
   }
 
   /** Call for every picture. `playing` is false while the world is paused, and `flip` is -1 if it is drawn mirrored. */
-  frame(vehicles, camera, { playing, inside, dt, flip = 1 }) {
+  frame(vehicles, camera, { playing, inside, dt, flip = 1, railways = null, time = 0 }) {
     if (!this.context) return;
     this.flip = flip;
     this.since += dt;
@@ -120,6 +151,7 @@ export class Sound {
     if (!audible) {
       for (const voice of this.voices.values()) this.#end(voice);
       this.voices.clear();
+      this.#quietRailways();
       return;
     }
     ease(this.cabin.frequency, inside ? 1500 : 18000);   // shut windows keep the high notes out
@@ -134,6 +166,108 @@ export class Sound {
       if (!this.voices.has(v)) this.voices.set(v, this.#start(v));
       this.#follow(v, this.voices.get(v), ears, passed, ease);
     }
+    if (railways !== this.railways) {    // another map
+      this.#quietRailways();
+      this.horns.clear();
+      this.railways = railways;
+      if (railways) for (const name of railSounds(railways)) this.#file(name);   // so that a horn is ready when it is due
+    }
+    if (railways) this.#rail(railways, time, ears, passed, ease);
+  }
+
+  // ---- trains and level crossings ----
+
+  /** One recording playing round and round at a place, once it has arrived. */
+  #startRail(name, spot, refDistance, rolloff) {
+    const buffer = this.#file(name);
+    if (!buffer) return null;
+    const { seconds, gain, level } = RAIL[name];
+    const place = this.#place(refDistance, rolloff);
+    this.#put(place, spot);
+    const loud = new GainNode(this.context, { gain: 0 });
+    loud.gain.setTargetAtTime(gain * level, this.context.currentTime, 0.1);
+    return { place, loud, source: this.#playPart(buffer, LEAD, seconds, loud, place) };
+  }
+
+  #endRail(voice) {
+    if (!voice) return;
+    voice.loud.gain.setTargetAtTime(0, this.context.currentTime, 0.08);
+    voice.source.stop(this.context.currentTime + 0.6);
+    voice.source.onended = () => voice.place.disconnect();
+  }
+
+  #endTrain({ engine, wheels }) {
+    this.#endRail(engine);
+    this.#endRail(wheels);
+  }
+
+  #quietRailways() {
+    for (const train of this.trains.values()) this.#endTrain(train);
+    for (const alarm of this.alarms.values()) this.#endRail(alarm);
+    this.trains.clear();
+    this.alarms.clear();
+  }
+
+  #put(place, { x, z }) {
+    place.positionX.value = x * this.flip;
+    place.positionY.value = 0.2;
+    place.positionZ.value = z;
+  }
+
+  #horn(name, spot) {
+    const buffer = this.#file(name);
+    if (!buffer) return;
+    const place = this.#place(2, 1.1);
+    this.#put(place, spot);
+    const source = new AudioBufferSourceNode(this.context, { buffer });
+    source.connect(new GainNode(this.context, { gain: RAIL[name].level })).connect(place);
+    source.onended = () => place.disconnect();
+    source.start();
+  }
+
+  #rail(railways, time, ears, passed, ease) {
+    const trains = trainsHeard(railways, time, ears, TRAINS);
+    for (const [id, train] of this.trains) {
+      if (trains.some((t) => t.id === id)) continue;
+      this.#endTrain(train);
+      this.trains.delete(id);
+    }
+    for (const { id, sound, engine, wheels } of trains) {
+      if (!this.trains.has(id)) this.trains.set(id, { engine: null, wheels: null, distance: null, closing: 0 });
+      const train = this.trains.get(id);
+      train.engine ??= this.#startRail(sound, engine, 1.3, 1.3);
+      train.wheels ??= this.#startRail('train-wheels', wheels, 1, 1.4);
+      const bend = this.#closing(train, engine, ears, passed);
+      for (const [voice, spot] of [[train.engine, engine], [train.wheels, wheels]]) {
+        if (!voice) continue;
+        ease(voice.place.positionX, spot.x * this.flip, 0.05);
+        ease(voice.place.positionZ, spot.z, 0.05);
+        ease(voice.source.playbackRate, bend);
+      }
+      const now = this.context.currentTime;
+      if (hornDue(railways, id, time) && now - (this.horns.get(id) ?? -Infinity) > HORN_GAP) {
+        this.horns.set(id, now);
+        this.#horn(hornOf(sound), engine);
+      }
+    }
+    const alarms = alarmsHeard(railways, time, ears, TRAINS);
+    for (const [crossing, alarm] of this.alarms) {
+      if (alarms.includes(crossing)) continue;
+      this.#endRail(alarm);
+      this.alarms.delete(crossing);
+    }
+    for (const crossing of alarms) {
+      if (!this.alarms.get(crossing)) this.alarms.set(crossing, this.#startRail('crossing-alarm', crossing, 0.8, 1.4));
+    }
+  }
+
+  /** How its pitch shifts as it comes closer or goes away. A jump of the camera does not count. */
+  #closing(voice, { x, z }, ears, passed) {
+    const distance = Math.hypot(x - ears[0], ears[1], z - ears[2]);
+    const closing = voice.distance === null ? 0 : ((voice.distance - distance) / passed) * METRES;
+    voice.closing += ((Math.abs(closing) < 80 ? closing : 0) - voice.closing) * 0.3;
+    voice.distance = distance;
+    return shift(voice.closing);
   }
 
   #listen(camera) {
@@ -153,6 +287,20 @@ export class Sound {
     return [ears[0] * this.flip, ears[1], ears[2]];   // where they are among the vehicles
   }
 
+  /** Plays the recording of a real engine, where there is one, in place of the made sound. */
+  #real(model, voice, revs, bend, ease) {
+    const buffer = this.#recording(model);
+    if (!buffer) return;
+    const { seconds, revs: usual, gain, pitch } = RECORDED[model];
+    if (!voice.real) {
+      const loud = new GainNode(this.context, { gain: 0 });
+      voice.real = { loud, source: this.#playPart(buffer, LEAD, seconds, loud, voice.loud) };
+    }
+    ease(voice.real.source.playbackRate, hurry(revs / usual) * pitch * bend, 0.1);
+    ease(voice.real.loud.gain, gain);
+    ease(voice.made.gain, 0);
+  }
+
   #follow(v, voice, ears, passed, ease) {
     const { e } = voice;
     const place = (panner) => {
@@ -166,12 +314,7 @@ export class Sound {
     }
     place(voice.place);
 
-    // coming closer raises the pitch; a jump of the camera does not count
-    const distance = Math.hypot(v.x - ears[0], ears[1], v.z - ears[2]);
-    const closing = voice.distance === null ? 0 : ((voice.distance - distance) / passed) * METRES;
-    voice.closing += ((Math.abs(closing) < 80 ? closing : 0) - voice.closing) * 0.3;
-    voice.distance = distance;
-    const bend = shift(voice.closing);
+    const bend = this.#closing(voice, v, ears, passed);
 
     const share = Math.min(1, Math.abs(v.speed) * MPH / topSpeed(v.model));
     const gain = (v.speed - voice.speed) / passed;
@@ -182,9 +325,11 @@ export class Sound {
     voice.gear = v.gear ?? nextGear(e, voice.gear, share);   // traffic is always automatic
     const revs = revsAt(e, voice.gear, share);
     const spin = revs / e.red;
-    ease(voice.engine.playbackRate, Math.max(0.02, revs / loopRevs(e)) * bend, 0.1);
-    ease(voice.tone.frequency, 350 + spin * 2600 + voice.load * 1500);
-    ease(voice.loud.gain, e.level * (e.electric ? spin : 0.3 + 0.3 * spin + 0.4 * voice.load));
+    ease(voice.engine.playbackRate, (e.electric ? soar(spin) : revs / loopRevs(e)) * bend, 0.1);
+    this.#real(v.model, voice, revs, bend, ease);
+    // the future racer's whistle must be heard
+    ease(voice.tone.frequency, (e.electric ? 2500 : 350) + spin * 2600 + voice.load * 1500);
+    ease(voice.loud.gain, e.level * (0.3 + 0.3 * spin + 0.4 * voice.load));
     ease(voice.roll.gain, Math.min(0.5, (Math.abs(v.speed) * MPH / 60) ** 1.4 * 0.6));
 
     voice.still = Math.abs(v.speed) < 0.05 ? voice.still + passed : 0;
@@ -195,8 +340,11 @@ export class Sound {
       spot.positionZ.value = v.z;
       const loud = new GainNode(this.context, { gain: 0 });
       const kind = SIRENS[v.model];
-      voice.siren = { place: spot, loud, source: this.#play(this.#loop(kind, () => sirenLoop(kind)), loud, spot) };
-      ease(loud.gain, 0.42);
+      const { file, seconds, gain } = RECORDED_SIRENS[v.model];
+      const buffer = this.#file(file);
+      const source = buffer ? this.#playPart(buffer, LEAD, seconds, loud, spot) : this.#play(this.#loop(kind, () => sirenLoop(kind)), loud, spot);
+      voice.siren = { place: spot, loud, source };
+      ease(loud.gain, 0.42 * (buffer ? gain : 1));
     }
     place(voice.siren.place);
     ease(voice.siren.source.playbackRate, bend);

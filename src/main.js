@@ -1330,7 +1330,7 @@ function frame(now) {
   const part = running && !town ? behind / TICK : 1;
   view.draw(shown, part, dt);
   if ($('map-drawer').classList.contains('open')) localMap.draw(sim, aloft ? view.flyer : shown, part, { flip: view.flip, parcels: view.parcelsLeft });
-  sound.frame(sim.vehicles, view.camera, { playing: moving, inside, dt, flip: view.flip });
+  sound.frame(sim.vehicles, view.camera, { playing: moving, inside, dt, flip: view.flip, railways: sim.map.railways, time: sim.time });
   $('stage').classList.toggle('inside', inside);
   $('stage').classList.toggle('flying', aloft);
   showReadings();

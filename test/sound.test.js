@@ -2,8 +2,12 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENGINES, SIRENS, RATE, engineLoop, roadLoop, sirenLoop, loopRevs, heard, shift, sirenOn } from '../src/engines.js';
-import { nextGear, revsAt } from '../src/sim/gearbox.js';
+import { existsSync } from 'node:fs';
+import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, hurry, soar, RATE, engineLoop, roadLoop, sirenLoop, loopRevs, heard, shift, sirenOn } from '../src/engines.js';
+import { RAIL, alarmsHeard, hornDue, hornOf, railSounds, trainSound, trainsHeard } from '../src/railsounds.js';
+import { MAP_LIST, mapFor } from '../src/sim/maps.js';
+import { crossingAt, trainsAt } from '../src/sim/railways.js';
+import { nextGear, revsAt, topSpeed } from '../src/sim/gearbox.js';
 import { VEHICLES } from '../src/sim/vehicles.js';
 
 /** Strength of one note in a sound. */
@@ -31,6 +35,16 @@ test('every vehicle has an engine, and every emergency vehicle a siren', () => {
   assert.deepEqual(Object.keys(SIRENS).sort(), Object.keys(VEHICLES).filter((m) => VEHICLES[m].beacons).sort());
 });
 
+test('every emergency vehicle has a recording of its own siren', () => {
+  assert.deepEqual(Object.keys(RECORDED_SIRENS).sort(), Object.keys(SIRENS).sort());
+  const files = Object.values(RECORDED_SIRENS).map(({ file }) => file);
+  assert.equal(new Set(files).size, files.length);
+  for (const { file, seconds, gain } of Object.values(RECORDED_SIRENS)) {
+    assert.ok(existsSync(new URL(`../public/sounds/${file}.mp3`, import.meta.url)), file);
+    assert.ok(seconds > 4 * LEAD && gain >= 1 && gain <= 3.5, file);
+  }
+});
+
 test('every loop is sound, and joins up with itself', () => {
   for (const e of new Set(Object.values(ENGINES))) checkLoop(engineLoop(e), `${e.cylinders} cylinders, ${e.body} Hz`);
   for (const kind of new Set(Object.values(SIRENS))) checkLoop(sirenLoop(kind), kind);
@@ -49,6 +63,49 @@ test('an engine sounds the note its cylinders and speed should make', () => {
     const samples = engineLoop(e);
     assert.ok(note(samples, firing) > 3 * note(samples, firing * 1.27), model);
   }
+});
+
+test('every engine has a recording, and every recording its file', () => {
+  assert.deepEqual(Object.keys(RECORDED).sort(), Object.keys(ENGINES).filter((m) => !ENGINES[m].electric).sort());
+  for (const [model, { file, seconds, revs, pitch }] of Object.entries(RECORDED)) {
+    assert.ok(existsSync(new URL(`../public/sounds/${file}.mp3`, import.meta.url)), file);
+    assert.ok(seconds > 4 * LEAD, `${file}: long enough to loop`);
+    // a racing engine idles faster than any road car
+    const idling = hurry(ENGINES[model].idle / revs);
+    assert.ok(idling > 0.6 && idling < 1.6, `${model}: idles much as it was recorded`);
+    assert.ok(hurry(ENGINES[model].red / revs) * pitch < 3.6, `${model}: never played so fast that it sounds like a toy`);
+  }
+});
+
+test('vehicles that share a recording can be told apart, waiting or driving', () => {
+  const pitch = (model, mph) => {
+    const e = ENGINES[model];
+    const share = Math.min(1, mph / topSpeed(model));
+    return hurry(revsAt(e, nextGear(e, 0, share), share) / RECORDED[model].revs) * RECORDED[model].pitch;
+  };
+  const models = Object.keys(RECORDED);
+  for (const [i, one] of models.entries()) {
+    for (const other of models.slice(i + 1).filter((m) => RECORDED[m].file === RECORDED[one].file)) {
+      for (const mph of [0, 20, 25, 30]) {
+        const [a, b] = [pitch(one, mph), pitch(other, mph)];
+        assert.ok(Math.max(a / b, b / a) > 1.06, `${one} and ${other} at ${mph} mph: ${a.toFixed(2)}, ${b.toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test('a recording rises in pitch with the revs, but more gently', () => {
+  assert.equal(hurry(1), 1);
+  for (let faster = 1.1; faster < 10; faster += 0.1) {
+    assert.ok(hurry(faster) > hurry(faster - 0.1));
+    assert.ok(hurry(faster) < faster);
+  }
+});
+
+test('the future racer hums while it waits, and soars as it speeds up', () => {
+  assert.ok(soar(0) > 0.4);
+  for (let spin = 0.05; spin <= 1; spin += 0.05) assert.ok(soar(spin) > soar(spin - 0.05));
+  assert.ok(soar(1) > 3 * soar(0));
 });
 
 test('engines rev up through the gears, and stay within their limits', () => {
@@ -94,4 +151,58 @@ test('sounds rise in pitch when coming closer, and fall when going away', () => 
   assert.ok(shift(15) > 1.03 && shift(15) < 1.06);
   assert.ok(shift(-15) < 0.97);
   assert.ok(shift(1e6) < 1.2);
+});
+
+const railwayMaps = () => MAP_LIST.map(({ id }) => mapFor(id)).filter((map) => map.railways.lines.length);
+
+test('every train and level crossing has its recordings', () => {
+  for (const [name, { seconds, gain, level }] of Object.entries(RAIL)) {
+    assert.ok(existsSync(new URL(`../public/sounds/${name}.mp3`, import.meta.url)), name);
+    assert.ok(seconds === undefined || seconds > 4 * LEAD, `${name}: long enough to loop`);
+    assert.ok(gain >= 1 && gain < 2 && level > 0 && level <= 1, name);
+  }
+  const maps = railwayMaps();
+  assert.ok(maps.length > 5);
+  const used = new Set(maps.flatMap((map) => railSounds(map.railways)));
+  assert.deepEqual([...used].sort(), Object.keys(RAIL).sort(), 'every recording is used, and there is one for everything');
+  assert.deepEqual(railSounds({ lines: [], crossings: [] }), []);
+});
+
+test('each kind of train has its own sound, and steam trains whistle', () => {
+  assert.equal(trainSound('locomotive-c'), 'steam');
+  assert.equal(trainSound('diesel-a'), 'diesel-train');
+  assert.equal(trainSound('diesel-box-a'), 'diesel-shunter');
+  assert.equal(trainSound('electric-bullet-a'), 'fast-train');
+  assert.equal(trainSound('electric-city-a'), 'electric-train');
+  assert.equal(hornOf('steam'), 'steam-whistle');
+  assert.equal(hornOf('fast-train'), 'train-horn');
+});
+
+test('a train is heard from its engine and its closest wheels, and not from far away', () => {
+  for (const { railways } of railwayMaps()) {
+    const time = 20;
+    const vehicles = trainsAt(railways, time);
+    if (!vehicles.length) continue;
+    const last = vehicles.at(-1);
+    const [train] = trainsHeard(railways, time, [last.x, 1, last.z], 2);
+    assert.equal(train.wheels.id, last.id);
+    assert.ok(last.id.startsWith(`${train.id}.`) && train.engine.id.startsWith(`${train.id}.`));
+    assert.deepEqual(trainsHeard(railways, time, [1000, 1, 1000], 2), []);
+  }
+});
+
+test('the alarm sounds while the lights show, and a train sounds its horn once before each crossing', () => {
+  for (const { railways } of railwayMaps()) {
+    for (const crossing of railways.crossings) {
+      const ears = [crossing.x, 1, crossing.z];
+      const { from, period, lasts } = crossing.passes[0];
+      for (let t = 0; t < 60; t += 0.5) {
+        assert.equal(alarmsHeard(railways, t, ears, 9).includes(crossing), crossingAt(crossing, t).state !== 'open');
+      }
+      const id = `${crossing.railway}.0`;
+      assert.ok(hornDue(railways, id, from + period - 2.9), 'on the way');
+      assert.equal(crossingAt(crossing, from + period - 2.9).state, 'flashing', 'after the lights have begun');
+      assert.ok(lasts > 0 && trainsHeard(railways, from + period, ears, 9).some((t) => t.id === id), 'and it is that train that arrives');
+    }
+  }
 });
