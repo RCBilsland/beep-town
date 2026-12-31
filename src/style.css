@@ -146,7 +146,7 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 #splash-text .count { font-variant-numeric: tabular-nums; }
-#splash-text progress { display: block; width: 100%; min-width: 200px; height: 6px; margin: 6px 0 2px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / 0.25); }
+#splash-text progress { display: block; width: 100%; height: 6px; margin: 6px 0 2px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / 0.25); }
 #splash-text progress::-webkit-progress-bar { background: transparent; }
 #splash-text progress::-webkit-progress-value { border-radius: 3px; background: #ffd23f; }
 #splash-text progress::-moz-progress-bar { border-radius: 3px; background: #ffd23f; }
