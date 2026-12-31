@@ -28,9 +28,24 @@ const licences = {
   },
 };
 
+/** Vite moves the style sheet to the head, where the browser waits for it before showing anything. This puts it back below the loading screen. */
+const splashFirst = {
+  name: 'splash-first',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html) {
+      const splash = /<div id="splash">.*?\n  <\/div>\n/s;
+      if (!splash.test(html)) return html;
+      const sheets = html.match(/ *<link rel="stylesheet"[^>]*>\n/g) ?? [];
+      return sheets.reduce((page, sheet) => page.replace(sheet, ''), html).replace(splash, (it) => it + sheets.join(''));
+    },
+  },
+};
+
 export default defineConfig({
   base: './',
-  plugins: [shared, licences],
+  plugins: [shared, licences, splashFirst],
   optimizeDeps: { include: ['peerjs'] },   // it is loaded late, and finding it then would load the page again
   build: { target: 'es2022', chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'projects.html'] } },
 });

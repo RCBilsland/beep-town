@@ -41,7 +41,7 @@ try {
     await send('Page.navigate', { url: address });
     await wait(500);
     for (let i = 0; i < 150; i++) {
-      if (await run('document.getElementById("drive")?.disabled === false').catch(() => false)) return;
+      if (await run('document.getElementById("drive")?.disabled === false && document.getElementById("splash").hidden').catch(() => false)) return;
       await wait(200);
     }
     throw new Error('The lab did not open');
