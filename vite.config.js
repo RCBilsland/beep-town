@@ -47,5 +47,5 @@ export default defineConfig({
   base: './',
   plugins: [shared, licences, splashFirst],
   optimizeDeps: { include: ['peerjs'] },   // it is loaded late, and finding it then would load the page again
-  build: { target: 'es2022', chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'projects.html'] } },
+  build: { target: 'es2022', chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'projects.html', 'privacy.html'] } },
 });
