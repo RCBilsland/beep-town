@@ -151,8 +151,18 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #splash-text progress::-webkit-progress-value { border-radius: 3px; background: #ffd23f; }
 #splash-text progress::-moz-progress-bar { border-radius: 3px; background: #ffd23f; }
 #splash-text .slow { display: block; font-weight: 400; }
-#full, #sound { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 38px; min-height: 38px; padding: 0; border: 0; background: rgb(35 42 74 / 0.6); color: #fff; }
-#sound { right: 52px; }
+#full, #sound-bar { position: absolute; right: 8px; top: 8px; }
+#full, #sound { display: grid; place-items: center; width: 38px; min-height: 38px; padding: 0; border: 0; background: rgb(35 42 74 / 0.6); color: #fff; }
+#sound-bar { right: 52px; z-index: 2; }
+#volume-panel { position: absolute; top: 100%; left: 0; padding-top: 6px; }   /* no gap for the mouse to fall through */
+#volume {
+  display: block; appearance: none; writing-mode: vertical-lr; direction: rtl; width: 38px; height: min(120px, 100cqh - 60px); margin: 0; padding: 10px 16px;
+  border-radius: 6px; background: linear-gradient(to top, #ffd23f var(--level), rgb(255 255 255 / 0.4) 0) content-box, rgb(35 42 74 / 0.9); cursor: pointer; touch-action: none;
+}
+#volume::-webkit-slider-runnable-track { width: 6px; background: none; }
+#volume::-moz-range-track { background: none; }
+#volume::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-left: -5px; border: 0; border-radius: 50%; background: #fff; }
+#volume::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; }
 #full:hover, #sound:hover { background: rgb(35 42 74 / 0.85); }
 #full svg, #sound svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #sound .speaker { fill: currentColor; }
@@ -323,7 +333,7 @@ textarea { width: 100%; margin: 10px 0; font: 13px/1.5 ui-monospace, monospace; 
   #cars-drawer { top: 4px; }
   #cars { max-height: calc(100cqh - 12px); }
   #cars-drawer:not([hidden]) ~ #full { right: 38px; }
-  #cars-drawer:not([hidden]) ~ #sound { right: 82px; }
+  #cars-drawer:not([hidden]) ~ #sound-bar { right: 82px; }
   #stage:has(#cars-drawer:not([hidden])) #map-zoom { right: 40px; }
   #cars-drawer:not([hidden]) ~ #look-right { right: 126px; }
 }

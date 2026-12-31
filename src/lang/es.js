@@ -379,6 +379,7 @@ export default {
   'Zoom out': 'Alejar',
   'Emergencies': 'Emergencias',
   'Sound': 'Sonido',
+  'Volume': 'Volumen',
   'Graphics': 'Gráficos',
   'Language': 'Idioma',
   'Speed test': 'Prueba de velocidad',

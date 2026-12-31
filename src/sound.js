@@ -2,7 +2,7 @@
 // where the vehicle is, and the trains and level crossings. Browsers allow sound only after a click or a key press.
 
 import { MPH } from './sim/sim.js';
-import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, RATE, hurry, soar, engineLoop, roadLoop, sirenLoop, loopRevs, heard, shift, sirenOn } from './engines.js';
+import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, RATE, hurry, soar, engineLoop, roadLoop, sirenLoop, loopRevs, heard, loudness, shift, sirenOn } from './engines.js';
 import { RAIL, alarmsHeard, hornDue, hornOf, railSounds, trainsHeard } from './railsounds.js';
 import { nextGear, revsAt, topSpeed } from './sim/gearbox.js';
 
@@ -18,6 +18,7 @@ const HIGHEST = 3.5;                     // from a high view, listen from lower 
 export class Sound {
   constructor(on) {
     this.on = on;
+    this.volume = 1;                     // from 0 to 1
     this.voices = new Map();
     this.loops = new Map();
     this.recordings = new Map();
@@ -34,8 +35,9 @@ export class Sound {
     });
   }
 
-  set(on) {
+  set(on, volume = this.volume) {
     this.on = on;
+    this.volume = volume;
     this.#wake();
   }
 
@@ -147,7 +149,7 @@ export class Sound {
     const now = this.context.currentTime;
     const ease = (param, value, by = SMOOTH) => param.setTargetAtTime(value, now, by);
     const audible = this.on && playing;
-    ease(this.master.gain, audible ? LOUDNESS : 0);
+    ease(this.master.gain, audible ? LOUDNESS * loudness(this.volume) : 0);
     if (!audible) {
       for (const voice of this.voices.values()) this.#end(voice);
       this.voices.clear();

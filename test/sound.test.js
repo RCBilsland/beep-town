@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, hurry, soar, RATE, engineLoop, roadLoop, sirenLoop, loopRevs, heard, shift, sirenOn } from '../src/engines.js';
+import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, hurry, soar, RATE, engineLoop, roadLoop, sirenLoop, loopRevs, heard, loudness, shift, sirenOn } from '../src/engines.js';
 import { RAIL, alarmsHeard, hornDue, hornOf, railSounds, trainSound, trainsHeard } from '../src/railsounds.js';
 import { MAP_LIST, mapFor } from '../src/sim/maps.js';
 import { crossingAt, trainsAt } from '../src/sim/railways.js';
@@ -205,4 +205,10 @@ test('the alarm sounds while the lights show, and a train sounds its horn once b
       assert.ok(lasts > 0 && trainsHeard(railways, from + period, ears, 9).some((t) => t.id === id), 'and it is that train that arrives');
     }
   }
+});
+
+test('the volume goes from silent to full, always upwards', () => {
+  assert.equal(loudness(0), 0);
+  assert.equal(loudness(1), 1);
+  for (let v = 5; v <= 100; v += 5) assert.ok(loudness(v / 100) > loudness((v - 5) / 100));
 });

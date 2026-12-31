@@ -136,6 +136,7 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/lamps.js` | Finds the headlamps and rear lamps in each vehicle's model, and chooses their colours |
 | `src/engines.js` | What each vehicle sounds like, and which can be heard |
 | `src/railsounds.js` | Which trains and level crossings can be heard, and what each sounds like |
+| `src/volume.js` | The speaker button and its volume slider |
 | `src/sound.js` | Plays the sounds from where the vehicles, trains and crossings are |
 | `tools/engine-loops.js` | Cuts loops from recordings of real engines, sirens, trains and level crossings |
 | `src/main.js` | The page |
@@ -626,7 +627,7 @@ The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, chang
 
 ## Sound
 
-Every vehicle has its own engine sound. All but one are made from recordings of real engines. The page makes up the future racer's, as there is nothing like it to record: a throbbing hum, a shimmering chord and a turbine's whistle. Press the speaker at the top right of the picture, beside the full screen button, to turn it off or on. The choice is remembered on that device.
+Every vehicle has its own engine sound. All but one are made from recordings of real engines. The page makes up the future racer's, as there is nothing like it to record: a throbbing hum, a shimmering chord and a turbine's whistle. Press the speaker at the top right of the picture, beside the full screen button, to turn it off or on. A volume slider drops down below it when the mouse is over it, or at the first tap on a touch screen. Both choices are remembered on that device.
 
 - No two vehicles sound the same: each has its own recording or pitch, gears and range of revs. The sound follows the gear the car is really in, automatic or manual. It rises with speed, drops as it changes gear, and is louder when gaining speed.
 - Sounds come from where each vehicle is, as heard from the current view: left or right, louder when close, and slightly higher in pitch when approaching. In the driver's seat, the windows muffle them. From above and in the whole map view, they are quieter.

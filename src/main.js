@@ -1,6 +1,7 @@
 import { Sim, TICK, THINK_EVERY, RADAR_LENGTHS, SEE_LENGTHS, NOBODY } from './sim/sim.js';
 import { View } from './view.js';
 import { Sound } from './sound.js';
+import { setUpVolume } from './volume.js';
 import { createEditor, showLevel, save, load, reload, setUnits, light, resize, setRoads } from './blocks.js';
 import { PLACES } from './sim/town.js';
 import { VEHICLES, ratings } from './sim/vehicles.js';
@@ -334,13 +335,7 @@ const looking = setUpLooking(LOOKS, () => view?.mode === 'driver');
 const glancing = new Glancing();
 $('glance').checked = (store.get('glance') ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on')) !== 'off';
 $('glance').onchange = (e) => store.set('glance', e.target.checked ? 'on' : 'off');
-const showSound = () => $('sound').setAttribute('aria-pressed', String(sound.on));
-$('sound').onclick = () => {
-  sound.set(!sound.on);
-  store.set('sound', sound.on ? 'on' : 'off');
-  showSound();
-};
-showSound();
+setUpVolume($('sound-bar'), sound, store);
 $('units').value = metric ? 'kmh' : 'mph';
 $('units').onchange = (e) => {
   const { state, sure } = convertProgram(save(workspace), e.target.value === 'kmh');

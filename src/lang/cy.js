@@ -379,6 +379,7 @@ export default {
   'Zoom out': 'Chwyddo allan',
   'Emergencies': 'Argyfyngau',
   'Sound': 'Sain',
+  'Volume': 'Lefel sain',
   'Graphics': 'Graffeg',
   'Language': 'Iaith',
   'Speed test': 'Prawf cyflymder',
