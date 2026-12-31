@@ -1196,19 +1196,21 @@ async function join(which) {
   try {
     const host = hostKeys().find((h) => h.code === which.code)?.key;
     const link = DIRECT ? (await import('./peers.js')).direct(which) : undefined;
-    await enter(await SharedTown.join({ ...myPlace(which.code), ...which, host, watch: $('town-watch').checked }, ownCar, townEvents, link));
+    const joined = await SharedTown.join({ ...myPlace(which.code), ...which, host, watch: $('town-watch').checked }, ownCar, townEvents, link);
+    $('town-dialog').close();            // or it would hide the loading screen
+    await enter(joined);
     keepPlace(town.key);
     if (town.hostKey && !DIRECT) {       // a world in this page does not outlast it
       const others = hostKeys().filter((h) => h.code !== town.code);
       store.set('hosting', JSON.stringify([{ code: town.code, key: town.hostKey }, ...others].slice(0, 30)));
     }
-    $('town-dialog').close();
     const welcome = town.side === 'left' ? p('Welcome to {title}. The map is {map}, driving on the left.') : p('Welcome to {title}. The map is {map}, driving on the right.');
     notice(`${which.title === undefined ? t(welcome, { title: town.title, map: t(town.map.name) }) : t('{title} is ready. Its number is {code}.', town)} ${town.watching
       ? t('You are watching. Choose a car at the top to follow it.') : town.empty ? `${t('Your car is called {name}.', town)} ${t('Press Drive ▶ to start.')}`
         : t('Your car is called {name}. Press Drive ▶ to join the traffic.', town)}${town.empty ? ` ${t('The only vehicles here are the ones people drive.')}` : ''}`, '', town.watching ? 12 : 0);
   } catch (e) {
     if (!e.refused) console.error(e);
+    if (!$('town-dialog').open) $('town-dialog').showModal();
     $('town-problem').textContent = e.refused ? e.message : t('The world could not be reached. Please try again.');
   }
   $('town-new').disabled = $('town-join').disabled = false;

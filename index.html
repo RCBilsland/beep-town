@@ -8,19 +8,26 @@
   <style>
     /* The loading screen. It is here and not in style.css so that it can be seen at once, before that has arrived.
        Only transform and opacity move, as they keep going while the browser is busy with the code. */
-    #splash { box-sizing: border-box; position: fixed; inset: 0; z-index: 1000; display: grid; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; place-items: center; overflow: auto; background: #bfdef2; font: 600 18px/1.4 system-ui, sans-serif; transition: opacity 0.3s; }
+    #splash { container-type: size; position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: auto; background: #bfdef2; font: 600 18px/1.4 system-ui, sans-serif; transition: opacity 0.3s; }
     #splash[hidden] { display: none; }
+    #stage > #splash { position: absolute; }      /* for another world, only the picture of it is covered */
     #splash.done { opacity: 0; pointer-events: none; }
-    #splash-card { box-sizing: border-box; display: grid; justify-items: center; gap: min(28px, 3vh); width: min(560px, 92vw); padding: min(40px, 4vh) 24px; border-radius: 28px; background: #353f6e; color: #fff; text-align: center; box-shadow: 0 18px 50px rgb(35 42 74 / 0.35); }
+    #splash-card { box-sizing: border-box; display: grid; justify-items: center; gap: min(28px, 3cqh); width: min(560px, 92cqw); padding: min(40px, 4cqh) min(24px, 4cqw); border-radius: 28px; background: #353f6e; color: #fff; text-align: center; box-shadow: 0 18px 50px rgb(35 42 74 / 0.35); }
     #splash-name { width: min(380px, 76%); height: auto; }
-    #throbber { position: relative; width: min(260px, 60vw, 42vh); aspect-ratio: 1; }
+    #throbber { position: relative; width: min(260px, 60cqw, 42cqh); aspect-ratio: 1; }
     #throbber > * { position: absolute; inset: 0; }
     #throbber svg { display: block; width: 100%; height: 100%; }
     #throbber .round { animation: splash-round 2.4s linear infinite; will-change: transform; }
     #throbber .face { inset: 25%; animation: splash-bob 0.6s ease-in-out infinite alternate; will-change: transform; }
     #throbber .beep { inset: 25%; animation: splash-beep 1.2s ease-out infinite; will-change: transform, opacity; }
     #splash-text { box-sizing: border-box; width: 100%; min-height: 5.6em; margin: 0; }
-    @media (max-height: 480px) { #splash-card { gap: 8px; padding-block: 12px; } #splash-name { width: auto; height: 13vh; } #splash-text { font-size: 15px; } }
+    @container (max-height: 520px) { #splash-card { gap: 8px; padding-block: 12px; } #splash-name { width: auto; max-width: 76%; height: 13cqh; } #splash-text { font-size: 15px; } }
+    @container (max-height: 340px) {            /* side by side, as there is no room for one above another */
+      #splash-card { grid-template: auto auto / auto minmax(0, 1fr); align-items: center; gap: 4px 16px; border-radius: 18px; }
+      #splash-name { width: min(200px, 100%); max-width: none; height: auto; align-self: end; }
+      #throbber { grid-area: 1 / 1 / 3; width: min(200px, 34cqw, 72cqh); }
+      #splash-text { grid-column: 2; font-size: 14px; }
+    }
     #splash.bad #throbber * { animation-play-state: paused; }
     #splash.bad .beep { visibility: hidden; }
     @keyframes splash-round { to { transform: rotate(1turn); } }
