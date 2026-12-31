@@ -814,6 +814,7 @@ export default {
   'campsite': 'camping',
   'a level crossing': 'un paso a nivel',
   'Level crossing': 'Paso a nivel',
+  'a level crossing is closed': 'hay un paso a nivel cerrado',
   'Railway': 'Vía del tren',
   'Mind the train': 'Cuidado con el tren',
   'Go over 4 level crossings without passing the lights once the barriers are down.': 'Cruza 4 pasos a nivel sin saltarte las luces cuando las barreras estén bajadas.',

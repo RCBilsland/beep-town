@@ -814,6 +814,8 @@ export default {
   'campsite': 'Campingplatz',
   'a level crossing': 'Bahnübergang',
   'Level crossing': 'Bahnübergang',
+  'a level crossing is closed': 'ein Bahnübergang ist geschlossen',
+  'a level crossing is closed|car_whenever': 'ein Bahnübergang geschlossen ist',
   'Railway': 'Eisenbahn',
   'Mind the train': 'Achtung, Zug!',
   'Go over 4 level crossings without passing the lights once the barriers are down.': 'Fahre über 4 Bahnübergänge, ohne die Lichter zu überfahren, wenn die Schranken unten sind.',

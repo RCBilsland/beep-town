@@ -814,6 +814,7 @@ export default {
   'campsite': 'maes gwersylla',
   'a level crossing': 'croesfan reilffordd',
   'Level crossing': 'Croesfan reilffordd',
+  'a level crossing is closed': 'mae croesfan reilffordd ar gau',
   'Railway': 'Rheilffordd',
   'Mind the train': 'Gwylia’r trên',
   'Go over 4 level crossings without passing the lights once the barriers are down.': 'Cer dros 4 croesfan reilffordd heb basio’r goleuadau ar ôl i’r rhwystrau ddod i lawr.',
