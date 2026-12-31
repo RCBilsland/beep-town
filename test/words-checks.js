@@ -37,7 +37,7 @@ export function called(code) {
 
 function page() {
   const html = read('index.html');
-  const texts = [...html.replace(/<!--.*?-->/gs, '').matchAll(/>([^<]+)</g)].map((m) => m[1].trim());
+  const texts = [...html.replace(/<!--.*?-->|<(style|script)\b.*?<\/\1>/gs, '').matchAll(/>([^<]+)</g)].map((m) => m[1].trim());
   const attributes = [...html.matchAll(/ (?:aria-label|title|placeholder)="([^"]+)"/g)].map((m) => m[1]);
   return [...texts, ...attributes];
 }

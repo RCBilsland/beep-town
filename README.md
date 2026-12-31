@@ -104,6 +104,7 @@ Changes to the blocks take effect at once. The program is saved in the browser o
 | `src/sim/words.js` | Looks phrases up in a language and fills their gaps |
 | `src/lang/` | The translations, one file for each language |
 | `src/i18n.js`, `src/start.js` | The list of languages, and starting the page in the chosen one |
+| `src/splash.js` | Opening and closing the loading screen, which is shown whenever a world loads, or saying what went wrong. Its picture and style are at the top of `index.html`, so that it is seen before anything else arrives |
 | `src/sim/sides.js` | The two sides of the road: how far a car can keep to each, and swapping left and right |
 | `src/sim/town.js` | The buildings, and the kinds of place a car can be sent to |
 | `src/shared.js` | The browser's side of a shared world |

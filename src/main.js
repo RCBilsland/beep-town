@@ -19,6 +19,7 @@ import { convertProgram, limitIn, speedText, unitOf } from './sim/units.js';
 import { p } from './sim/words.js';
 import { t, language, LANGUAGES } from './i18n.js';
 import { Arriving } from './download.js';
+import { closeSplash, failSplash, openSplash, splashText } from './splash.js';
 import { MAP_LIST, isCode, isMap, planFor } from './sim/maps.js';
 import { showCode, tidyCode } from './sim/mapcode.js';
 import { setUpMaking, whyNot } from './making.js';
@@ -184,20 +185,23 @@ function showLoading(map, began = performance.now()) {
   const count = Object.assign(document.createElement('span'), { className: 'count' });
   const bar = Object.assign(document.createElement('progress'), { max: 1, value: 0 });
   for (const part of [count, bar]) part.setAttribute('aria-hidden', 'true');
-  notice(t('Loading {map}…', { map: t(map.name) }), '', 0);
-  $('notice').append(' ', count, bar);
+  openSplash();
+  splashText.replaceChildren(t('Loading {map}…', { map: t(map.name) }), ' ', count, bar);
   let told = false;
   const update = () => {
-    if (!bar.isConnected) return;        // something else is being said
+    if (!bar.isConnected) return;        // another map is on its way instead
     bar.value = arriving.part;
     count.textContent = percent.format(Math.floor(arriving.part * 100) / 100);
     if (told || performance.now() - began < SLOW) return;
     told = true;
-    $('notice').append(Object.assign(document.createElement('span'), { className: 'slow', textContent: t('This can take longer on a slow connection.') }));
+    splashText.append(Object.assign(document.createElement('span'), { className: 'slow', textContent: t('This can take longer on a slow connection.') }));
   };
   update();
   const timer = setInterval(update, 50);
-  return () => clearInterval(timer);
+  return (close = true) => {
+    clearInterval(timer);
+    if (close && bar.isConnected) closeSplash();
+  };
 }
 
 function setRunning(on, tell = true) {
@@ -476,12 +480,12 @@ async function changeWorld({ map = alone.map.id, side = alone.side, empty = alon
     await showMap(alone.map).catch(() => {});
     notice(t('That could not be loaded. Please try again.'), 'bad');
   }
-  stop();
   for (const c of controls) $(c).disabled = false;
   showTraffic();
   if (isCode(alone.map.id)) listMade(alone.map);
   $('map').value = alone.map.id;
   $('side').value = alone.side;
+  stop();
 }
 
 $('map').onchange = (e) => {
@@ -1368,7 +1372,7 @@ try {
   view = new View($('canvas'), sim, { better, metric });
   const stop = showLoading(sim.map, 0);
   flying = setUpFlying($('canvas'), Object.fromEntries([...$('fly').children].map((b) => [b.id.slice(4), b])), view.flight, () => view.mode === 'fly');
-  try { await Promise.all([view.load(), view.prepare(car.model)]); } finally { stop(); }
+  try { await Promise.all([view.load(), view.prepare(car.model)]); } finally { stop(false); }   // it closes once there is a picture
   arrived = true;
   showVehicle();                         // now that a painted one can have its picture taken
   new ResizeObserver(() => { view.resize(); resize(workspace); }).observe($('stage'));
@@ -1398,9 +1402,16 @@ try {
     $('town-wanted').value = invited.slice(0, DIGITS);
     $('town-open').click();
   }
-  requestAnimationFrame((now) => { last = now; fpsSince = now; requestAnimationFrame(frame); });
+  requestAnimationFrame((now) => {
+    last = now;
+    fpsSince = now;
+    requestAnimationFrame((next) => { closeSplash(); frame(next); });   // it fades as the first picture is drawn
+  });
 } catch (e) {
   console.error(e);
-  notice(view && !arrived ? t('The page could not be loaded. Check the connection, then load the page again.')
-    : t('The 3D view could not start. Check that this browser allows WebGL 2.'), 'bad', 0);
+  if (view && !arrived) failSplash(t('The page could not be loaded. Check the connection, then load the page again.'));
+  else {
+    closeSplash();                       // the blocks still work
+    notice(t('The 3D view could not start. Check that this browser allows WebGL 2.'), 'bad', 0);
+  }
 }

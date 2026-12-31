@@ -5,10 +5,57 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Beep Town</title>
   <link rel="icon" type="image/svg+xml" href="./src/images/icon.svg">
-  <link rel="stylesheet" href="./src/style.css">
+  <style>
+    /* The loading screen. It is here and not in style.css so that it can be seen at once, before that has arrived.
+       Only transform and opacity move, as they keep going while the browser is busy with the code. */
+    #splash { box-sizing: border-box; position: fixed; inset: 0; z-index: 1000; display: grid; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; place-items: center; overflow: auto; background: #bfdef2; font: 600 18px/1.4 system-ui, sans-serif; transition: opacity 0.3s; }
+    #splash[hidden] { display: none; }
+    #splash.done { opacity: 0; pointer-events: none; }
+    #splash-card { box-sizing: border-box; display: grid; justify-items: center; gap: min(28px, 3vh); width: min(560px, 92vw); padding: min(40px, 4vh) 24px; border-radius: 28px; background: #353f6e; color: #fff; text-align: center; box-shadow: 0 18px 50px rgb(35 42 74 / 0.35); }
+    #splash-name { width: min(380px, 76%); height: auto; }
+    #throbber { position: relative; width: min(260px, 60vw, 42vh); aspect-ratio: 1; }
+    #throbber > * { position: absolute; inset: 0; }
+    #throbber svg { display: block; width: 100%; height: 100%; }
+    #throbber .round { animation: splash-round 2.4s linear infinite; will-change: transform; }
+    #throbber .face { inset: 25%; animation: splash-bob 0.6s ease-in-out infinite alternate; will-change: transform; }
+    #throbber .beep { inset: 25%; animation: splash-beep 1.2s ease-out infinite; will-change: transform, opacity; }
+    #splash-text { box-sizing: border-box; width: 100%; min-height: 5.6em; margin: 0; }
+    @media (max-height: 480px) { #splash-card { gap: 8px; padding-block: 12px; } #splash-name { width: auto; height: 13vh; } #splash-text { font-size: 15px; } }
+    #splash.bad #throbber * { animation-play-state: paused; }
+    #splash.bad .beep { visibility: hidden; }
+    @keyframes splash-round { to { transform: rotate(1turn); } }
+    @keyframes splash-bob { from { transform: translateY(3%); } to { transform: translateY(-3%); } }
+    @keyframes splash-beep { from { transform: scale(0.85); opacity: 1; } 70%, to { transform: scale(1.12); opacity: 0; } }
+    @keyframes splash-glow { from { opacity: 0.25; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #throbber .round, #throbber .face { animation: none; }
+      #throbber .beep { animation: splash-glow 1.5s ease-in-out infinite alternate; }
+    }
+  </style>
+  <script>
+    // if even the first of the code does not arrive, nothing else can say so
+    addEventListener('error', ({ target }) => {
+      if (target.tagName !== 'SCRIPT') return;
+      document.getElementById('splash').classList.add('bad');
+      document.getElementById('splash-text').textContent = 'The page could not be loaded. Check the connection, then load the page again.';
+    }, true);
+  </script>
 </head>
 <body>
-  <header id="bar">
+  <div id="splash">
+    <div id="splash-card">
+      <svg id="splash-name" viewBox="236 40 720 154" width="380" height="81" aria-hidden="true"><g transform="translate(246 52) scale(1)" fill="none" stroke="#ffffff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M0 10H24a20.5 20.5 0 0 1 0 41H0M24 51a24.5 24.5 0 0 1 0 49H0V10"/><path transform="translate(78 0)" d="M0 70H60A30 30 0 1 0 51 91"/><path transform="translate(167 0)" d="M0 70H60A30 30 0 1 0 51 91"/><path transform="translate(256 0)" d="M0 40V130M0 70a30 30 0 1 1 60 0a30 30 0 1 1 -60 0"/></g><g transform="translate(614 52) scale(1)" fill="none" stroke="#ffffff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M0 10H64M32 10V100"/><path transform="translate(81 0)" d="M0 70a30 30 0 1 1 60 0a30 30 0 1 1 -60 0"/><path transform="translate(170 0)" d="M0 40L18 100L37 46L56 100L74 40"/><path transform="translate(273 0)" d="M0 40V100M0 67a27 27 0 0 1 54 0V100"/></g></svg>
+      <div id="throbber" aria-hidden="true">
+        <div><svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="82" stroke="#8f9bc9" stroke-width="34"/><circle cx="100" cy="100" r="82" stroke="#232a4a" stroke-width="29"/><circle cx="100" cy="100" r="82" stroke="#fff" stroke-width="2.5" stroke-dasharray="12.9 12.86"/></svg></div>
+        <div class="round"><svg viewBox="0 0 200 200"><g transform="translate(100 18)"><rect x="-15" y="-9" width="30" height="18" rx="6" fill="#e2542f"/><rect x="-9" y="-7" width="17" height="14" rx="3" fill="#cfe8f5"/><rect x="-6" y="-7" width="10" height="14" rx="2" fill="#e2542f"/><path d="M13.5-6v3M13.5 3v3" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/></g></svg></div>
+        <div class="beep"><svg viewBox="14 17 212 212" fill="none" stroke="#ffd166" stroke-width="13" stroke-linecap="round"><path d="M27 84q-14 26 0 52M213 84q14 26 0 52"/></svg></div>
+        <div class="face"><svg viewBox="14 17 212 212"><rect x="56" y="168" width="32" height="42" rx="12" fill="#8f9bc9"/><rect x="152" y="168" width="32" height="42" rx="12" fill="#8f9bc9"/><path d="M82 36H158Q170 36 174 48L184 104H56L66 48Q70 36 82 36Z" fill="#e2542f"/><path d="M89 52H151Q156 52 158 57L169 96H71L82 57Q84 52 89 52Z" fill="#cfe8f5"/><rect x="44" y="88" width="152" height="100" rx="30" fill="#e2542f"/><circle cx="82" cy="126" r="22" fill="#ffffff"/><circle cx="158" cy="126" r="22" fill="#ffffff"/><circle cx="86" cy="126" r="11" fill="#343f6e"/><circle cx="154" cy="126" r="11" fill="#343f6e"/><circle cx="90" cy="121" r="4" fill="#ffffff"/><circle cx="158" cy="121" r="4" fill="#ffffff"/><path d="M100 157q20 17 40 0" stroke="#ffffff" stroke-width="9" stroke-linecap="round" fill="none"/></svg></div>
+      </div>
+      <p id="splash-text" role="status">Loading…</p>
+    </div>
+  </div>
+  <link rel="stylesheet" href="./src/style.css">
+  <header id="bar" inert>
     <h1><img src="./src/images/logo.svg" alt="Beep Town" width="162" height="36"></h1>
     <nav id="menus" aria-label="Menus">
       <div class="menu driving">
@@ -78,7 +125,7 @@
       </div>
     </div>
   </header>
-  <main>
+  <main inert>
     <section id="editor" class="driving" aria-label="Your program"></section>
     <div id="divider" class="driving" role="separator" tabindex="0" aria-label="Line between the blocks and the world" title="Drag to change the sizes. Double-click to put it back." aria-valuemin="10" aria-valuemax="90"></div>
     <section id="world" aria-label="Your car">
@@ -142,7 +189,7 @@
         </div>
         <button id="sound" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="speaker" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
         <button id="full" type="button"><svg class="more" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="less" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
-        <p id="notice" role="status">Loading…</p>
+        <p id="notice" role="status" hidden></p>
       </div>
       <div id="controls" class="driving">
         <button id="drive" type="button" class="primary icon" data-does="drive" aria-label="Drive" title="Drive" disabled><svg class="drive" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg><svg class="pause" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><svg class="stop" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
