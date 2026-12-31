@@ -638,7 +638,7 @@ Every vehicle has its own engine sound. All but one are made from recordings of 
 - The page also makes a sound for each vehicle from its cylinders and exhaust note, and makes the tyres. It has sirens of its own too, which play only if a recording has not arrived. These are chosen to be believable. They are not measurements of real vehicles.
 - Vehicles that share a recording are set apart by pitch. An idling engine sounds wrong when played much faster, so its pitch rises more gently than the revs. The page's own sound plays if a recording cannot be downloaded.
 
-The recordings are all [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from Freesound:
+The recordings are all [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from Freesound, which the About box credits:
 
 | Vehicle | File in `public/sounds` | Made from |
 |---|---|---|

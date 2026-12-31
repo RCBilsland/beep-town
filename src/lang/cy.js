@@ -388,6 +388,7 @@ export default {
   'Produced by Robert C Bilsland, CTO of COCO Software. Built using Claude Code.': 'Cynhyrchwyd gan Robert C Bilsland, CTO COCO Software. Adeiladwyd gan ddefnyddio Claude Code.',
   'The 3D assets are from Kenney (www.kenney.nl).': 'Daw’r asedau 3D gan Kenney (www.kenney.nl).',
   'The blocks are built with Blockly (www.blockly.com).': 'Mae’r blociau wedi’u hadeiladu gyda Blockly (www.blockly.com).',
+  'The vehicle, train and siren sounds are from Freesound (www.freesound.org).': 'Daw synau’r cerbydau, y trenau a’r seirenau o Freesound (www.freesound.org).',
   'Open source licences': 'Trwyddedau cod agored',
   'Land': 'Tir',
   'Countryside|land': 'Cefn gwlad',
