@@ -390,6 +390,7 @@ export default {
   'The 3D assets are from Kenney (www.kenney.nl).': 'Die 3D-Modelle stammen von Kenney (www.kenney.nl).',
   'The blocks are built with Blockly (www.blockly.com).': 'Die Blöcke wurden mit Blockly erstellt (www.blockly.com).',
   'The vehicle, train and siren sounds are from Freesound (www.freesound.org).': 'Die Geräusche der Fahrzeuge, Züge und Sirenen stammen von Freesound (www.freesound.org).',
+  'Privacy': 'Datenschutz',
   'Open source licences': 'Open-Source-Lizenzen',
   'Land': 'Landschaft',
   'Countryside|land': 'Auf dem Land',

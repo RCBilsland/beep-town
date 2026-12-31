@@ -11,6 +11,9 @@ header .button { border-color: #fff; }
 button:hover, .button:hover { filter: brightness(0.94); }
 :focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
 main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 60px; }
+footer { max-width: 1120px; margin: 0 auto; padding: 0 20px 30px; }
+.note { max-width: 800px; }
+.note h2 { margin-top: 32px; }
 main:focus, h2:focus { outline: none; }
 h1 { margin: 0 0 8px; font-size: 1.9rem; line-height: 1.2; }
 h2 { margin: 0 0 12px; font-size: 1.45rem; line-height: 1.25; }
