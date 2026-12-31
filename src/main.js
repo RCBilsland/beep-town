@@ -330,11 +330,13 @@ const looking = setUpLooking(LOOKS, () => view?.mode === 'driver');
 const glancing = new Glancing();
 $('glance').checked = (store.get('glance') ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on')) !== 'off';
 $('glance').onchange = (e) => store.set('glance', e.target.checked ? 'on' : 'off');
-$('sound').checked = sound.on;
-$('sound').onchange = (e) => {
-  store.set('sound', e.target.checked ? 'on' : 'off');
-  sound.set(e.target.checked);
+const showSound = () => $('sound').setAttribute('aria-pressed', String(sound.on));
+$('sound').onclick = () => {
+  sound.set(!sound.on);
+  store.set('sound', sound.on ? 'on' : 'off');
+  showSound();
 };
+showSound();
 $('units').value = metric ? 'kmh' : 'mph';
 $('units').onchange = (e) => {
   const { state, sure } = convertProgram(save(workspace), e.target.value === 'kmh');

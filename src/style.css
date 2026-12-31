@@ -71,10 +71,11 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(220px
 #stage { position: relative; flex: 1; min-height: 160px; overflow: hidden; background: #bfdef2; }
 #canvas { display: block; position: absolute; inset: 0; }
 #notice {
-  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 104px);
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 196px);
   padding: 6px 14px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 600; text-align: center;
 }
 #stage.inside #notice { top: 21%; }   /* just below the mirror, whose place depends on the height of the picture */
+@container (max-width: 480px) { #notice { top: 52px; max-width: calc(100% - 20px); } }   /* below the buttons, as there is little room between them */
 #notice.good { background: var(--good); }
 #notice.bad { background: var(--bad); }
 #bubble {
@@ -150,9 +151,12 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #notice progress::-webkit-progress-value { border-radius: 3px; background: #ffd23f; }
 #notice progress::-moz-progress-bar { border-radius: 3px; background: #ffd23f; }
 #notice .slow { display: block; font-weight: 400; }
-#full { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 38px; min-height: 38px; padding: 0; border: 0; background: rgb(35 42 74 / 0.6); color: #fff; }
-#full:hover { background: rgb(35 42 74 / 0.85); }
-#full svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#full, #sound { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 38px; min-height: 38px; padding: 0; border: 0; background: rgb(35 42 74 / 0.6); color: #fff; }
+#sound { right: 52px; }
+#full:hover, #sound:hover { background: rgb(35 42 74 / 0.85); }
+#full svg, #sound svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#sound .speaker { fill: currentColor; }
+#sound[aria-pressed="true"] .cross, #sound:not([aria-pressed="true"]) .waves { display: none; }
 #full[data-on="true"] .more, #full:not([data-on="true"]) .less { display: none; }
 #world.filling { position: fixed; inset: 0; z-index: 101; width: 100%; height: 100%; background: var(--paper); }   /* above the block menu and the other menus */
 /* the views, whose choices pop out from a button at the top left */
@@ -198,7 +202,7 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 .look[aria-pressed="true"] { background: #ffd23f; color: var(--ink); }
 #values-drawer.open ~ #look-left { left: 54px; top: 8px; }   /* out of the way of the panels */
 #map-drawer.open ~ #look-right { top: max(52px, min(45%, 100cqh - var(--map-size) - 84px)); }
-@container (max-height: 270px) { #stage .look { top: 8px; } #look-left { left: 54px; } #look-right { right: 52px; } }
+@container (max-height: 270px) { #stage .look { top: 8px; } #look-left { left: 54px; } #look-right { right: 96px; } }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-panel { transition: none; } }
 #log { overflow-y: auto; list-style: none; font-size: 0.85rem; flex: 1; }
 #log li { padding: 2px 0; border-bottom: 1px solid var(--paper); }
@@ -319,8 +323,9 @@ textarea { width: 100%; margin: 10px 0; font: 13px/1.5 ui-monospace, monospace; 
   #cars-drawer { top: 4px; }
   #cars { max-height: calc(100cqh - 12px); }
   #cars-drawer:not([hidden]) ~ #full { right: 38px; }
+  #cars-drawer:not([hidden]) ~ #sound { right: 82px; }
   #stage:has(#cars-drawer:not([hidden])) #map-zoom { right: 40px; }
-  #cars-drawer:not([hidden]) ~ #look-right { right: 82px; }
+  #cars-drawer:not([hidden]) ~ #look-right { right: 126px; }
 }
 #cars-list { list-style: none; }
 #cars-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; padding: 4px 0; }

@@ -625,7 +625,7 @@ The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, chang
 
 ## Sound
 
-Every vehicle has its own engine sound. All but one are made from recordings of real engines. The page makes up the future racer's, as there is nothing like it to record: a throbbing hum, a shimmering chord and a turbine's whistle. Untick **Sound** in the Settings menu to turn it off. The choice is remembered on that device.
+Every vehicle has its own engine sound. All but one are made from recordings of real engines. The page makes up the future racer's, as there is nothing like it to record: a throbbing hum, a shimmering chord and a turbine's whistle. Press the speaker at the top right of the picture, beside the full screen button, to turn it off or on. The choice is remembered on that device.
 
 - No two vehicles sound the same: each has its own recording or pitch, gears and range of revs. The sound follows the gear the car is really in, automatic or manual. It rises with speed, drops as it changes gear, and is louder when gaining speed.
 - Sounds come from where each vehicle is, as heard from the current view: left or right, louder when close, and slightly higher in pitch when approaching. In the driver's seat, the windows muffle them. From above and in the whole map view, they are quieter.
