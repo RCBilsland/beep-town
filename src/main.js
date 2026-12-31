@@ -1251,6 +1251,11 @@ addEventListener('beforeunload', (e) => { if (town?.link.hosting) e.preventDefau
 // ---- about ----
 
 $('about-version').textContent = t('Version {number}', { number: version });
+// the addresses are links in every language, without being separate phrases to translate
+for (const p of document.querySelectorAll('#about .logos p')) {
+  const [before, address, after] = p.textContent.split(/(www\.[\w.-]*\w)/);
+  if (address) p.replaceChildren(before, Object.assign(document.createElement('a'), { href: `https://${address}/`, target: '_blank', rel: 'noopener', textContent: address }), after);
+}
 $('about-open').onclick = () => $('about').showModal();
 
 // ---- speed test ----
