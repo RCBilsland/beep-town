@@ -60,6 +60,6 @@ title: What do the numbers under the map mean?
 - **Speed limit** is the fastest it may go here
 - **Over the limit** is how many seconds it has spent going too fast
 
-The limit is 40 mph on most of these roads, but it drops to 20 mph in some places.
+The limit is 40 mph on most of these roads, but it drops to 30 mph or 20 mph in some places.
 
 --- /collapse ---

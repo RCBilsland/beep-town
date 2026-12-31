@@ -8,7 +8,6 @@ import { PATH, isSolved, projectCalled, readSolved } from '../src/path.js';
 import { readProject, readYaml, toHtml } from '../src/markup.js';
 import { challengesOn, faults, progress } from '../src/challenges.js';
 import { mapFor } from '../src/sim/maps.js';
-import { crossingAt } from '../src/sim/railways.js';
 import { isCode } from '../src/sim/maps.js';
 import { showCode, tidyCode } from '../src/sim/mapcode.js';
 import { Sim } from '../src/sim/sim.js';
@@ -169,12 +168,16 @@ test('Station taxi: each step does what its text says', () => {
   assert.deepEqual([watch('resources/starter.json', 40).car.trip.stops, mapFor('railway').railways.crossings.length], [[], 7], 'step 2');
   for (const model of ['taxi', 'van', 'tractor-shovel', 'firetruck']) {
     let waited = 0;
-    const taxi = watch('solutions/1-catch.json', 90, model, (sim, car) => {
-      const near = sim.map.railways.crossings.some((c) => Math.hypot(c.x - car.x, c.z - car.z) < 4 && crossingAt(c, sim.time).state !== 'open');
-      if (near && car.speed < 0.05) waited ||= sim.time;
+    let said = 0;
+    // not just any stop near a crossing, as that may be a queue
+    const taxi = watch('resources/crossing-message.json', 200, model, (sim, car) => {
+      if (car.sensors.shut < 2 && car.speed < 0.05) waited ||= sim.time;
+      if (car.said === 'Waiting for the train') said ||= sim.time;
     });
     assert.ok(taxi.solved.catch <= 65, `step 3: about a minute (${model})`);
-    assert.ok(taxi.solved.trains <= 90 && waited > 0, `step 4: it waits at a level crossing, and goes over four (${model})`);
+    assert.ok(taxi.solved.trains <= 90, `step 4: it goes over four level crossings in about a minute (${model})`);
+    assert.ok(waited > 0 && waited < 200, `step 4: it waits at a closed one within about three minutes (${model})`);
+    assert.ok(said > 0 && said <= waited + 1, `step 4: it says why (${model})`);
     assert.equal(wrong(taxi), 0, model);
   }
   let mistakes = 0;

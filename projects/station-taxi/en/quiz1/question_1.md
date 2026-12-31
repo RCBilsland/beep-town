@@ -3,7 +3,7 @@
 legend: Question 1 of 3
 ---
 
-A train is coming and the barriers are down. Which rule stops your taxi?
+A train is coming and the barriers are down. A taxi has only these three rules, and each one has a `brake`{:class="labdrive"} block inside. Which rule stops it?
 
 --- choices ---
 
@@ -11,7 +11,7 @@ A train is coming and the barriers are down. Which rule stops your taxi?
 
   --- feedback ---
 
-  That rule is for traffic lights at junctions. How does your taxi find out that something is in its way?
+  That rule is for traffic lights at junctions. How does the taxi find out that something is in its way?
 
   --- /feedback ---
 
@@ -27,7 +27,7 @@ A train is coming and the barriers are down. Which rule stops your taxi?
 
   --- feedback ---
 
-  That rule is for junctions. Which rule was glowing while your taxi waited?
+  That rule is for junctions. Which rule made your own taxi stop at the barrier?
 
   --- /feedback ---
 

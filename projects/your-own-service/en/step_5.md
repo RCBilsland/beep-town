@@ -96,6 +96,7 @@ title: Level crossings and single track roads
 ---
 
 - `whenever a car ahead is close`{:class="labrules"} stops for the barriers at a level crossing
+- `whenever a level crossing is closed`{:class="labrules"} can tell your passengers why they are waiting. Put it above your other rules that say something
 - `whenever I must give way`{:class="labrules"} waits for your turn on a single track road
 
 --- /collapse ---
