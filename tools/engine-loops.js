@@ -161,7 +161,7 @@ for (const [name, { source, model, from, seconds, match }] of Object.entries(SIR
   console.log(`${name}: seconds ${(loop.length / HZ).toFixed(5)}, gain ${Math.min(MOST, wanted / strength(loop) / gain).toFixed(2)}`);
 }
 
-// ---- trains and level crossings ----
+// ---- trains, level crossings and crashes ----
 
 // `above` leaves out the rumble of wind and traffic below that note, in Hz. `even` is for a train that was
 // going past: it keeps the loudness level over that many seconds. `beat` is the time between puffs of steam, or
@@ -176,6 +176,7 @@ const RAIL_CUTS = {
   'crossing-alarm': { source: '712799', from: 23.05, seconds: 1.05, above: 1500, cycle: 0.525 },
   'train-horn': { source: '278176', from: 11.4, seconds: 2.4, above: 220, once: true },
   'steam-whistle': { source: '71778', from: 0.35, seconds: 2.85, above: 350, once: true },
+  crash: { source: '237375', from: 0.27, seconds: 2.6, above: 40, once: true },
 };
 const STEADY = 0.2;                      // how strong each one is, once its `gain` is applied
 

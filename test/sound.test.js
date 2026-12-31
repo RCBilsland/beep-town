@@ -3,8 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, hurry, soar, RATE, engineLoop, roadLoop, sirenLoop, loopRevs, heard, loudness, shift, sirenOn } from '../src/engines.js';
+import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, hurry, soar, RATE, crashLoudness, engineLoop, roadLoop, sirenLoop, loopRevs, heard, loudness, shift, sirenOn } from '../src/engines.js';
 import { RAIL, alarmsHeard, hornDue, hornOf, railSounds, trainSound, trainsHeard } from '../src/railsounds.js';
+import { Sim, TICK } from '../src/sim/sim.js';
 import { MAP_LIST, mapFor } from '../src/sim/maps.js';
 import { crossingAt, trainsAt } from '../src/sim/railways.js';
 import { nextGear, revsAt, topSpeed } from '../src/sim/gearbox.js';
@@ -211,4 +212,53 @@ test('the volume goes from silent to full, always upwards', () => {
   assert.equal(loudness(0), 0);
   assert.equal(loudness(1), 1);
   for (let v = 5; v <= 100; v += 5) assert.ok(loudness(v / 100) > loudness((v - 5) / 100));
+});
+
+/** A car that drives straight on whatever happens, and everything it bumps into, by the number of each crash. */
+function crashInto(mph, seconds = 12, place = null) {
+  const sim = new Sim();
+  const car = sim.addCar({ name: 'A' });
+  const crashes = new Map();
+  if (place) place(sim, car);
+  for (let i = 0; i < seconds / TICK; i++) {
+    Object.assign(car.command, { mph, steer: 0 });
+    sim.tick();
+    for (const v of sim.vehicles) if (v.crash) crashes.set(v.crash.id, v.crash);
+  }
+  return { sim, car, crashes: [...crashes.values()] };
+}
+
+test('a crash makes one sound, and a faster one is louder', () => {
+  const behind = (sim, car) => {       // another car stands still in front
+    const other = sim.traffic[0];
+    sim.traffic = [other];
+    Object.assign(other, { x: car.x + Math.sin(car.heading) * 0.9, z: car.z + Math.cos(car.heading) * 0.9, heading: car.heading });
+    sim.tick = ((tick) => () => { const { x, z, heading } = other; tick(); Object.assign(other, { x, z, heading, speed: 0 }); })(sim.tick.bind(sim));
+  };
+  const slow = crashInto(12, 8, behind);
+  const fast = crashInto(40, 8, behind);
+  for (const { crashes, car } of [slow, fast]) {
+    assert.equal(crashes.length, 1, 'once, though it keeps pushing');
+    assert.ok(car.lap.bumps >= 1);
+  }
+  assert.ok(fast.crashes[0].speed > slow.crashes[0].speed);
+  assert.ok(crashLoudness(fast.crashes[0].speed) > crashLoudness(slow.crashes[0].speed));
+  assert.ok(crashLoudness(0) > 0.1 && crashLoudness(10) === 1);
+});
+
+test('a car that hits something at the side of the road makes a sound too', () => {
+  const { crashes, car } = crashInto(30);
+  assert.ok(car.lap.bumps > 0);
+  assert.ok(crashes.length > 0 && crashes.length <= car.lap.bumps + 1, `${crashes.length} for ${car.lap.bumps} bumps`);
+  assert.ok(crashes.every(({ speed }) => speed > 0));
+});
+
+test('nothing crashes while nobody bumps, and starting again forgets the last one', () => {
+  const { sim, car } = crashInto(30);
+  assert.ok(car.crash);
+  const { id } = car.crash;
+  sim.reset();
+  assert.ok(sim.vehicles.every((v) => v.crash === null));
+  assert.ok(sim.lastCrash >= id, 'the next one has a new number');
+  assert.ok(existsSync('public/sounds/crash.mp3'));
 });

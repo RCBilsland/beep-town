@@ -180,7 +180,7 @@ class Town {
       here: this.drivers.filter((m) => m.stream).length,
       vehicles: sim.vehicles.map((v) => ({
         id: v.id, name: v.name, model: v.model, paint: v.paint ?? null, x: round(v.x), z: round(v.z), heading: round(v.heading), speed: round(v.speed),
-        steer: round(v.steer), roll: round(v.roll), road: v.road, signal: v.signal, slowing: v.slowing, lights: v.lights, gear: v.gear, manual: v.manual,
+        steer: round(v.steer), roll: round(v.roll), road: v.road, signal: v.signal, slowing: v.slowing, lights: v.lights, gear: v.gear, manual: v.manual, crash: v.crash && { id: v.crash.id, speed: round(v.crash.speed) },
       })),
     };
     const shared = JSON.stringify(all).slice(0, -1);

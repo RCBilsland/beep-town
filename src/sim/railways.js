@@ -12,7 +12,7 @@
 import { middleOf, Path } from './road.js';
 
 export const RAIL_Y = 0.203;              // where the wheels rest
-const PACE = 1.4;                         // squares a second, about 38 mph
+export const PACE = 1.4;                         // squares a second, about 38 mph
 const PITCH = 0.37;                       // from one vehicle to the next
 const HALF = 0.17;                        // half the length of one
 const WIDE = 0.075;                       // and half the width

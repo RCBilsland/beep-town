@@ -636,6 +636,7 @@ Every vehicle has its own engine sound. All but one are made from recordings of 
 - **Trains** have an engine sound at the front and wheels that are heard from whichever part of the train is closest. Steam, goods, timber, electric and bullet trains all sound different. The 2 nearest are played, up to 26 squares away.
 - A train sounds its horn 3 seconds before a level crossing, or its whistle if it is a steam train. Where crossings are close together, it waits at least 15 seconds before the next.
 - **Level crossings** sound an alarm from when the lights come on until they go out. The two notes were recorded at a crossing in Norfolk.
+- **Crashes** make a sound where they happen, louder when faster: vehicles that hit each other, and cars that hit a tree, a building or a train. Each bump is heard once, even if the vehicles stay pressed together.
 - It is silent while paused or while the page is hidden. Browsers allow sound only after the first click or key press.
 - The page also makes a sound for each vehicle from its cylinders and exhaust note, and makes the tyres. It has sirens of its own too, which play only if a recording has not arrived. These are chosen to be believable. They are not measurements of real vehicles.
 - Vehicles that share a recording are set apart by pitch. An idling engine sounds wrong when played much faster, so its pitch rises more gently than the revs. The page's own sound plays if a recording cannot be downloaded.
@@ -667,6 +668,7 @@ The recordings are all [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
 | Train horn | `train-horn.mp3` | [Locomotive Horn (whistle)](https://freesound.org/people/kangaroovindaloo/sounds/278176/) by kangaroovindaloo |
 | Steam whistle | `steam-whistle.mp3` | [Steam Whistle](https://freesound.org/people/Bidone/sounds/71778/) by Bidone |
 | Level crossings | `crossing-alarm.mp3` | [Train passing at level crossing](https://freesound.org/people/TheGeckoGeek/sounds/712799/) by TheGeckoGeek |
+| Crashes | `crash.mp3` | [Car Crash](https://freesound.org/people/squareal/sounds/237375/) by squareal |
 
 To add another, put the original in `audio-sources` (too large for git), describe the part to use in `tools/engine-loops.js`, and run `node tools/engine-loops.js`. It needs ffmpeg. Then add the file, with the seconds, revs and gain it prints, to `RECORDED` in `src/engines.js`, or to `RAIL` in `src/railsounds.js` for a train or crossing, or to `RECORDED_SIRENS` for a siren.
 

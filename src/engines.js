@@ -223,6 +223,9 @@ export function heard(vehicles, [x, , z], most) {
 /** How strong to make the sound for a volume from 0 to 1, so that half way sounds about half as loud. */
 export const loudness = (volume) => volume ** 1.7;
 
+/** How loud a crash is, up to 1, for how fast it was in squares a second. Even a gentle one can be heard. */
+export const crashLoudness = (speed) => Math.min(1, 0.25 + speed / 1.6);
+
 /** How a sound's pitch shifts as it comes closer (above 1) or goes away (below 1). `closing` is in metres a second. */
 export function shift(closing) {
   const limited = Math.max(-40, Math.min(40, closing));

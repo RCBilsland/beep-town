@@ -2,7 +2,7 @@
 // where the vehicle is, and the trains and level crossings. Browsers allow sound only after a click or a key press.
 
 import { MPH } from './sim/sim.js';
-import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, RATE, hurry, soar, engineLoop, roadLoop, sirenLoop, loopRevs, heard, loudness, shift, sirenOn } from './engines.js';
+import { ENGINES, RECORDED, RECORDED_SIRENS, LEAD, SIRENS, RATE, crashLoudness, hurry, soar, engineLoop, roadLoop, sirenLoop, loopRevs, heard, loudness, shift, sirenOn } from './engines.js';
 import { RAIL, alarmsHeard, hornDue, hornOf, railSounds, trainsHeard } from './railsounds.js';
 import { nextGear, revsAt, topSpeed } from './sim/gearbox.js';
 
@@ -25,6 +25,7 @@ export class Sound {
     this.trains = new Map();
     this.alarms = new Map();
     this.horns = new Map();              // when each train last sounded its own
+    this.crashes = new WeakMap();        // the last one of each vehicle
     this.since = 0;
     const wake = () => this.#wake();
     for (const event of ['pointerup', 'keydown']) document.addEventListener(event, wake);
@@ -149,6 +150,7 @@ export class Sound {
     const now = this.context.currentTime;
     const ease = (param, value, by = SMOOTH) => param.setTargetAtTime(value, now, by);
     const audible = this.on && playing;
+    const crashed = this.#crashed(vehicles);   // also while silent, so that old ones are not heard later
     ease(this.master.gain, audible ? LOUDNESS * loudness(this.volume) : 0);
     if (!audible) {
       for (const voice of this.voices.values()) this.#end(voice);
@@ -168,6 +170,7 @@ export class Sound {
       if (!this.voices.has(v)) this.voices.set(v, this.#start(v));
       this.#follow(v, this.voices.get(v), ears, passed, ease);
     }
+    for (const v of crashed) this.#once('crash', v, 1.2, crashLoudness(v.crash.speed), 0.94 + Math.random() * 0.12);
     if (railways !== this.railways) {    // another map
       this.#quietRailways();
       this.horns.clear();
@@ -216,15 +219,27 @@ export class Sound {
     place.positionZ.value = z;
   }
 
-  #horn(name, spot) {
+  /** A horn, a whistle or a crash: a recording that plays once, from one place. */
+  #once(name, spot, refDistance, level, playbackRate = 1) {
     const buffer = this.#file(name);
     if (!buffer) return;
-    const place = this.#place(2, 1.1);
+    const place = this.#place(refDistance, 1.1);
     this.#put(place, spot);
-    const source = new AudioBufferSourceNode(this.context, { buffer });
-    source.connect(new GainNode(this.context, { gain: RAIL[name].level })).connect(place);
+    const source = new AudioBufferSourceNode(this.context, { buffer, playbackRate });
+    source.connect(new GainNode(this.context, { gain: level })).connect(place);
     source.onended = () => place.disconnect();
     source.start();
+  }
+
+  /** The vehicles that have bumped into something since this was last asked. */
+  #crashed(vehicles) {
+    this.#file('crash');                 // ready for the first
+    return vehicles.filter((v) => {
+      const id = v.crash?.id ?? null;
+      const last = this.crashes.get(v);
+      this.crashes.set(v, id);
+      return !v.off && id !== null && last !== undefined && id !== last;
+    });
   }
 
   #rail(railways, time, ears, passed, ease) {
@@ -249,7 +264,7 @@ export class Sound {
       const now = this.context.currentTime;
       if (hornDue(railways, id, time) && now - (this.horns.get(id) ?? -Infinity) > HORN_GAP) {
         this.horns.set(id, now);
-        this.#horn(hornOf(sound), engine);
+        this.#once(hornOf(sound), engine, 2, RAIL[hornOf(sound)].level);
       }
     }
     const alarms = alarmsHeard(railways, time, ears, TRAINS);

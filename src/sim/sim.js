@@ -9,7 +9,7 @@ import { VEHICLES } from './vehicles.js';
 import { KEEP, mirrorText, opposite } from './sides.js';
 import { overlap, rayHit } from './outline.js';
 import { isRed, lightAt } from './lights.js';
-import { crossingAt, pushFromTrain, trainsAt } from './railways.js';
+import { crossingAt, PACE, pushFromTrain, trainsAt } from './railways.js';
 import { limitAt } from './signs.js';
 import { limitIn, unitOf } from './units.js';
 import { run, runRules, steerItself, usual } from './interpreter.js';
@@ -31,6 +31,7 @@ const OFF_ROAD_SPEED = 0.4;
 
 const CRUISE = 0.75;                    // traffic speed, about 20 mph
 const TOUCH = 0.0005;                   // overlap that counts as contact
+const KNOCK = 0.12;                     // how fast a bump must be to make a sound, about 3 mph
 const PAUSE = 1.5;                      // seconds a car waits after a bump
 // Some traffic uses the side roads. Each car works through its own list of turns and exits.
 const TOWN = {
@@ -125,6 +126,7 @@ export class Sim {
     this.traffic.forEach((c, i) => { c.plan = map === 'town' ? TOWN[c.model] : ROUTES[i % ROUTES.length]; });
     this.numbers = new WeakMap();       // so that programs can tell vehicles apart
     this.lastNumber = 0;
+    this.lastCrash = 0;                 // never goes back, so that each crash is heard once
     this.cars = [];                     // cars driven by programs; any number can share the world
     this.reset();
   }
@@ -222,7 +224,7 @@ export class Sim {
     this.callCount = 0;
     this.nextCall = FIRST_CALL;
     for (const c of this.traffic) {
-      Object.assign(c, { speed: CRUISE, gap: Infinity, passed: 0, unclear: 0, wait: 0, roll: 0, steer: 0, signal: null, turned: 0, exited: 0, lights: false, attending: false, steps: null, side: 0, lean: 0, aim: 0, holding: false, movedAt: 0 });
+      Object.assign(c, { speed: CRUISE, gap: Infinity, passed: 0, unclear: 0, wait: 0, roll: 0, steer: 0, crash: null, signal: null, turned: 0, exited: 0, lights: false, attending: false, steps: null, side: 0, lean: 0, aim: 0, holding: false, movedAt: 0 });
       this.#startTraffic(c, this.map.lanes[c.lane].length * c.part + this.trafficShift);
     }
     for (const car of this.cars) this.#resetCar(car);
@@ -291,7 +293,7 @@ export class Sim {
       sensors: {}, radar: null, laneView: null,
       started: false, ran: [], path: '', log: [], said: null, saidUntil: 0, error: null,
       trip: newTrip(),
-      touching: false, lapLane: null, lapS: 0,
+      crash: null, touching: false, lapLane: null, lapS: 0,
       lap: { distance: 0, start: this.time, bumps: 0, offRoad: 0, pushedIn: 0, heldUp: 0, speeding: 0, jumped: 0 }, laps: [],
     });
   }
@@ -1213,9 +1215,21 @@ export class Sim {
     this.#countLap(car);
   }
 
+  /** Notes a bump for others to hear: which one it is, and how fast it was. Pushing on at the same place is not another. */
+  #crash(v, speed) {
+    if (speed < KNOCK || (v.crash && Math.hypot(v.x - v.crash.x, v.z - v.crash.z) < CAR_LENGTH / 2)) return;
+    v.crash = { id: ++this.lastCrash, speed, x: v.x, z: v.z };
+  }
+
+  /** How fast two vehicles come together, or slide past each other. */
+  #impact(a, b) {
+    return Math.hypot(a.speed * Math.sin(a.heading) - b.speed * Math.sin(b.heading), a.speed * Math.cos(a.heading) - b.speed * Math.cos(b.heading));
+  }
+
   #pushFromSolids(car) {
     let px = 0;
     let pz = 0;
+    let train = false;
     for (const [along, radius] of body(VEHICLES[car.model])) {
       const p = this.map.pushOut(car.x + Math.sin(car.heading) * along, car.z + Math.cos(car.heading) * along, radius, car.up);
       px += p[0];
@@ -1225,6 +1239,7 @@ export class Sim {
         if (!q) continue;
         px += q[0];
         pz += q[1];
+        train = true;
       }
     }
     const d = Math.hypot(px, pz);
@@ -1234,6 +1249,7 @@ export class Sim {
     car.z += pz * k;
     // lose the part of the speed that drives into the obstacle
     const into = -(px * Math.sin(car.heading) + pz * Math.cos(car.heading)) / d;
+    if (!car.touching) this.#crash(car, train ? PACE : car.speed * into);
     if (into > 0) car.speed *= 1 - into;
     return true;
   }
@@ -1244,6 +1260,7 @@ export class Sim {
       if (v === car || Math.hypot(v.x - car.x, v.z - car.z) > 0.6 || this.#levelsApart(car, v)) continue;
       const after = overlap(car, v);
       if (after > TOUCH && after > overlap({ ...from, model: car.model }, v)) {
+        if (!car.touching) this.#crash(car, this.#impact(car, v));
         Object.assign(car, from, { speed: 0, wait: PAUSE });
         v.speed = 0;
         v.wait = Math.max(v.wait, PAUSE / 2);   // the other car moves away first
@@ -1420,6 +1437,7 @@ export class Sim {
       if (this.#levelsApart(c, car)) continue;
       const after = overlap(c, car);
       if (after > TOUCH && after > overlap(from, car)) {
+        this.#crash(c, this.#impact(c, car));
         Object.assign(c, from, { going, speed: 0, wait: PAUSE });
         return;
       }
