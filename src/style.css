@@ -110,7 +110,7 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #challenge li.no::before { content: "✗ "; color: var(--bad); }
 #challenge #g-best::before { content: "★ "; }
 #why { display: flex; flex-direction: column; min-height: 0; }
-#stage { container-type: size; --map-size: max(110px, min(240px, 40cqw, 100cqh - 130px)); }
+#stage { container-type: size; --map-size: max(110px, min(240px, 40cqw, 100cqh - 130px)); --look-top: max(52px, min(45cqh, 100cqh - 224px)); }
 .drawer {
   position: absolute; left: 0; top: 72px; bottom: 8px; display: flex; align-items: flex-end;
   transform: translateX(calc(-100% + 30px)); transition: transform 0.22s ease-out; pointer-events: none;
@@ -210,7 +210,10 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #look-right { right: 8px; }
 .look:hover { background: rgb(35 42 74 / 0.85); }
 .look[aria-pressed="true"] { background: #ffd23f; color: var(--ink); }
-#values-drawer.open ~ #look-left { left: 54px; top: 8px; }   /* out of the way of the panels */
+@container not (max-height: 270px) {      /* halfway up, or a little higher where the values need the room, and the values stay below it */
+  #values-drawer.open:not([hidden]) ~ #look-left { top: var(--look-top); }
+  #stage.inside #values-panel { max-height: calc(100cqh - var(--look-top) - 70px); }
+}
 #map-drawer.open ~ #look-right { top: max(52px, min(45%, 100cqh - var(--map-size) - 84px)); }
 @container (max-height: 270px) { #stage .look { top: 8px; } #look-left { left: 54px; } #look-right { right: 96px; } }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-panel { transition: none; } }
