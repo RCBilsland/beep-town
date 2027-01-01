@@ -247,7 +247,7 @@ export const CHALLENGES = [
     id: 'trains', name: 'Mind the train', maps: ['railway', 'harbour', 'industrial'],
     made: (map) => map.railways.lines.some(({ path }) => !path.closed),   // a line that leaves the map always crosses the main road
     brief: 'Go over 4 level crossings without passing the lights once the barriers are down.',
-    hint: 'Your radar sees a lowered barrier just as it sees a car. How big a gap does your car need to stop in time?',
+    hint: 'What does your car do when the barriers come down? How could you tell it to wait for the train?',
     goals: [{ text: 'Level crossings', target: 4, count: (car) => car.trip.rails }],
   },
   {

@@ -19,7 +19,7 @@ export const TICK = 1 / 60;             // seconds per movement tick
 export const THINK_EVERY = 3;           // ticks between decisions: 20 a second
 export const MPH = 27;                  // 1 unit is about 12 m, so 1 unit/s is about 27 mph
 export const CAR_LENGTH = 0.306;
-export const RADAR_LENGTHS = 8;         // how far the car sees ahead, in car lengths
+export const RADAR_LENGTHS = 8;         // how far the car sees ahead, in vehicle lengths
 const LOOK_AHEAD = 0.329;               // where the lane is measured, ahead of the back axle
 
 /** How sharply a vehicle turns for a little steering. */
@@ -60,7 +60,7 @@ const LONG = 0.19;                      // half length of vehicles that swing wi
 const UNCLEAR_LIMIT = 0.4;              // seconds of warning before driving on counts as pushing in
 const HELD_UP = 0.4;                    // someone with priority this close behind has had to slow down
 const HELD_UP_TIME = 2.5;               // seconds after pulling out in which that counts as pushing in
-export const SEE_LENGTHS = 12;          // how far away approaching vehicles are seen, in car lengths
+export const SEE_LENGTHS = 12;          // how far away approaching vehicles are seen, in vehicle lengths
 export const NOBODY = 10;               // "seconds away" when nobody is coming
 const SLOWING = 0.3;                    // losing speed faster than this counts as slowing down
 const LOG_LENGTH = 40;
@@ -90,11 +90,11 @@ const CATCH_UP = 1.7;                   // how far a car drives before one on a 
 const GIVE_UP = 45;                     // seconds before a call is dropped, if something blocks the way
 const GOOD_CALL = 25;                   // seconds to wait for a call that will go past a programmed car
 const HELP = 3;                         // seconds a programmed vehicle must stop at the scene, with lights flashing
-const NEAR_SCENE = 0.77;                // and how close, two and a half car lengths
-export const NO_EMERGENCY = 100;        // "car lengths to the emergency" when there is none
+const NEAR_SCENE = 0.77;                // and how close, two and a half vehicle lengths
+export const NO_EMERGENCY = 100;        // "vehicle lengths to the emergency" when there is none
 const STOP = 2;                         // seconds to stand still outside a place before it counts as a stop
-export const NOWHERE = 100;             // "car lengths to my destination" when there is none
-const READ = 4;                         // how close a sign is before a car takes in its warning, in car lengths
+export const NOWHERE = 100;             // "vehicle lengths to my destination" when there is none
+const READ = 4;                         // how close a sign is before a car takes in its warning, in vehicle lengths
 const SETTLE = 1.5;                     // seconds to slow down after a sign with a lower limit
 const TOO_LATE = 0.3;                   // traffic this close to a light that turns amber carries on
 const GENTLE = 1.1;                     // how hard anyone has to brake for a level crossing whose lights have just started
@@ -306,7 +306,10 @@ export class Sim {
     const range = RADAR_LENGTHS * CAR_LENGTH;
     const seen = car.edge ? this.#gapAhead(car, range) : { gap: this.#gapStraight(car, fx, fz, range), who: null };
     const barrier = this.#barrier(car, range);
-    const { gap, who } = barrier < seen.gap ? { gap: barrier, who: null } : seen;
+    const shut = barrier < Infinity ? this.#barrier(car, range, true) : Infinity;
+    // a closed level crossing is sensed by itself, but no room beyond an open one is because of the vehicles there
+    const held = barrier < seen.gap && shut === Infinity;
+    const { gap, who } = held ? { gap: barrier, who: null } : seen;
     this.#watchCrossing(car);
     car.radar = { distance: Math.min(gap, range), seen: gap < range };
     // lane camera: which way the lane centre lies, just ahead of the car
@@ -352,7 +355,7 @@ export class Sim {
     const sign = this.mirrored ? -1 : 1;  // for anything that is less than 0 on the left
     car.sensors = {
       ahead: car.radar.distance / CAR_LENGTH,
-      shut: barrier < Infinity ? Math.min(this.#barrier(car, range, true), range) / CAR_LENGTH : RADAR_LENGTHS,
+      shut: Math.min(shut, range) / CAR_LENGTH,
       mirrored: this.mirrored,
       lane: sign * limit(offset),
       mph: car.speed * MPH,
@@ -369,7 +372,7 @@ export class Sim {
       clear,
       light,
       passed: car.passed,
-      closing: gap === barrier && gap < range ? car.speed * MPH : who && gap < range ? (car.speed - who.speed * Math.cos(who.heading - car.heading)) * MPH : 0,
+      closing: held && gap < range ? car.speed * MPH : who && gap < range ? (car.speed - who.speed * Math.cos(who.heading - car.heading)) * MPH : 0,
       bend: sign * this.#bend(car),
       slope: this.#slope(car) * 100,
       time: this.time - car.since,
@@ -650,9 +653,9 @@ export class Sim {
   }
 
   /**
-   * How far the front bumper is from a level crossing where the vehicle must wait, or Infinity. A program's radar sees
-   * the barrier like anything else in the way, so a car that keeps a safe gap stops for it. A barrier also counts as down
-   * where there is not enough road beyond to get clear of the track, so that nobody stops on it, unless `shutOnly`.
+   * How far the front bumper is from a level crossing where the vehicle must wait, or Infinity. A barrier also counts
+   * as down where there is not enough road beyond to get clear of the track, so that nobody stops on it, unless `shutOnly`.
+   * A program senses a closed crossing with `shut`, and that lack of room as a vehicle ahead.
    */
   #barrier(v, range, shutOnly = false) {
     if (!v.edge || !this.map.railways.crossings.length) return Infinity;

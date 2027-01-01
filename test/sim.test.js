@@ -106,6 +106,6 @@ test('unusual values stay within limits', () => {
 
 test('the log explains a decision', () => {
   const r = run(gap().tick, { ahead: 1.4, lane: 0, mph: 20 }, {});
-  assert.deepEqual(r.reasons, ['car ahead (1.40 lengths) is less than 2']);
+  assert.deepEqual(r.reasons, ['vehicle ahead (1.40 lengths) is less than 2']);
   assert.deepEqual(r.actions, ['brake', 'follow the lane']);
 });

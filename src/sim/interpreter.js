@@ -20,7 +20,8 @@ export const STEP_LIMIT = 500;
 // how each sense is described: its phrase, and how to write its number
 const whole = (v) => Math.round(v);
 const SENSORS = {
-  ahead: [p('car ahead ({n} lengths)'), (v) => v.toFixed(2)],
+  ahead: [p('vehicle ahead ({n} lengths)'), (v) => v.toFixed(2)],
+  shut: [p('closed level crossing ({n} lengths)'), (v) => v.toFixed(2)],
   lane: [p('lane centre ({n})'), whole],
   mph: [p('my speed ({n} {unit})'), whole],
   gear: [p('my gear ({n})'), String],
@@ -93,7 +94,7 @@ const NOWHERE = 100;
 /** A place's name in a language. An address is the same in all of them. */
 const nameOf = (place, t) => (Object.hasOwn(TOWN, place) ? t(TOWN[place].name) : place);
 const NEAR = { ahead: p('vehicle ahead'), behind: p('vehicle behind'), oncoming: p('oncoming vehicle') };
-const NEAR_LIMIT = 8;                    // car lengths away when there is no such vehicle
+const NEAR_LIMIT = 8;                    // vehicle lengths away when there is no such vehicle
 const VARIABLE_LIMIT = 50;
 
 const COMPARE = {
@@ -118,7 +119,7 @@ const MATH = {
 const NEAR_LINE = 1;
 const warned = (s, of) => Boolean(s.signs?.warned.some((kind) => matches(kind, of)));
 export const SITUATIONS = {
-  close: [p('a car ahead is close'), (s, on) => (s.ahead ?? 8) < (on ? 2.5 : 2)],
+  close: [p('a vehicle ahead is close'), (s, on) => (s.ahead ?? 8) < (on ? 2.5 : 2)],
   giveWay: [p('I must give way'), (s, on) => !s.clear && (s.junction ?? 8) < (on ? 1.3 : NEAR_LINE)],
   light: [p('the traffic light says stop'), (s, on) => Boolean(s.light && s.light.state !== 'green') && (s.junction ?? 8) < (on ? 1.3 : NEAR_LINE)],
   junction: [p('a junction is near'), (s, on) => (s.junction ?? 8) < (on ? 3.5 : 3)],
@@ -411,7 +412,7 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
           const edge = sensors.mirrored ? 'right' : 'left';
           const side = room && mph < PULLING + 6 ? edge : 'middle';   // slow down first
           const giveWay = number(sensors.junction ?? 8) < 1 && !sensors.clear;
-          const stop = sensors.pulledOver || giveWay || number(sensors.ahead ?? 8) < 1.5;
+          const stop = sensors.pulledOver || giveWay || Math.min(number(sensors.ahead ?? 8), number(sensors.shut ?? 8)) < 1.5;
           command.steer = limit(number(sensors.keep?.[side]), side === 'left' ? -45 : -100, side === 'right' ? 45 : 100);
           command.side = across(side);
           command.mph = stop ? 0 : room ? PULLING : LOOKING;

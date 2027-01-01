@@ -7,7 +7,7 @@ import { MAP_LIST, mapFor } from '../src/sim/maps.js';
 import { crossingAt } from '../src/sim/railways.js';
 import { VEHICLES } from '../src/sim/vehicles.js';
 import { checkRailways } from './railway-checks.js';
-import { drive, follow, gap, jumped, speed, bumps } from './helpers.js';
+import { brake, bumps, drive, follow, gap, jumped, less, speed } from './helpers.js';
 
 const maps = MAP_LIST.map(({ id }) => mapFor(id));
 const having = maps.filter((m) => m.railways.crossings.length);
@@ -35,7 +35,7 @@ function approach(id, program, model, early, side) {
   return { sim, car, rail, edge };
 }
 
-test('a car that keeps a safe gap stops at the barrier, whatever it is and whenever it arrives', () => {
+test('a car that brakes for the distance to a closed crossing stops there, whatever it is and whenever it arrives', () => {
   for (const id of ['railway', 'desert']) {
     for (const model of Object.keys(VEHICLES)) {
       for (const early of [0, 1.5, 3, 4.5]) {
@@ -88,8 +88,45 @@ test('a car ahead does not count as a closed level crossing', () => {
   put(blocker, rail.clear + 0.3);
   drive(sim, 0.5);
   assert.equal(crossingAt(rail.crossing, sim.time).state, 'open');
-  assert.ok(car.sensors.ahead < 2, 'the radar keeps the track clear');
+  assert.ok(car.sensors.ahead < 2, 'the vehicle that leaves no room counts');
   assert.equal(car.sensors.shut, 8);
+});
+
+test('a closed level crossing does not count as a vehicle ahead, but a vehicle waiting there does', () => {
+  const rules = ['close', 'shut'].map((when) => ({ id: when, when, do: [{ id: `b${when}`, op: 'brake' }] }));
+  const program = (...some) => ({ start: [speed(25)], tick: [], auto: true, rules: rules.filter(({ when }) => some.includes(when)) });
+  const both = approach('railway', program('close', 'shut'), 'taxi', 0, 'left');
+  let waited = false;
+  drive(both.sim, 16, () => {
+    if (both.car.active.has('shut')) assert.ok(!both.car.active.has('close'), 'only one rule at the barrier');
+    if (both.car.active.has('shut') && both.car.speed < 0.05) waited = true;
+  });
+  assert.deepEqual([waited, jumped(both.car)], [true, 0]);
+  const close = approach('railway', program('close'), 'taxi', 0, 'left');
+  drive(close.sim, 12);
+  assert.equal(jumped(close.car), 1, 'the rule for vehicles does not stop it');
+  // the same for the blocks that measure distance
+  const safeGap = { tick: [{ id: 'i', op: 'if', branches: [{ when: less('ahead', 2), do: [brake] }], else: [speed(25)] }, follow] };
+  const only = approach('railway', safeGap, 'taxi', 0, 'left');
+  let sensed = 8;
+  drive(only.sim, 12, () => {
+    if (only.car.sensors.shut < 8 && !only.sim.cars.some((c) => c !== only.car)) {
+      sensed = Math.min(sensed, only.car.sensors.shut);
+      assert.deepEqual([only.car.sensors.ahead, only.car.sensors.closing], [8, 0], 'no vehicle is there');
+    }
+  });
+  assert.ok(sensed < 1, 'the crossing has a distance of its own');
+  assert.equal(jumped(only.car), 1, 'a safe gap alone does not stop it');
+  const { sim, car, rail, edge } = approach('railway', { tick: [speed(0)] }, 'taxi', 0, 'left');
+  const first = sim.addCar({ name: 'b', program: { tick: [speed(0)] } });
+  const put = (c, s) => { const [x, z] = edge.path.at(s); const { dir } = edge.path.nearest(x, z); Object.assign(c, { x, z, heading: Math.atan2(dir[0], dir[1]) }); };
+  put(first, rail.line - 0.5);
+  put(car, rail.line - 1.3);
+  while (crossingAt(rail.crossing, sim.time).state !== 'closed') sim.tick();
+  drive(sim, 0.5);
+  assert.ok(car.sensors.ahead < 2 && car.sensors.ahead < car.sensors.shut, 'the one in front is still a vehicle');
+  assert.equal(first.sensors.ahead, 8);
+  assert.ok(first.sensors.shut < 2);
 });
 
 test('ignoring the barrier is counted, and the train pushes the car aside', () => {

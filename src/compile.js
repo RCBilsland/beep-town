@@ -49,6 +49,7 @@ STATEMENTS.controls_ifelse = STATEMENTS.controls_if;
 
 const VALUES = {
   car_ahead: () => ({ op: 'ahead' }),
+  car_to_crossing: () => ({ op: 'shut' }),
   car_lane: () => ({ op: 'lane' }),
   car_mph: () => ({ op: 'mph' }),
   car_my_gear: () => ({ op: 'gear' }),

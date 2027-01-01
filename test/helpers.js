@@ -4,6 +4,8 @@ import { TICK } from '../src/sim/sim.js';
 
 export const n = (v) => ({ op: 'num', v });
 export const less = (a, v) => ({ op: 'compare', fn: 'LT', a: { op: a }, b: n(v) });
+/** A vehicle or a closed level crossing is close. */
+export const blocked = () => ({ op: 'or', a: less('ahead', 2), b: less('shut', 2) });
 export const speed = (v) => ({ id: 's', op: 'speed', v: n(v) });
 export const follow = { id: 'f', op: 'follow' };
 export const brake = { id: 'b', op: 'brake' };
@@ -11,11 +13,11 @@ export const turn = (way) => ({ id: 't', op: 'turn', way });
 export const exit = (k) => ({ id: 'e', op: 'exit', n: k });
 export const giveWay = { op: 'and', a: less('junction', 1), b: { op: 'not', a: { op: 'clear' } } };
 export const town = (mph, ...choices) => ({ tick: [
-  { id: 'i', op: 'if', branches: [{ when: { op: 'or', a: less('ahead', 2), b: giveWay }, do: [brake] }], else: [speed(mph)] },
+  { id: 'i', op: 'if', branches: [{ when: { op: 'or', a: blocked(), b: giveWay }, do: [brake] }], else: [speed(mph)] },
   ...choices, follow,
 ] });
 export const careless = (...choices) => ({ tick: [
-  { id: 'i', op: 'if', branches: [{ when: less('ahead', 2), do: [brake] }], else: [speed(30)] }, ...choices, follow,
+  { id: 'i', op: 'if', branches: [{ when: blocked(), do: [brake] }], else: [speed(30)] }, ...choices, follow,
 ] });
 export const drive = (sim, seconds, each) => { for (let i = 0; i < seconds / TICK; i++) { sim.tick(); each?.(); } };
 export const bumps = (car) => car.lap.bumps + car.laps.reduce((t, l) => t + l.bumps, 0);
@@ -23,7 +25,7 @@ export const offRoad = (car) => car.lap.offRoad + car.laps.reduce((t, l) => t + 
 export const jumped = (car) => car.lap.jumped + car.laps.reduce((t, l) => t + l.jumped, 0);
 export const pushedIn = (car) => car.lap.pushedIn + car.laps.reduce((t, l) => t + l.pushedIn, 0);
 export const gap = (steer = follow, mph = 30) => ({ tick: [
-  { id: 'i', op: 'if', branches: [{ when: less('ahead', 2), do: [brake] }], else: [speed(mph)] },
+  { id: 'i', op: 'if', branches: [{ when: blocked(), do: [brake] }], else: [speed(mph)] },
   steer,
 ] });
 
@@ -51,7 +53,7 @@ export const judging = (mph, seconds, ...choices) => {
         [choose(and(right, and({ op: 'way', way: 'right' }, any('ahead'))), [wait])],
         [choose(right, [choose(or(any('left'), any('right')), [wait])], [choose(or(staying, turningIn), [wait])])]),
     ]),
-    choose(or(less('ahead', 2), and(less('junction', 1), variable('must wait'))), [brake], [speed(mph)]),
+    choose(or(blocked(), and(less('junction', 1), variable('must wait'))), [brake], [speed(mph)]),
     ...choices, follow,
   ] };
 };
@@ -63,7 +65,7 @@ export const makeWay = (program, lengths = 7) => ({ tick: [
 export const answerCalls = (mph, route = [{ id: 'g', op: 'goTo' }]) => ({ tick: [
   { id: 'l', op: 'lights', on: true },
   ...route,
-  choose(or(less('ahead', 2), or(less('toEmergency', 2), giveWay)), [brake], [speed(mph)]),
+  choose(or(blocked(), or(less('toEmergency', 2), giveWay)), [brake], [speed(mph)]),
   follow,
 ] });
 /** The same way, chosen by the program itself. */
@@ -74,7 +76,7 @@ export const readRoute = [
 /** Drives to a place and stops there. `route` chooses which. */
 export const visit = (mph, ...route) => ({ tick: [
   ...route,
-  choose(or(less('ahead', 2), or(less('toPlace', 2), giveWay)), [brake], [speed(mph)]),
+  choose(or(blocked(), or(less('toPlace', 2), giveWay)), [brake], [speed(mph)]),
   follow,
 ] });
 export const head = (place) => (/^\d/.test(place) ? { id: 'h', op: 'headTo', number: n(parseInt(place, 10)), road: place.replace(/^\d+ /, '') }

@@ -53,9 +53,9 @@ Sooner or later your car pulls out in front of somebody. It was only lucky the f
 
 --- task ---
 
-From **Rules**, drag another `whenever a car ahead is close`{:class="labrules"} into a space below your other rule.
+From **Rules**, drag another `whenever a vehicle ahead is close`{:class="labrules"} into a space below your other rule.
 
-Click **a car ahead is close** on the block, and choose **I must give way** from the list. The block now says `whenever I must give way`{:class="labrules"}.
+Click **a vehicle ahead is close** on the block, and choose **I must give way** from the list. The block now says `whenever I must give way`{:class="labrules"}.
 
 --- /task ---
 

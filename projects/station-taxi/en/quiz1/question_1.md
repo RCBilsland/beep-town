@@ -3,31 +3,31 @@
 legend: Question 1 of 3
 ---
 
-A train is coming and the barriers are down. A taxi has only these three rules, and each one has a `brake`{:class="labdrive"} block inside. Which rule stops it?
+A taxi has the rule `whenever a vehicle ahead is close`{:class="labrules"} with a `brake`{:class="labdrive"} block inside. It has no rule for level crossings. What does it do when the barriers are down and nothing else is in front of it?
 
 --- choices ---
 
-- ( ) `whenever the traffic light says stop`{:class="labrules"}
+- ( ) It stops, because the barrier is close
 
   --- feedback ---
 
-  That rule is for traffic lights at junctions. How does the taxi find out that something is in its way?
+  That rule looks for vehicles. Is a barrier a vehicle?
 
   --- /feedback ---
 
-- (x) `whenever a car ahead is close`{:class="labrules"}
+- (x) It drives past the red lights
 
   --- feedback ---
 
-  Yes. The radar sees a lowered barrier just as it sees a car.
+  Yes. It needs the rule `whenever a level crossing is closed`{:class="labrules"} to stop there.
 
   --- /feedback ---
 
-- ( ) `whenever I must give way`{:class="labrules"}
+- ( ) It stops, because every car stops for trains
 
   --- feedback ---
 
-  That rule is for junctions. Which rule made your own taxi stop at the barrier?
+  A car only does what its program says. What did your own taxi do before you added a rule?
 
   --- /feedback ---
 

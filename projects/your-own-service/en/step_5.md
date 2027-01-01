@@ -51,7 +51,9 @@ title: Drive safely
 
 These rules work on every kind of map. The junction rule is at the bottom, so that the rules that brake are always higher.
 
-![Five rules: brake when a car ahead is close, when I must give way, when the traffic light says stop and when I am near my destination, and drive at 15 mph when a junction is near](images/toolkit.png){:width="300px"}
+If your map has a railway, you need one more rule. Look in **Level crossings and single track roads** below.
+
+![Five rules: brake when a vehicle ahead is close, when I must give way, when the traffic light says stop and when I am near my destination, and drive at 15 mph when a junction is near](images/toolkit.png){:width="300px"}
 
 --- /collapse ---
 
@@ -95,8 +97,8 @@ Put rules that slow down below the rules that brake.
 title: Level crossings and single track roads
 ---
 
-- `whenever a car ahead is close`{:class="labrules"} stops for the barriers at a level crossing
-- `whenever a level crossing is closed`{:class="labrules"} can tell your passengers why they are waiting. Put it above your other rules that say something
+- `whenever a level crossing is closed`{:class="labrules"} with `brake`{:class="labdrive"} inside stops for trains. Add it if your map has a railway
+- Add a `say`{:class="labdrive"} block to that rule to tell your passengers why they are waiting. Put the rule above your other rules that say something
 - `whenever I must give way`{:class="labrules"} waits for your turn on a single track road
 
 --- /collapse ---

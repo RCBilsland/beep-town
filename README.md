@@ -45,7 +45,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 
 ## What is in it
 
-- **Sensors:** distance to the car ahead, direction to the lane centre, speed, top speed, distance to the next junction, whether the way is clear, whether the roundabout is next, junctions passed, and what the road signs say. The coloured beam and white dots follow the way the car plans to go.
+- **Sensors:** distance to the vehicle ahead, distance to a closed level crossing, direction to the lane centre, speed, top speed, distance to the next junction, whether the way is clear, whether the roundabout is next, junctions passed, and what the road signs say. The coloured beam and white dots follow the way the car plans to go.
 - **Actions:** drive at a speed, brake, steer, follow the lane, choose a turn, choose a roundabout exit, and say. Cars indicate by themselves unless an Advanced program chooses otherwise.
 - **Maps:** eleven, from the small town to large ones made for sharing. See below.
 - **Make a map:** choose the land, size, roads and traffic, and share the result as a 10 letter code. See below.
@@ -65,7 +65,7 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Full screen:** the button at the top right of the picture fills the screen with the world and its controls. Press it again, or Escape, to come back. The menus and blocks are out of sight until then. Where a browser cannot use the full screen, as on some phones, it fills the browser's window instead.
 - **Live values:** with Advanced blocks, click the **Live values** tab at the left of the picture to slide out a panel of what the car senses and remembers. Click it again to put it away.
 - **Local map:** click the tab at the right of the picture to slide out a map of the roads around the car. The car stays in the middle, pointing up, and the map turns round it. The small compass shows which way is north. Zoom with **+** and **−**, or by scrolling over it. It shows road names, places, parcels still to deliver and the other vehicles. Someone who is only watching sees the car they follow. The device remembers which tabs are out, and the zoom.
-- **Simple blocks:** choose **Simple** in the Blocks menu for rules such as "whenever a car ahead is close, brake". New users start here. See below.
+- **Simple blocks:** choose **Simple** in the Blocks menu for rules such as "whenever a vehicle ahead is close, brake". New users start here. See below.
 - **Advanced blocks:** choose **Advanced** in the Blocks menu for pedals, details of approaching vehicles, and memory. See below.
 - **Challenges:** seventeen in the town, and eleven to thirteen on each larger map but the World circuit, which has one, listed below, each with goals, a hint and a tick when solved. Four are against the clock and two have emergencies.
 
@@ -235,9 +235,9 @@ Choose **Make a map** in the World menu. Pick the land (countryside, town, city,
 | Railway town | A main line off both edges, and a loop | 7 |
 
 - The lights follow the UK order: [a steady amber light, then flashing red lights, then the barriers](https://www.gov.uk/guidance/the-highway-code/road-works-level-crossings-and-tramways-288-to-307). The barriers are down for 2 seconds before a train arrives. With **Reduce motion** set on the device, the red lights stay lit instead of flashing.
-- **Programs that keep a safe gap stop at a level crossing without any changes.** The radar sees a lowered barrier as it sees a car: "car lengths to car ahead" falls as the car gets near. It also sees the barrier while the lights flash, if there is still room to stop.
-- **"whenever a level crossing is closed"** is a rule for this alone, at every level. It starts 2 car lengths from the barrier, when the barriers are down or when the lights flash and there is still room to stop. It lasts until the lights go out. "A car ahead is close" still sees the barrier too, so a program needs only one of them to stop here.
-- To keep the track clear, a car also has to wait if there is not enough road beyond the crossing. The traffic does the same. The radar shows this as a car ahead, but the crossing is not closed.
+- **A program needs a rule or a block for level crossings, or it drives past the lights.** The rule "whenever a level crossing is closed" is at every level. It starts 2 vehicle lengths from the barrier, when the barriers are down or when the lights flash and there is still room to stop. It lasts until the lights go out. With **Starter** and **Advanced**, "vehicle lengths to closed level crossing" in the Sense menu is the same distance as a number. It is 8 when the crossing is open or none is near. On maps with crossings, **Level crossing ahead** under the picture shows it too.
+- **Vehicles and crossings are sensed apart.** A closed crossing does not start "whenever a vehicle ahead is close", and it does not change "vehicle lengths to vehicle ahead", "closing speed on vehicle ahead" or the coloured beam. A program that only keeps a safe gap drives past the lights.
+- To keep the track clear, a car also has to wait if there is not enough road beyond the crossing. The traffic does the same. "Vehicle lengths to vehicle ahead" and "a vehicle ahead is close" both show this, as a vehicle beyond the crossing is in the way and the crossing is not closed.
 - Driving past the lights once the barriers are down counts as passing a red light. A train never stops. It pushes a car aside, which counts as a bump.
 - Emergency vehicles have to wait too.
 - There is a warning sign before each one, so "the signs warn of a level crossing" works.
@@ -263,7 +263,7 @@ Every map has signs on the driver's side of the road, in the style of [UK signs]
 - Limits are 30 mph in the town, city, harbour, factory town and park, 40 in the countryside, hills, coast and railway town, 60 in the desert and 120 on the World circuit, with 30 in its pit lane. They drop to 20 by schools and zebra crossings, and are at most 30 on short roads. In km/h the signs show 30, 50, 60 and 100.
 - **Signs do not control a car.** The program has to read them and choose what to do. The built-in traffic drives at about 20 mph, so it keeps within every limit. An emergency vehicle on a call may go faster.
 - **Simple:** "drive at the speed limit", and rules for "the signs warn of a bend" and "the signs warn of a crossing or school". **Starter** adds the speed limit as a number and "the signs warn of" anything. **Advanced** adds the limit on the next sign, what the next sign is, and how far away it is. All are in the Signs menu.
-- A car reads signs up to 12 car lengths ahead on the way it plans to go. "The signs warn of" is true from 4 car lengths before the sign until the car has passed what it warns of.
+- A car reads signs up to 12 vehicle lengths ahead on the way it plans to go. "The signs warn of" is true from 4 vehicle lengths before the sign until the car has passed what it warns of.
 - The example "Obey the road signs" solves the challenge "Read the signs" on every map. Going over a limit by more than 1 mph counts as a mistake there. A car has 1.5 seconds to slow down after passing a sign.
 - Signs are placed by `src/sim/signs.js`, so a new map gets them without any extra work. Cars cannot hit them.
 
@@ -281,7 +281,7 @@ The other maps have none, and there are none on any main road, so programs that 
 - The lights follow the UK order: red, red and amber, green, amber. [Only green means go](https://www.gov.uk/guidance/the-highway-code/light-signals-controlling-traffic). They change faster than most real ones: green lasts 7 seconds and the whole cycle 21.
 - **Programs that already give way stop at red lights without any changes**, because "the way is clear" is false until the light is green. When turning across the traffic on green, a car still gives way to oncoming vehicles.
 - **Simple:** "whenever the traffic light says stop". **Starter** adds "the traffic light is" red, red and amber, amber or green. **Advanced** adds "seconds until the light changes". All are in the Signs menu.
-- Lights are sensed within 8 car lengths of the line.
+- Lights are sensed within 8 vehicle lengths of the line.
 - Passing a red light counts as a mistake in every challenge. What matters is the light as the front of the car crosses the line. The traffic always obeys, except an emergency vehicle on a call, which goes through once the way is clear. So may a child's emergency vehicle with its lights flashing.
 - The example "Stop at traffic lights" solves the challenge "Green for go".
 - To add lights to a T-junction on a new map, use the letter `x`. Crossroads away from the main road have them automatically. The timing is at the top of `src/sim/lights.js`.
@@ -494,12 +494,12 @@ The car follows its lane by itself. Children say how it starts, then add rules:
 ```text
 when the car starts
     drive at 25 mph
-whenever a car ahead is close
+whenever a vehicle ahead is close
     brake
 ```
 
 - A rule applies while its situation lasts. The car then goes back to how it started, so no rule is needed to set off again.
-- Situations: a car ahead is close (2 car lengths), I must give way, a junction is near (3), the roundabout is next, I am near my destination (2), flashing lights are near (7), the signs warn of a bend, the signs warn of a crossing or school, the traffic light says stop, a level crossing is closed (2), and where I last stopped. Each distance has to grow a little before the rule ends, so that the car does not jerk.
+- Situations: a vehicle ahead is close (2 vehicle lengths), I must give way, a junction is near (3), the roundabout is next, I am near my destination (2), flashing lights are near (7), the signs warn of a bend, the signs warn of a crossing or school, the traffic light says stop, a level crossing is closed (2), and where I last stopped. Each distance has to grow a little before the rule ends, so that the car does not jerk.
 - If two rules want different things, the higher one on the page wins. Only the blocks in charge glow, and "Why did it do that?" names the situation.
 - Changes to "when the car starts" also apply at once.
 - Tests solve seven challenges with these blocks alone: A clean lap, Into town, Good manners, Make way, School run, Parcel round and Lap times. Others, such as Every exit, may need counting or comparing, which starts at **Starter**.
@@ -553,13 +553,13 @@ when [the vehicle ahead] [slows down]
 | Drive | Pull over and stop, follow the lane keeping left or right, and indicate |
 | Engine | Press accelerator and press brake, each from 0 to 100%. Gears and revs: see below |
 | Vehicles | For the vehicle ahead, behind or coming towards you: distance, speed, and whether it is indicating, slowing down, stopped, flashing its lights, an emergency vehicle or a long vehicle. Also, the distance to the nearest flashing lights |
-| Sense | Closing speed on the car ahead, bend in the road ahead, steepness of the hill, whether there is room to pull over, seconds since the start |
+| Sense | Closing speed on the vehicle ahead, bend in the road ahead, steepness of the hill, whether there is room to pull over, seconds since the start |
 | Emergencies | Whether you have been called, how far it is, which way to go, a block that chooses the way, and flashing lights on or off |
-| Junctions | For the 1st, 2nd or 3rd vehicle from the left, ahead or right: seconds away, car lengths away, speed, and the same facts as in the Vehicles menu. Also, which ways the next junction offers |
+| Junctions | For the 1st, 2nd or 3rd vehicle from the left, ahead or right: seconds away, vehicle lengths away, speed, and the same facts as in the Vehicles menu. Also, which ways the next junction offers |
 | Decide, Numbers | True and false, the smaller or larger of two numbers |
 | Memory | Variables, which last from one decision to the next until Restart |
 
-- Approaching vehicles are seen up to 12 car lengths away, once your car is within 8 car lengths of the junction. At the roundabout, they come only from the right.
+- Approaching vehicles are seen up to 12 vehicle lengths away, once your car is within 8 vehicle lengths of the junction. At the roundabout, they come only from the right.
 - "Seconds away" assumes the vehicle keeps its speed. It is 0 while the vehicle is crossing, and 10 if it has stopped or nobody is there.
 - The 3D view shows the first vehicle from each side, and every variable.
 - Switching back to Starter hides the extra blocks from the menus. Programs that use them still work.
@@ -591,7 +591,7 @@ The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, chang
 
 ### Surrounding vehicles
 
-- Vehicles ahead and behind are seen up to 8 car lengths away along the lane. Oncoming ones are seen in a straight line, so not round a bend.
+- Vehicles ahead and behind are seen up to 8 vehicle lengths away along the lane. Oncoming ones are seen in a straight line, so not round a bend.
 - Red lights show at the back of any vehicle that is slowing down, matching what a program senses.
 - "Not indicating" is false when nobody is there. Use "there" to check for a vehicle.
 
@@ -605,7 +605,7 @@ The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, chang
 - A car counts as holding up an emergency vehicle if it is caught up and drives on past places with room to stop.
 - A child can drive the emergency vehicle: with its lights on, traffic makes way for it too. "Follow the lane, keeping right" passes vehicles that have pulled over.
 - **Answering calls:** with Emergencies ticked, calls come to a child who drives a police car, police tractor, ambulance or fire engine, not to the traffic. The "Answer the call" challenge lends an ambulance to a child who has chosen something else, and gives their own vehicle back afterwards.
-- A call is answered by stopping within two and a half car lengths of the warning sign for 3 seconds, with lights flashing. The next one follows 4 seconds later. A child's call has no time limit.
+- A call is answered by stopping within two and a half vehicle lengths of the warning sign for 3 seconds, with lights flashing. The next one follows 4 seconds later. A child's call has no time limit.
 - "Choose the way to the emergency" picks the turns. "The way to the emergency is left" and so on let a program pick them itself. If it takes another turn, the way is worked out again.
 - Keeping right to overtake is up to the child, and so is meeting oncoming traffic head on: neither vehicle can then move, and **Restart** is needed.
 - In code, `sim.setEmergencies(true)` starts them. It also starts the world again.
@@ -622,7 +622,7 @@ The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, chang
 - "My top speed" lets one program suit every vehicle. The "Suit any vehicle" example drives at a quarter of it plus 10 mph, which the tests check on the main road with all 25.
 - Asking for more than a vehicle's top speed is allowed; it goes as fast as it can.
 - "Follow the lane" adjusts its steering to suit each vehicle. A child's own steering program may need changing for a longer or shorter one.
-- "Car lengths" always means the length of the saloon, whichever vehicle is chosen.
+- "Vehicle lengths" always means the length of the saloon, whichever vehicle is chosen.
 - Long vehicles swing wide, so others wait while one turns into a side road.
 - The loader and the bin lorry nearly fill their lane. "Follow the lane" keeps them slightly further from the middle of the road, so "Lane centre" reads about 5 to the right (to the left when driving on the right). They then pass others at 25 mph without touching. Faster than that, heavy vehicles run wide on sharp bends.
 - `npm test` drives every vehicle, in traffic, along the main road, side roads and roundabout.
@@ -683,7 +683,7 @@ For a class sharing one room, headphones are a good idea, or sound on the host's
 - **Places without a building:** a field gate, a beach or a lay-by has the number of the road beside it, and a car can be sent to that number. Junctions are known by the roads that meet there. A point away from any road, such as the middle of a forest or the sea, is "near" its closest address, and also has a square such as B4.
 - A building set back behind another has a letter: 14, then 14A.
 - **Click anywhere in the picture** to read what is there and its address. The whole map view shows the road names, and the letters and numbers of the squares. Name plates stand along the kerb at the ends of the roads, as on a real street, and can be read from both sides. The shortest roads have a plate at one end only. Building numbers stand in front of the buildings. The address of the car is shown at the bottom right.
-- "Head for number 5 Mill Lane" works like "head for the school": it chooses the turns, and the program does the rest. The number can be a sum or a variable, so a program can count along a road. "Car lengths to my destination" and "I am near my destination" work with it. "My last stop was number 5 Mill Lane", and the rule like it, let each delivery decide the next. An address that is not on the map is ignored, and the log says so.
+- "Head for number 5 Mill Lane" works like "head for the school": it chooses the turns, and the program does the rest. The number can be a sum or a variable, so a program can count along a road. "Vehicle lengths to my destination" and "I am near my destination" work with it. "My last stop was number 5 Mill Lane", and the rule like it, let each delivery decide the next. An address that is not on the map is ignored, and the log says so.
 - When driving on the right, the map is mirrored, so odd numbers are on the right. The squares keep their letters from left to right.
 - For a new map, list its `streets`, as described in `src/sim/addresses.js`. A map does not load if any of its roads has no name, or more than one.
 
@@ -692,7 +692,7 @@ For a class sharing one room, headphones are a good idea, or sound on the host's
 - The buildings come from Kenney's [City Kit (Suburban)](https://kenney.nl/assets/city-kit-suburban) and [City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), drawn at 70% of their size to suit the vehicles. They are solid: hitting one counts as a bump.
 - The places are the red, blue and yellow houses, the school, the shop and the hospital. Each has a name board, and the road outside a car's destination is marked. The kits have no school or hospital, so ordinary buildings stand in for them.
 - "Head for the school" chooses every turn and exit. It takes the shortest way, on whichever side of the road is nearer, unless there is a queue on it and coming from the other side looks quicker. The program still steers, sets the speed, gives way and stops.
-- A stop counts after 2 seconds standing still within two and a half car lengths, on either side of the road. "My last stop was the shop" then lets a program decide where to go next.
+- A stop counts after 2 seconds standing still within two and a half vehicle lengths, on either side of the road. "My last stop was the shop" then lets a program decide where to go next.
 - Buildings are part of each map's drawing. To use another model, copy it into `public/models/homes` or `public/models/city` and add its size to `src/sim/town.js`. To add a kind of place, add it to `PLACES` there and to a map's `marks`. `npm test` checks that nothing overlaps.
 - The nature, industry, boat and train models are copied from the kit folders by `tools/lab_models.py`. Run it from the kit folder, `python3 tools/lab_models.py`, after changing any of them. It also gives the rail tiles the road kit's grass. Trees, large rocks and tents are solid. Flowers, crops and containers are not.
 - The lighthouse is made by `src/view.js`, because the kits have none. So are the World circuit's grandstands and gantry.

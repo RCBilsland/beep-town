@@ -892,8 +892,10 @@ function showValues() {
 }
 
 function showReadings() {
-  const { ahead, lane, mph } = car.sensors;
+  const { ahead, shut, lane, mph } = car.sensors;
   text('r-ahead', ahead >= RADAR_LENGTHS ? t('clear|gap') : t('{n} lengths', { n: ahead.toFixed(1) }));
+  $('r-crossing-row').hidden = !sim.map.railways.crossings.length;
+  text('r-crossing', shut >= RADAR_LENGTHS ? t('clear|gap') : t('{n} lengths', { n: shut.toFixed(1) }));
   const side = Math.round(Math.abs(lane));
   text('r-lane', !car.laneView ? t('not found') : side < 3 ? t('ahead|lane') : lane < 0 ? t('{n} left', { n: side }) : t('{n} right', { n: side }));
   text('r-mph', speedText(mph, metric));

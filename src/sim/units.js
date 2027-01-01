@@ -85,7 +85,7 @@ export function convertProgram(saved, metric) {
       if (number && sides.some((s) => s?.type === 'car_limit')) {
         limit(number);
       } else if (sides.some(hasSpeed)) {
-        // compared with something else, such as car lengths, the sum is not a speed at all
+        // compared with something else, such as vehicle lengths, the sum is not a speed at all
         if (sides.every((s) => !s || onlySpeeds(s))) { speed(A); speed(B); } else sure = false;
       }
     } else {

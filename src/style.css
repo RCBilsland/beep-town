@@ -298,6 +298,9 @@ textarea { width: 100%; margin: 10px 0; font: 13px/1.5 ui-monospace, monospace; 
   #editor { grid-row: 3; }
   #panel { height: 138px; }
 }
+/* one more reading on maps with level crossings */
+#panel:has(#r-crossing-row:not([hidden])) { height: 176px; }
+#readings:has(#r-crossing-row:not([hidden])) { grid-template: repeat(4, auto) / max-content minmax(80px, auto); }
 @media (max-width: 520px) {
   #menus, #town { order: 1; }         /* the logo, projects and languages share the first line */
   #panel { grid-template-columns: auto minmax(0, 1fr); overflow-y: auto; }

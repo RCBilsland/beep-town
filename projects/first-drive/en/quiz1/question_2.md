@@ -3,7 +3,7 @@
 legend: Question 2 of 3
 ---
 
-Your car is braking because of the rule `whenever a car ahead is close`{:class="labrules"}. The car in front drives away. What happens next?
+Your car is braking because of the rule `whenever a vehicle ahead is close`{:class="labrules"}. The car in front drives away. What happens next?
 
 --- choices ---
 
@@ -11,7 +11,7 @@ Your car is braking because of the rule `whenever a car ahead is close`{:class="
 
   --- feedback ---
 
-  A rule lasts only while the thing it looks out for is true. Is a car ahead still close?
+  A rule lasts only while the thing it looks out for is true. Is a vehicle ahead still close?
 
   --- /feedback ---
 

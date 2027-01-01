@@ -121,9 +121,14 @@
         "inputs": {
           "DO": {
             "block": {
-              "type": "car_say",
-              "fields": {
-                "TEXT": "Waiting for the train"
+              "type": "car_brake",
+              "next": {
+                "block": {
+                  "type": "car_say",
+                  "fields": {
+                    "TEXT": "Waiting for the train"
+                  }
+                }
               }
             }
           }
