@@ -512,7 +512,7 @@ whenever a vehicle ahead is close
 `src/look.js` gives [Blockly](https://docs.blockly.com/guides/configure/appearance/css/) its own look here:
 
 - **Menu:** a picture button for each kind of block. When there are more than eight, or the screen is small, each button is one line.
-- **Groups:** Starter and Advanced have the same menus in the same order, and Advanced adds to them. Lines separate driving the car (Rules, Drive, Engine, Sense), the world around it (Junctions, Places, Signs, Vehicles, Emergencies) and thinking (Decide, Numbers, Memory).
+- **Groups:** Starter and Advanced have the same menus in the same order, and Advanced adds to them. Lines separate driving the car (Rules, Drive, Engine, Sense), the world around it (Junctions, Places, Signs, Vehicles, Emergencies) and thinking (Decide, Numbers, Memory, Functions).
 - **Colours:** each menu has its own, shared by its blocks.
 - **Pictures on blocks:** on every block that starts something or does something. Blocks that fit inside others have none, so that long sums and questions stay short. A test checks that no block is missed.
 - **Shape:** rounder corners, and a hump on blocks that start something. If a program from before this has blocks that would now touch, they are moved apart as it opens.
@@ -559,12 +559,32 @@ when [the vehicle ahead] [slows down]
 | Junctions | For the 1st, 2nd or 3rd vehicle from the left, ahead or right: seconds away, vehicle lengths away, speed, and the same facts as in the Vehicles menu. Also, which ways the next junction offers |
 | Decide, Numbers | True and false, the smaller or larger of two numbers |
 | Memory | Variables, which last from one decision to the next until Restart |
+| Functions | Name some blocks, then use that name as a block of its own: see below |
 
 - Approaching vehicles are seen up to 12 vehicle lengths away, once your car is within 8 vehicle lengths of the junction. At the roundabout, they come only from the right.
 - "Seconds away" assumes the vehicle keeps its speed. It is 0 while the vehicle is crossing, and 10 if it has stopped or nobody is there.
 - The 3D view shows the first vehicle from each side, and every variable.
 - Switching back to Starter hides the extra blocks from the menus. Programs that use them still work.
 - Four examples use them: "Judge the gap yourself", "Drive with the pedals", "Change gear yourself" and "Watch other vehicles".
+
+### Functions
+
+The **Functions** menu has one block to start with. Put blocks inside it and give it a name, and the menu gains a block with that name:
+
+```text
+to [slow down]
+    drive at 10 mph
+    say "Careful"
+
+whenever [a vehicle ahead is close]
+    slow down
+```
+
+- A function can be used in any number of places. Changing it changes them all, and renaming it renames the blocks that use it. Deleting it deletes them too.
+- Functions have no inputs and give nothing back. Use a variable for that.
+- A function can use others, or itself, up to 50 deep. The limit on the length of a program counts every block each time it runs.
+- "After" and "for the next (n) seconds" in a function are timed separately for each block that uses it.
+- They are Blockly's own [function blocks](https://docs.blockly.com/guides/create-custom-blocks/procedures/overview/), without the button for adding inputs, and are saved in the same way.
 
 ### Your own indicators
 

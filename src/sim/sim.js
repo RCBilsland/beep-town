@@ -12,7 +12,7 @@ import { isRed, lightAt } from './lights.js';
 import { crossingAt, PACE, pushFromTrain, trainsAt } from './railways.js';
 import { limitAt } from './signs.js';
 import { limitIn, unitOf } from './units.js';
-import { run, runRules, steerItself, usual } from './interpreter.js';
+import { run, runRules, steerItself, usual, written } from './interpreter.js';
 import { runEvents, lasting, freshEvents } from './events.js';
 
 export const TICK = 1 / 60;             // seconds per movement tick
@@ -1087,7 +1087,7 @@ export class Sim {
 
   /** One decision: what the program always does, then anything that has just happened, then its rules. */
   #decide(car) {
-    const { start, tick, rules = [], events = [], auto } = car.program;
+    const { start, tick, rules = [], events = [], functions, auto } = car.program;
     if (car.checked !== car.program) {    // gear blocks anywhere in a program mean manual gears
       car.checked = car.program;
       car.manual = choosesGears(car.program);
@@ -1097,17 +1097,17 @@ export class Sim {
     let first = null;
     // a car that follows its lane by itself has nothing to repeat, so changes to how it starts apply at once
     const { timers } = car.events;
-    const starting = auto ? JSON.stringify(start) : null;
+    const starting = auto ? written(start, functions) : null;
     if (!car.base || (auto && starting !== car.starting)) {
       car.base = auto ? { ...USUAL } : { ...car.command };
-      if (auto || !car.started) first = run(start, car.sensors, car.base, car.memory, { timers });
+      if (auto || !car.started) first = run(start, car.sensors, car.base, car.memory, { timers, functions });
       Object.assign(car, { started: true, starting });
     }
     if (auto) steerItself(car.base, car.sensors);
-    const usually = run(tick, car.sensors, car.base, car.memory, { timers });
+    const usually = run(tick, car.sensors, car.base, car.memory, { timers, functions });
     const count = { steps: 0 };
-    const news = runEvents(events, car.sensors, car.base, car.events, car.memory, count);
-    const r = runRules(rules, car.sensors, car.base, car.active, car.command.place, car.memory, { extra: lasting(car.events, car.program.language), count, timers });
+    const news = runEvents(events, car.sensors, car.base, car.events, car.memory, count, functions);
+    const r = runRules(rules, car.sensors, car.base, car.active, car.command.place, car.memory, { extra: lasting(car.events, car.program.language), count, timers, functions });
     car.command = r.command;
     shiftGear(car, car.command.gear);     // asked for once, not a setting
     car.command.gear = car.base.gear = null;
