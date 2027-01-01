@@ -370,6 +370,9 @@ export class Sim {
       junction: line ? line.distance / CAR_LENGTH : RADAR_LENGTHS,
       roundabout: Boolean(line) && line.turn.arm !== undefined,
       clear,
+      free: free && !car.noRoom,         // as `clear`, whatever the traffic light shows
+      brakes: VEHICLES[car.model].brake,
+      toStop: (lengths) => (car.speed < 0.01 ? 0 : lengths <= 0 ? Infinity : car.speed ** 2 / (2 * lengths * CAR_LENGTH)),
       light,
       passed: car.passed,
       closing: held && gap < range ? car.speed * MPH : who && gap < range ? (car.speed - who.speed * Math.cos(who.heading - car.heading)) * MPH : 0,

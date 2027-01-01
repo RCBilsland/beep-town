@@ -6,7 +6,7 @@ You have learned that:
 
 - Watching closely is the first step in fixing a fault
 - One fault can hide another
-- The same stops in a different order can take twice as long
+- The same stops in a different order can take much longer
 - A good design depends on what matters most to the people who use it
 
 You have now finished all the **Explore** and **Design** projects. The last one is [Your own service](./projects.html?project=your-own-service). You will make a new map, and invent something for the people who live there.

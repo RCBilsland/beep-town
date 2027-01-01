@@ -207,10 +207,10 @@ test('City driver: each step does what its text says', () => {
   const total = ({ mistakes }) => Object.values(mistakes).reduce((sum, n) => sum + n, 0);
   assert.deepEqual(wrong(watch('resources/starter.json', 30)), { ...right, jumped: 1 }, 'step 3: it passes a red light in the first half minute');
   assert.equal(total(watch('solutions/1-lights.json', 60)), 0, 'step 3: with the rule it waits');
-  assert.deepEqual(wrong(watch('solutions/1-lights.json', 120)), { ...right, pushedIn: 1 }, 'step 4: then it pushes in within two minutes');
+  assert.deepEqual(wrong(watch('solutions/1-lights.json', 240)), { ...right, pushedIn: 1 }, 'step 4: then it pushes in within four minutes');
   for (const name of ['solutions/2-give-way.json', 'resources/without-lights.json']) {
-    const fixed = watch(name, 180);
-    assert.ok(fixed.solved.lights && total(fixed) === 0, `step 4: no mistakes in three minutes (${name})`);
+    const fixed = watch(name, 240);
+    assert.ok(fixed.solved.lights && total(fixed) === 0, `step 4: no mistakes in four minutes (${name})`);
   }
   // step 5: how long each order takes
   const orders = ['hospital school hall', 'hospital hall school', 'school hospital hall', 'school hall hospital', 'hall school hospital', 'hall hospital school'];
@@ -226,7 +226,7 @@ test('City driver: each step does what its text says', () => {
   }));
   const [best, ...others] = Object.entries(times).sort(([, a], [, b]) => a - b);
   assert.equal(best[0], 'school hall hospital');
-  assert.ok(Math.abs(best[1] - 45) < 4 && others.at(-1)[1] > best[1] * 2, 'the slowest takes more than twice as long');
+  assert.ok(Math.abs(best[1] - 45) < 4 && Math.abs(others.at(-1)[1] - best[1] - 30) < 5, 'the slowest takes about half a minute longer');
   assert.ok(watch('solutions/3-quickest.json', 60).solved.errands < 50);
   // step 6: the example services
   for (const [name, stops] of [['resources/tour', ['hall', 'shop', 'hospital', 'school']], ['solutions/4-courier', ['shop', 'red', 'blue', 'yellow']], ['resources/clinic', ['red', 'hospital', 'yellow']]]) {

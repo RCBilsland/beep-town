@@ -121,18 +121,31 @@ const MATH = {
 
 // What a rule can wait for. Each gets easier to stay in than to enter, so that a rule does not flicker on and off.
 const NEAR_LINE = 1;
+const SEEN = 7.9;                       // vehicle lengths: a line nearer than this is in view
+
+// Rules for a line to stop at start in time for the vehicle's speed, and "brake" then presses just hard enough,
+// so that every vehicle stops the same short way from the line. Giving way is left out on purpose: a learner project
+// teaches slowing down before a junction, by showing what happens without it.
+const STOP_SHORT = 0.65;                // vehicle lengths left between the front bumper and the line
+const START_BRAKING = 0.6;              // start when it would take this much braking. Vehicles can do 2.4 to 5.5
+const LINES = { shut: 'shut', light: 'junction' };   // the sensor for each situation's line
+/** How hard to brake to stop just short of a line, given how many vehicle lengths away it is. */
+const toStop = (s, lengths) => s.toStop?.(lengths - STOP_SHORT) ?? 0;
+const stopFor = (s, on, lengths = 8) => lengths < (on ? SEEN : NEAR_LINE) || (lengths < SEEN && toStop(s, lengths) >= START_BRAKING);
+/** Whether a light has turned amber too late to stop at the line, so that it is safer to carry on. */
+const tooLate = (s, on) => !on && s.light?.state === 'amber' && toStop(s, s.junction ?? 8) > s.brakes * 0.95;
 const warned = (s, of) => Boolean(s.signs?.warned.some((kind) => matches(kind, of)));
 export const SITUATIONS = {
   close: [p('a vehicle ahead is close'), (s, on) => (s.ahead ?? 8) < (on ? 2.5 : 2)],
-  giveWay: [p('I must give way'), (s, on) => !s.clear && (s.junction ?? 8) < (on ? 1.3 : NEAR_LINE)],
-  light: [p('the traffic light says stop'), (s, on) => Boolean(s.light && s.light.state !== 'green') && (s.junction ?? 8) < (on ? 1.3 : NEAR_LINE)],
+  giveWay: [p('I must give way'), (s, on) => !(tooLate(s, on) ? s.free : s.clear) && (s.junction ?? 8) < (on ? 1.3 : NEAR_LINE)],
+  light: [p('the traffic light says stop'), (s, on) => Boolean(s.light && s.light.state !== 'green') && !tooLate(s, on) && stopFor(s, on, s.junction)],
   junction: [p('a junction is near'), (s, on) => (s.junction ?? 8) < (on ? 3.5 : 3)],
   roundabout: [p('the roundabout is next'), (s) => Boolean(s.roundabout)],
   arriving: [p('I am near my destination'), (s, on, place) => (place && s.wayTo?.(place)?.lengths) < (on ? 3 : 2)],
   flashing: [p('flashing lights are near'), (s, on) => (s.flashing ?? 12) < (on ? 8 : 7)],
   bend: [p('the signs warn of a bend'), (s) => warned(s, 'bend')],
   crossing: [p('the signs warn of a crossing or school'), (s) => warned(s, 'crossing') || warned(s, 'school')],
-  shut: [p('a level crossing is closed'), (s, on) => (s.shut ?? 8) < (on ? 4.5 : 4)],
+  shut: [p('a level crossing is closed'), (s, on) => stopFor(s, on, s.shut)],
 };
 /** What a program can do with its indicators. `auto` shows the turn it has chosen. */
 export const INDICATE = { left: p('indicate left'), right: p('indicate right'), off: p('stop indicating'), auto: p('indicate automatically') };
@@ -161,10 +174,11 @@ const GEARS = { auto: p('use automatic gears'), up: p('change up a gear'), down:
  * memory holds the program's variables, by key, as { name, v }.
  * that: gives the vehicle an event is about. timers: where to put what should happen later.
  * functions: the program's own. inputs: those of the function that these statements are in, as in memory.
+ * line: the sensor for the line that these statements stop at, if they are a rule about one.
  * taken: settings that these statements may not change. count: shared where several lists make one decision.
  * Returns the ids that ran, the reasons for each choice, the actions, and any speech.
  */
-export function run(statements, sensors, command, memory = new Map(), { taken = new Set(), count = { steps: 0 }, that = () => null, timers = new Map(), key = null, place = command.place, functions = {}, inputs = new Map() } = {}) {
+export function run(statements, sensors, command, memory = new Map(), { taken = new Set(), count = { steps: 0 }, that = () => null, timers = new Map(), key = null, place = command.place, functions = {}, inputs = new Map(), line = null } = {}) {
   const result = { ran: [], reasons: [], actions: [], said: null, changed: new Set(), notes: [], passed: false };
 
   const t = speaker(sensors.language);
@@ -369,7 +383,8 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
           command.legal = false;
           command.brake = true;
           command.throttle = null;
-          command.force = 1;
+          // at a line, only as hard as it takes, unless a vehicle is in the way
+          command.force = line && sensors.brakes && (sensors.ahead ?? 8) > 2.5 ? limit(toStop(sensors, sensors[line] ?? 8) / sensors.brakes, 0.02, 1) : 1;
           result.actions.push(t('brake'));
           break;
         case 'pedal': {                  // only one pedal is pressed at a time
@@ -597,7 +612,7 @@ export function runRules(rules, sensors, base, active, place, memory, { extra = 
     const address = stop && isAddress(rule.place);
     if (stop && !address && !Object.hasOwn(TOWN, rule.place)) throw new ProgramError(`Unknown place: ${rule.place}`);
     if (stop ? (address ? sensors.lastAddress : sensors.lastStop) !== rule.place : !active.has(rule.when)) continue;
-    apply(rule, address ? t('I last stopped at {address}', { address: rule.place.slice(0, 45) }) : stop ? t('I last stopped at the {place}', { place: t(TOWN[rule.place].name) }) : t(SITUATIONS[rule.when][0]));
+    apply(rule, address ? t('I last stopped at {address}', { address: rule.place.slice(0, 45) }) : stop ? t('I last stopped at the {place}', { place: t(TOWN[rule.place].name) }) : t(SITUATIONS[rule.when][0]), { line: LINES[rule.when] });
   }
   for (const e of extra) apply(e, e.reason, { that: e.that, key: e.key, inputs: e.inputs });
   return result;

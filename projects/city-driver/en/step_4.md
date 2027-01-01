@@ -4,7 +4,7 @@ The car stops for red lights now. Is it ready to go back to work?
 
 --- task ---
 
-**Test:** Click **Restart**, then **Drive**, and let it work for two minutes. Watch all the numbers.
+**Test:** Click **Restart**, then **Drive**, and let it work for four minutes. Watch all the numbers.
 
 --- /task ---
 
@@ -28,7 +28,7 @@ Add the rule.
 
 --- task ---
 
-**Test:** Click **Restart**, then **Drive**. Your car should solve **Green for go**, and work for three minutes with no mistakes.
+**Test:** Click **Restart**, then **Drive**. Your car should solve **Green for go**, and work for four minutes with no mistakes.
 
 --- /task ---
 
