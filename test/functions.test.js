@@ -24,7 +24,7 @@ const use = (name, id = `use ${name}`) => ({ type: 'procedures_callnoreturn', id
 const start = (...blocks) => ({ type: 'car_start', id: 'start', inputs: { DO: { block: stack(...blocks) } } });
 const open = (...blocks) => {
   const workspace = new Blockly.Workspace();
-  const variables = blocks.flatMap((b) => (b.type === 'procedures_defnoreturn' && b.extraState?.params) || []);   // as in a saved program
+  const variables = blocks.flatMap((b) => (b.type.startsWith('procedures_def') && b.extraState?.params) || []);   // as in a saved program
   Blockly.serialization.workspaces.load({ variables, blocks: { languageVersion: 0, blocks } }, workspace);
   return workspace;
 };
@@ -124,12 +124,12 @@ test('gear blocks in a function that is used mean manual gears', () => {
   }
 });
 
-test('the menu offers one block that makes a function, then those made', () => {
+test('the menu offers the blocks that make a function, then those made', () => {
   const types = (workspace) => functionMenu(workspace).map(({ type }) => type);
-  assert.deepEqual(types(open()), ['procedures_defnoreturn']);
+  assert.deepEqual(types(open()), ['procedures_defnoreturn', 'procedures_defreturn']);
   const workspace = open(make('slow'), make('wave'));
-  assert.deepEqual(types(workspace), ['procedures_defnoreturn', 'procedures_callnoreturn', 'procedures_callnoreturn']);
-  assert.deepEqual(functionMenu(workspace).slice(1).map((b) => b.extraState.name), ['slow', 'wave']);
+  assert.deepEqual(types(workspace), ['procedures_defnoreturn', 'procedures_defreturn', 'procedures_callnoreturn', 'procedures_callnoreturn']);
+  assert.deepEqual(functionMenu(workspace).slice(2).map((b) => b.extraState.name), ['slow', 'wave']);
 });
 
 test('renaming a function renames its uses, and no two have the same name', () => {
@@ -261,7 +261,7 @@ test('each input keeps its number when others are added, moved, renamed or taken
 
 test('the menu has the inputs of each function after it', () => {
   const menu = functionMenu(open(withInputs('go', ['speed', 'time']), make('stop')));
-  assert.deepEqual(menu.map((b) => b.fields?.VAR?.id ?? b.extraState?.name ?? b.type), ['procedures_defnoreturn', 'go', 'speed', 'time', 'stop']);
+  assert.deepEqual(menu.map((b) => b.fields?.VAR?.id ?? b.extraState?.name ?? b.type), ['procedures_defnoreturn', 'procedures_defreturn', 'go', 'speed', 'time', 'stop']);
 });
 
 test('a program with inputs is the same after saving, and its speeds are left for the child when the units change', () => {
@@ -271,4 +271,99 @@ test('a program with inputs is the same after saving, and its speeds are left fo
   Blockly.serialization.workspaces.load(saved, again);
   assert.deepEqual(JSON.parse(JSON.stringify(save(again))), saved);
   assert.equal(convertProgram(saved, true).sure, false);
+});
+
+// ---- values given back ----
+
+const back = (v, id = 'back') => ({ id, op: 'give', v });
+const ask = (fn, inputs = {}, id = `ask ${fn}`) => ({ ...give(fn, inputs, id), op: 'ask', name: fn });
+const sum = (fn, a, b) => ({ op: 'math', fn, a, b });
+
+const block = (type, more) => ({ block: { type, ...more } });
+const returns = (fn, names, value, ...blocks) => {
+  const made = withInputs(fn, names, ...blocks);
+  return { ...made, type: 'procedures_defreturn', inputs: { ...made.inputs, ...(value && { RETURN: value }) } };
+};
+const asks = (fn, inputs = {}) => ({ block: { ...useWith(fn, inputs), type: 'procedures_callreturn', id: `ask ${fn}` } });
+const speedOf = (value) => ({ type: 'car_speed', id: 'at', inputs: { MPH: value } });
+
+test('a function gives back a value worked out from its inputs', () => {
+  const twice = block('math_arithmetic', { fields: { OP: 'MULTIPLY' }, inputs: { A: { block: variable('x') }, B: number(2) } });
+  const program = compile(open(start(speedOf(asks('twice', { x: number(8) }))), returns('twice', ['x'], twice)));
+  const sim = new Sim();
+  const car = sim.addCar({ name: 'a', program });
+  drive(sim, 0.1);
+  assert.equal(car.error, null);
+  assert.equal(car.command.mph, 16);
+  const { ran } = run(program.start, {}, {}, new Map(), { functions: program.functions });
+  assert.deepEqual(ran, ['at', 'ask twice', 'twice', 'twice']);
+});
+
+test('its blocks run before it gives back the value, which can be true or false', () => {
+  const functions = { f: [put('x', n(7)), back(get('x'))], yes: [back({ op: 'bool', v: true })] };
+  assert.equal(runWith(functions, [goAt(ask('f'))]).command.mph, 7);
+  const choose = { id: 'if', op: 'if', branches: [{ when: ask('yes'), do: [goAt(n(3))] }] };
+  const { command, reasons } = runWith(functions, [choose]);
+  assert.equal(command.mph, 3);
+  assert.deepEqual(reasons, ['yes (true)']);
+});
+
+test('a function with no value to give back gives 0, and not the last value of another', () => {
+  const functions = { none: [], empty: [back(null)], five: [back(n(5))], outer: [call('five'), goAt(ask('five'))] };
+  for (const fn of ['none', 'empty', 'outer']) assert.equal(runWith(functions, [goAt(ask('five'), 'a'), goAt(ask(fn), 'b')]).command.mph, 0, fn);
+  assert.equal(runWith({ ...functions, both: [back(sum('ADD', ask('five'), ask('none')))] }, [goAt(ask('both'))]).command.mph, 5);
+});
+
+test('a function can use its own value, but not for ever', () => {
+  const less = sum('MINUS', get('n'), n(1));
+  const total = { f: [put('t', n(0)), { id: 'if', op: 'if', branches: [{ when: { op: 'compare', fn: 'GT', a: get('n'), b: n(0) }, do: [put('t', sum('ADD', get('n'), ask('f', { n: less, t: n(0) })))] }] }, back(get('t'))] };
+  assert.equal(runWith(total, [goAt(ask('f', { n: n(4), t: n(0) }))]).command.mph, 10);
+  assert.throws(() => runWith({ f: [back(ask('f'))] }, [goAt(ask('f'))]), /too many times/);
+  for (const fn of ['nothing', 'constructor', '__proto__']) assert.throws(() => runWith({}, [goAt(ask(fn))]), /Unknown function/);
+});
+
+test('a function that is missing, switched off or has nothing to return gives 0', () => {
+  const off = { ...returns('off', [], number(9)), disabledReasons: ['MANUALLY_DISABLED'] };
+  for (const [fn, ...made] of [['gone'], ['off', off], ['empty', returns('empty', [])]]) {
+    const { start: list, functions } = compile(open(start(speedOf(asks(fn))), ...made));
+    assert.equal(runWith(functions, list).command.mph, 0, fn);
+  }
+});
+
+test('functions found only through a value are in the program, and changing one applies at once', () => {
+  const program = (v) => compile(open(start(speedOf(asks('outer'))), returns('outer', [], asks('inner')), returns('inner', [], number(v)), returns('spare', [], number(1))));
+  assert.deepEqual(Object.keys(program(1).functions).sort(), ['inner', 'outer']);
+  const sim = new Sim();
+  const car = sim.addCar({ name: 'a', program: program(10) });
+  drive(sim, 0.1);
+  car.program = program(20);
+  drive(sim, 0.1);
+  assert.equal(car.command.mph, 20);
+});
+
+test('"when … becomes true" can use a function, which only works out its value there', () => {
+  const functions = { late: [goAt(n(50), 'no'), back({ op: 'compare', fn: 'GT', a: { op: 'time' }, b: n(1) })] };
+  const events = [{ id: 'e', when: ask('late'), do: [say('now')] }];
+  const state = freshEvents();
+  const base = { mph: 5 };
+  const at = (time) => runEvents(events, { time }, base, state, new Map(), { steps: 0 }, functions).said;
+  assert.deepEqual([at(0), at(2)], [null, 'now']);
+  assert.equal(base.mph, 5);
+});
+
+test('inputs of a function that gives back a value keep their numbers, and the menu has both', () => {
+  const workspace = open(start(speedOf(asks('f', { a: number(1), b: number(2) }))), returns('f', ['a', 'b']));
+  setInputs(workspace, 'f', 'b');
+  assert.deepEqual(numbers(workspace, 'ask f'), [['b', 2]]);
+  assert.deepEqual(functionMenu(workspace).slice(2).map(({ type }) => type), ['procedures_callreturn', 'variables_get']);
+});
+
+test('a program with values given back is the same after saving, and the child is asked about speeds when the units change', () => {
+  const saved = JSON.parse(JSON.stringify(save(open(start(speedOf(asks('f'))), returns('f', [], number(20))))));
+  const again = new Blockly.Workspace();
+  Blockly.serialization.workspaces.load(saved, again);
+  assert.deepEqual(JSON.parse(JSON.stringify(save(again))), saved);
+  assert.equal(convertProgram(saved, true).sure, false);
+  const sensed = save(open(returns('f', [], block('car_mph'))));
+  assert.equal(convertProgram(sensed, true).sure, false);
 });

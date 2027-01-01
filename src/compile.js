@@ -6,7 +6,18 @@ import { called } from './sim/interpreter.js';
 /** The block that makes the function a block uses. */
 const madeBy = (block) => Blockly.Procedures.getDefinition(block.getProcedureCall(), block.workspace);
 /** Whether a block uses a function that is not there, or is switched off. */
-const isLost = (block) => block.type === 'procedures_callnoreturn' && !madeBy(block)?.isEnabled();
+const isLost = (block) => USERS.includes(block.type) && !madeBy(block)?.isEnabled();
+const USERS = ['procedures_callnoreturn', 'procedures_callreturn'];
+/** What a block that uses a function gives it. */
+const given = (block) => {
+  const inputs = madeBy(block).getVarModels().map((v, i) => ({ key: v.getId(), name: v.getName(), v: expr(block, `ARG${i}`) }));
+  return { fn: madeBy(block).id, ...(inputs.length && { inputs }) };
+};
+/** The blocks in a function. One that gives back a value does that last. */
+const inside = (block) => [
+  ...stack(block.getInputTargetBlock('STACK')),
+  ...(block.type === 'procedures_defreturn' ? [{ id: block.id, op: 'give', v: expr(block, 'RETURN') }] : []),
+];
 
 const stack = (block) => {
   const out = [];
@@ -15,7 +26,7 @@ const stack = (block) => {
 };
 const expr = (block, input) => {
   const b = block.getInputTargetBlock(input);
-  return b ? { id: b.id, ...VALUES[b.type](b) } : null;
+  return b && !isLost(b) ? { id: b.id, ...VALUES[b.type](b) } : null;
 };
 
 const addressOf = (block) => `${block.getFieldValue('NUMBER')} ${block.getFieldValue('ROAD')}`;
@@ -45,10 +56,7 @@ const STATEMENTS = {
   car_after: (b) => ({ id: b.id, op: 'after', seconds: expr(b, 'SECONDS'), do: stack(b.getInputTargetBlock('DO')) }),
   car_for: (b) => ({ id: b.id, op: 'for', seconds: expr(b, 'SECONDS'), do: stack(b.getInputTargetBlock('DO')) }),
   car_say: (b) => ({ id: b.id, op: 'say', text: b.getFieldValue('TEXT') }),
-  procedures_callnoreturn: (b) => {
-    const inputs = madeBy(b).getVarModels().map((v, i) => ({ key: v.getId(), name: v.getName(), v: expr(b, `ARG${i}`) }));
-    return { id: b.id, op: 'call', fn: madeBy(b).id, ...(inputs.length && { inputs }) };
-  },
+  procedures_callnoreturn: (b) => ({ id: b.id, op: 'call', ...given(b) }),
   controls_if: (b) => {
     const branches = [];
     for (let i = 0; b.getInput(`IF${i}`); i++) {
@@ -98,6 +106,7 @@ const VALUES = {
   car_room: () => ({ op: 'room' }),
   car_flashing: () => ({ op: 'flashing' }),
   car_way: (b) => ({ op: 'way', way: b.getFieldValue('WAY') }),
+  procedures_callreturn: (b) => ({ op: 'ask', name: b.getProcedureCall(), ...given(b) }),
   variables_get: (b) => ({ op: 'get', ...variable(b) }),
   math_choose: (b) => ({ op: 'math', fn: b.getFieldValue('OP'), a: expr(b, 'A'), b: expr(b, 'B') }),
   math_number: (b) => ({ op: 'num', v: Number(b.getFieldValue('NUM')) }),
@@ -129,7 +138,7 @@ export function compile(workspace, metric = false, language = 'en') {
   }
   const functions = {};                  // only those in use, so that the others change nothing
   for (let fresh = called(program); fresh.length; fresh = fresh.flatMap((id) => called(functions[id])).filter((id) => !functions[id])) {
-    for (const id of fresh) functions[id] = stack(workspace.getBlockById(id).getInputTargetBlock('STACK'));
+    for (const id of fresh) functions[id] = inside(workspace.getBlockById(id));
   }
   if (Object.keys(functions).length) program.functions = functions;
   return program;

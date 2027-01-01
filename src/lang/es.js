@@ -658,6 +658,7 @@ export default {
   'at the next junction I can %1': 'en el próximo cruce puedo %1',
   'True when the next junction is within 8 vehicle lengths and has that way.': 'Verdadero cuando el próximo cruce está a menos de 8 largos de vehículo y tiene ese camino.',
   'Give these blocks a name. Then use the block with that name wherever you want them to run.': 'Pon un nombre a estos bloques. Después usa el bloque con ese nombre donde quieras que se ejecuten.',
+  'Give this a name, and what to work out. Then use the block with that name wherever you want the result.': 'Ponle un nombre y di qué hay que calcular. Después usa el bloque con ese nombre donde quieras el resultado.',
   '%1 of %2 and %3': '%1 de %2 y %3',
   'Gives back one of the two numbers. Useful for setting a limit.': 'Devuelve uno de los dos números. Útil para poner un límite.',
   'smaller': 'el menor',

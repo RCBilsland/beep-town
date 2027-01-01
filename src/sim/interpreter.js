@@ -3,6 +3,7 @@
 //   { start: [statement...], tick: [statement...], rules: [{ id, when, do: [statement...] }...], events, functions, auto, metric, language }
 // functions holds the lists of statements that a program has named, by id: { id: [statement...] }
 // A block that uses one gives it its inputs: { op: 'call', fn, inputs: [{ key, name, v: value }...] }
+// A function that gives back a value ends with { op: 'give', v: value }, and is used as a value: { op: 'ask', name, fn, inputs }
 // Rules apply while their situation lasts. Events are in events.js.
 // With `auto` the car follows its lane by itself. With `metric` its speeds are in km/h.
 // Its choices are explained in `language`.
@@ -190,6 +191,25 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
     return { v, t: seen ? t(either(STATES[key][1], v), { name }) : t('no {name}', { name }) };
   };
 
+  const calls = [];                      // the blocks whose functions are running now, outermost first
+  let answer = 0;                        // what the function running now gives back
+  /** Runs the function that a block uses, and returns what it gives back. */
+  const use = (block) => {
+    if (!Object.hasOwn(functions, block.fn)) throw new ProgramError(`Unknown function: ${block.fn}`);
+    if (calls.length >= CALL_LIMIT) throw new ProgramError(p('This program’s functions use each other too many times.'));
+    const given = new Map();             // all worked out before any of them is used
+    for (const i of block.inputs ?? []) given.set(i.key, { name: String(i.name).slice(0, 30), v: kept(value(i.v).v) });
+    const outside = [own, answer];
+    own = given;
+    answer = 0;
+    calls.push(block.id);
+    list(functions[block.fn]);
+    calls.pop();
+    const back = answer;
+    [own, answer] = outside;
+    return back;
+  };
+
   // Returns { v: value, t: how to describe it }.
   const value = (e) => {
     step();
@@ -293,6 +313,11 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
       const v = (own.get(e.key) ?? memory.get(e.key))?.v ?? 0;
       return { v, t: `${e.name} (${inside(v)})` };
     }
+    if (e.op === 'ask') {
+      result.ran.push(e.id, e.fn);
+      const v = use(e);
+      return { v, t: `${String(e.name).slice(0, 30)} (${inside(v)})` };
+    }
     if (e.op === 'compare' && Object.hasOwn(COMPARE, e.fn)) {
       const a = value(e.a);
       const b = value(e.b);
@@ -311,8 +336,6 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
     }
     throw new ProgramError(`Unknown block: ${e.op}`);
   };
-
-  const calls = [];                      // the blocks whose functions are running now, outermost first
 
   const list = (items) => {
     for (const s of items ?? []) {
@@ -472,20 +495,14 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
           result.notes.push(t('say “{text}”', { text: result.said }));
           break;
         case 'call': {
-          if (!Object.hasOwn(functions, s.fn)) throw new ProgramError(`Unknown function: ${s.fn}`);
-          if (calls.length >= CALL_LIMIT) throw new ProgramError(p('This program’s functions use each other too many times.'));
           const before = result.ran.push(s.fn);
-          const outside = own;
-          const given = new Map();       // all worked out before any of them is used
-          for (const i of s.inputs ?? []) given.set(i.key, { name: String(i.name).slice(0, 30), v: kept(value(i.v).v) });
-          own = given;
-          calls.push(s.id);
-          list(functions[s.fn]);
-          calls.pop();
-          own = outside;
+          use(s);
           if (result.ran.length === before) result.ran.length -= 2;   // it did nothing, so it has not run
           break;
         }
+        case 'give':
+          answer = kept(value(s.v).v);
+          break;
         case 'if': {
           let done = false;
           for (const branch of s.branches ?? []) {
@@ -512,7 +529,7 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
 
 /** The functions used directly by a part of a program. */
 export const called = (part) => (part === null || typeof part !== 'object' ? []
-  : [...new Set([...(part.op === 'call' ? [part.fn] : []), ...Object.values(part).flatMap(called)])]);
+  : [...new Set([...(part.op === 'call' || part.op === 'ask' ? [part.fn] : []), ...Object.values(part).flatMap(called)])]);
 
 /** A list of statements as text, with the functions it uses, to tell whether what it does has changed. */
 export function written(statements, functions = {}) {

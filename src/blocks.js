@@ -599,22 +599,28 @@ Blockly.Blocks.math_arithmetic = {
   },
 };
 
-// Functions are Blockly's own, and are saved as it saves them, but give nothing back.
+// Functions are Blockly's own, and are saved as it saves them. Some give back a value.
 const madeSimpler = Symbol.for('beep-town');   // each language defines the same blocks again, in the tests
 const change = (type, changes) => {
   const original = Blockly.Blocks[type][madeSimpler] ?? Blockly.Blocks[type];
   Blockly.Blocks[type] = { ...original, [madeSimpler]: original, ...changes(original) };
 };
-change('procedures_defnoreturn', (original) => ({
-  init() {
-    original.init.call(this);
-    this.setCommentText(null);
-    this.setHelpUrl('');
-    this.setTooltip(t('Give these blocks a name. Then use the block with that name wherever you want them to run.'));
-  },
-}));
+const MAKERS = {
+  procedures_defnoreturn: t('Give these blocks a name. Then use the block with that name wherever you want them to run.'),
+  procedures_defreturn: t('Give this a name, and what to work out. Then use the block with that name wherever you want the result.'),
+};
+for (const [type, tooltip] of Object.entries(MAKERS)) {
+  change(type, (original) => ({
+    init() {
+      original.init.call(this);
+      this.setCommentText(null);
+      this.setHelpUrl('');
+      this.setTooltip(tooltip);
+    },
+  }));
+}
 // Each input of a function has a number in it until something else is put there, as in the other blocks.
-change('procedures_callnoreturn', (original) => ({
+const withNumbers = (original) => ({
   setProcedureParameters_(names, ids) {
     const old = [...this.arguments_];
     if (names.join('\n') === old.join('\n')) return void original.setProcedureParameters_.call(this, names, ids);
@@ -631,11 +637,13 @@ change('procedures_callnoreturn', (original) => ({
       this.getInput(`ARG${i}`).connection.setShadowState((renamed ? numbers[i] : this.numbers[name]) ?? num(0).shadow);
     });
   },
-}));
-/** What is in the Functions menu: a block that makes one, then for each one made, a block that uses it and its inputs. */
+});
+const USERS = ['procedures_callnoreturn', 'procedures_callreturn'];
+for (const type of USERS) change(type, withNumbers);
+/** What is in the Functions menu: the blocks that make one, then for each one made, a block that uses it and its inputs. */
 export const functionMenu = (workspace) => Blockly.Procedures.flyoutCategory(workspace).flatMap((item) => {
-  if (item.type === 'procedures_defnoreturn') return [item];
-  if (item.type !== 'procedures_callnoreturn') return [];
+  if (Object.hasOwn(MAKERS, item.type)) return [item];
+  if (!USERS.includes(item.type)) return [];
   const inputs = Blockly.Procedures.getDefinition(item.extraState.name, workspace).getVarModels();
   return [item, ...inputs.map((v) => ({ kind: 'block', type: 'variables_get', fields: { VAR: { id: v.getId() } } }))];
 });

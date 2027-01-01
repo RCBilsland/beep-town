@@ -569,7 +569,7 @@ when [the vehicle ahead] [slows down]
 
 ### Functions
 
-The **Functions** menu has one block to start with. Put blocks inside it and give it a name, and the menu gains a block with that name:
+The **Functions** menu has two blocks to start with. Put blocks inside the first and give it a name, and the menu gains a block with that name:
 
 ```text
 to [slow down]
@@ -581,7 +581,7 @@ whenever [a vehicle ahead is close]
 ```
 
 - A function can be used in any number of places. Changing it changes them all, and renaming it renames the blocks that use it. Deleting it deletes them too.
-- A function can have inputs, so that each block that uses it can give it something different: see below. It gives nothing back. Use a variable for that.
+- A function can have inputs, so that each block that uses it can give it something different, and it can give back a value: see below.
 - A function can use others, or itself, up to 50 deep. The limit on the length of a program counts every block each time it runs.
 - "After" and "for the next (n) seconds" in a function are timed separately for each block that uses it.
 - They are Blockly's own [function blocks](https://docs.blockly.com/guides/create-custom-blocks/procedures/overview/), and are saved in the same way.
@@ -601,6 +601,21 @@ when the car starts
 - "After" and "for the next (n) seconds" remember the inputs that they started with.
 - A new input is 0 in the blocks that already use the function. Renaming or reordering inputs keeps what was put in them.
 - When the units of a program change, a speed given to an input does not. The page asks the child to check their numbers.
+
+The second block in the menu makes a function that gives back a value. Its own block then fits wherever a number, or true or false, goes:
+
+```text
+to [safe speed] with: gap
+    return (gap) × (10)
+
+again and again
+    drive at (safe speed with: gap (vehicle lengths to vehicle ahead)) mph
+```
+
+- It can have blocks above **return**, which run first. They are for working things out, but can drive the car too. To give back different things at different times, set a variable or an input there and return that.
+- If nothing is put next to **return**, it gives back 0. So does a block whose function is switched off.
+- In "when … becomes true", the function only works out its value, many times a second. Blocks in it that drive the car, speak or wait do nothing there, but variables do change.
+- The log shows what it gave back, such as "safe speed (20)".
 
 ### Your own indicators
 
