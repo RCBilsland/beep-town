@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { Towns } from '../server/towns.js';
 import { isCode, mapFor } from '../src/sim/maps.js';
+import { Notice } from '../src/notice.js';
 import { SharedTown } from '../src/shared.js';
 import { VERSION } from '../src/sim/generate.js';
 import { writeCode } from '../src/sim/mapcode.js';
@@ -216,6 +217,26 @@ test('a changed program takes effect without starting again', async (t) => {
   a.program(gap(follow, 25));
   await until(() => a.car.speed > 0.3, 'moving');
   assert.equal(a.car.since, since);
+});
+
+test('the message about code opened while driving is still there when the world has started the car again', async (t) => {
+  const { join } = await open(t);
+  const a = await join();
+  const element = {};
+  const message = new Notice(element);
+  t.after(() => message.show(''));       // stops its clock
+  let starts = 0;
+  Object.assign(a.events, { started() { starts++; message.started(); }, stopped: () => message.stopped() });
+  a.car.program = gap(follow, 25);
+  message.show('Press Drive', '', 0);
+  a.drive();
+  await until(() => starts === 1 && a.driving, 'it drives');
+  assert.equal(element.hidden, true, 'older messages go');
+  a.program(gap(follow, 20));            // as the page does when code is opened
+  a.drive();
+  message.opened('Taxi is open.', true);
+  await until(() => starts === 2, 'the world starts it again');
+  assert.deepEqual([element.textContent, element.hidden], ['Taxi is open.', false]);
 });
 
 test('rules and events work in a shared world', async (t) => {
