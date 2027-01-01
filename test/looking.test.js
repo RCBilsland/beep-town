@@ -26,7 +26,7 @@ test('a quick press keeps looking until the next one, and a long one only until 
   assert.equal(looking.way, null);
 });
 
-test('the arrow keys look only in the driver\'s view, and not while typing or in a program', () => {
+test('the Q and E keys look only in the driver\'s view, and not while typing or in a program', () => {
   const heard = {};
   globalThis.addEventListener = (type, run) => { heard[type] = run; };
   globalThis.document = { querySelector: () => null };
@@ -35,17 +35,18 @@ test('the arrow keys look only in the driver\'s view, and not while typing or in
     const looking = setUpLooking({ left: {}, right: {} }, () => inside);
     const key = (name, more) => ({ key: name, timeStamp: 0, target: { closest: () => null }, ...more });
     const press = (...e) => { heard.keydown(key(...e)); const { way } = looking; heard.keyup(key(...e)); return [way, looking.way]; };
-    assert.deepEqual(press('ArrowLeft'), ['left', null]);
-    assert.deepEqual(press('ArrowRight'), ['right', null]);
-    assert.deepEqual(press('ArrowUp'), [null, null]);
-    assert.deepEqual(press('ArrowLeft', { target: { closest: () => ({}) } }), [null, null]);
-    assert.deepEqual(press('ArrowLeft', { altKey: true }), [null, null]);
+    assert.deepEqual(press('q'), ['left', null]);
+    assert.deepEqual(press('e'), ['right', null]);
+    assert.deepEqual(press('Q'), ['left', null], 'with Caps Lock');
+    assert.deepEqual(press('ArrowLeft'), [null, null], 'the arrow keys are for driving');
+    assert.deepEqual(press('q', { target: { closest: () => ({}) } }), [null, null]);
+    assert.deepEqual(press('q', { altKey: true }), [null, null]);
     inside = false;
-    assert.deepEqual(press('ArrowLeft'), [null, null]);
+    assert.deepEqual(press('q'), [null, null]);
     inside = true;
-    heard.keydown(key('ArrowLeft'));
-    heard.keydown(key('ArrowRight'));
-    heard.keyup(key('ArrowLeft'));
+    heard.keydown(key('q'));
+    heard.keydown(key('e'));
+    heard.keyup(key('q'));
     assert.equal(looking.way, 'right');
     heard.blur();
     assert.equal(looking.way, null);

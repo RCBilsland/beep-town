@@ -194,6 +194,18 @@ events.blocks.blocks.push(...[
 const firstDrive = page(speed(30, { type: 'car_follow' }));
 firstDrive.blocks.blocks.push({ type: 'car_whenever', x: 24, y: 210, fields: { WHEN: 'shut' }, inputs: { DO: { block: stop } } });
 
+/** Two choices that depend on two arrows, and what to do when neither is pressed. */
+const arrows = (one, does, other, doesToo, neither) => ({
+  type: 'controls_if',
+  extraState: { elseIfCount: 1, hasElse: true },
+  inputs: {
+    IF0: value('car_arrow', { ARROW: one }), DO0: { block: does },
+    IF1: value('car_arrow', { ARROW: other }), DO1: { block: doesToo },
+    ELSE: { block: neither },
+  },
+});
+const steer = (n) => ({ type: 'car_steer', inputs: { VALUE: num(n) } });
+
 export const EXAMPLES = {
   rules: { name: 'My first rule', simple: true, state: rules([speed(25)], ['close', stop], ['shut', stop]) },
   rulesTown: { name: 'Rules for driving into town', simple: true, state: rules([speed(25), turn('left'), exit(2)], ['close', stop], ['shut', stop], ['giveWay', stop]) },
@@ -203,6 +215,15 @@ export const EXAMPLES = {
   lights: { name: 'Stop at traffic lights', simple: true, state: rules([speed(25), turn('left')], ['close', stop], ['shut', stop], ['light', stop], ['giveWay', stop]) },
   rulesLap: { name: 'Rules for a lap', simple: true, state: rules([speed(35), head('pits')], ['close', stop], ['shut', stop], ['giveWay', stop], ['arriving', stop], ['bend', speed(30)]) },
   first: { name: 'First drive', state: firstDrive },
+  // byHand: it goes nowhere by itself
+  arrows: {
+    name: 'Drive with the arrows',
+    byHand: true,
+    state: page(chain(
+      arrows('ArrowUp', speed(25), 'ArrowDown', { type: 'car_brake' }, speed(0)),
+      arrows('ArrowLeft', steer(-50), 'ArrowRight', steer(50), steer(0)),
+    )),
+  },
   gap: { name: 'Keep a safe gap', state: gapCheck({ type: 'car_follow' }) },
   steer: {
     name: 'Do your own steering',

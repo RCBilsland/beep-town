@@ -88,6 +88,7 @@ Changes to the blocks take effect at once. Code is saved in the browser on that 
 
 | File | Purpose |
 |---|---|
+| `src/arrows.js` | The arrow keys and touch areas for driving by hand |
 | `src/menus.js` | The drop-down menus at the top |
 | `src/sim/maps.js` | Every map, drawn in text |
 | `src/sim/mapcode.js` | Reads and writes map codes |
@@ -534,6 +535,25 @@ whenever a vehicle ahead is close
 
 None of this is saved with a program.
 
+## Driving by hand
+
+The **the (up) arrow is pressed** block, in the Sense menu from Starter up, lets children drive by hand to explore a map. What each arrow does is up to their program:
+
+```text
+again and again
+    if <the [up] arrow is pressed>
+        drive at 25 mph
+    else
+        drive at 0 mph
+```
+
+- The example "Drive with the arrows" uses all four.
+- **Touch:** the picture shows a touch area for each arrow in the program, and no others. Two can be held at once, so a car can steer and speed up together.
+- **Keys:** the arrow keys do the same. While the blocks or a menu have the keyboard, the arrow keys move there instead, so click the picture to drive.
+- **Challenges are off** while a program uses an arrow, and until the next Restart after the blocks are taken out. No lap time or best time is kept.
+- **Shared worlds** have no arrows. The block is not in the menu there, and is always false in a program that already has it. The page says so on joining.
+- The program makes 20 decisions a second. A shorter tap still counts for one decision.
+
 ## Events
 
 At the Advanced level, the **Rules** menu also has events, for moments when something changes:
@@ -665,7 +685,7 @@ The **Engine** menu has the blocks: select gear 1 to 6 or automatic gears, chang
 - A gear above the vehicle's highest gives its highest. The future racer has one gear.
 - Vehicles rev very differently, so compare "my engine revs" with a part of "my highest revs". The example "Change gear yourself" does this.
 - In the driver's seat, the rear view mirror shows the road behind, with left and right swapped as in a real one. In a narrow window it moves towards the driver so that it can still be seen.
-- **Looking left and right:** in the driver's seat, press the arrow at the side of the picture to look that way, and press it again to look ahead. Holding the arrow, or the left or right arrow key, looks only until it is let go. The driver leans to the side window, so the frame of the car does not hide what is coming at a junction. It changes only the picture: the car's sensors already see all round, and the program drives as before. The arrow keys keep their usual jobs in the program and in the menus.
+- **Looking left and right:** in the driver's seat, press the arrow at the side of the picture to look that way, and press it again to look ahead. Holding the arrow, or the Q or E key, looks only until it is let go. The driver leans to the side window, so the frame of the car does not hide what is coming at a junction. It changes only the picture: the car's sensors already see all round, and the program drives as before. The arrow keys are for [driving by hand](#driving-by-hand).
 - **Looking both ways by itself:** while the car waits to give way, the driver looks right, left and right again, then ahead, and repeats until the car moves off. When driving on the right it starts with the left. At a roundabout the driver looks only towards the traffic coming round. It does not happen at traffic lights, on single track roads, or while the car is paused, and pressing an arrow takes over. Turn it off with **Look both ways at junctions**, below the picture, which can only be changed in the driver's seat. It starts turned off on a device that is set to reduce motion.
 - In the driver's seat, the band round the speedometer is the rev counter, with a red part at the top. The number in the middle is the gear: white on blue for automatic, blue on yellow for manual.
 

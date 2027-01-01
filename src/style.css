@@ -110,6 +110,8 @@ button.icon .line { fill: none; stroke: currentColor; stroke-width: 2.6; }
 dt { font-size: 0.78rem; color: var(--soft); line-height: 1.2; }
 dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #challenge { display: grid; grid-template-columns: auto auto; gap: 4px 14px; align-content: start; }
+#challenge:not(.by-hand) #by-hand, #challenge.by-hand > :not(#by-hand) { display: none; }
+#by-hand { grid-column: 1 / -1; max-width: 260px; }
 #challenge-head { grid-column: 1 / -1; display: flex; gap: 6px; }
 #challenge-head select { flex: 1; min-width: 0; width: 186px; font-weight: 600; }
 #challenge li { line-height: 1.25; list-style: none; font-variant-numeric: tabular-nums; }
@@ -214,6 +216,19 @@ dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 #canvas:focus { outline: none; }
 #stage.flying #canvas { cursor: grab; touch-action: none; }
 #stage.flying #canvas:active { cursor: grabbing; }
+/* one for each arrow the program uses: steering for the left thumb and speed for the right, clear of the speedometer and the look buttons */
+#arrows { position: absolute; left: 56px; right: 56px; bottom: 42px; display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none; z-index: 1; }
+#arrows div { display: flex; gap: 6px; }
+#arrows div:last-child { margin-left: auto; flex-direction: column; }
+#arrows button {
+  width: clamp(44px, 12cqw, 64px); height: clamp(40px, 15cqh, 60px); min-height: 0; padding: 0; border: 2px solid rgb(255 255 255 / 0.7); background: rgb(35 42 74 / 0.6); color: #fff;
+  font-size: 1.3rem; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#arrows button:hover { background: rgb(35 42 74 / 0.85); }
+#arrows button.held { background: #ffd23f; color: var(--ink); }
+#map-drawer.open ~ #arrows { right: calc(var(--map-size) + 48px); }   /* beside the map */
+@container (max-width: 480px) { #map-drawer.open ~ #arrows { left: 8px; } }
+@container (min-width: 700px) { #values-drawer.open:not([hidden]) ~ #arrows { left: 300px; } }
 #look-left { left: 8px; }
 #look-right { right: 8px; }
 .look:hover { background: rgb(35 42 74 / 0.85); }

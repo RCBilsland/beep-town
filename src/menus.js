@@ -107,7 +107,7 @@ export function setUpMenus(bar) {
     if (!menu || e.ctrlKey || e.metaKey || e.altKey) return;
     let { key } = e;
     if (alone && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-      if (!open) return;                 // the driver looks round instead
+      if (!open) return;                 // they may be driving the car
       key = key === 'ArrowLeft' ? 'ArrowUp' : 'ArrowDown';
     }
     const at = itemsOf(menu).indexOf(document.activeElement);
