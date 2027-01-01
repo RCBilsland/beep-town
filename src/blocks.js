@@ -640,6 +640,25 @@ export const functionMenu = (workspace) => Blockly.Procedures.flyoutCategory(wor
   return [item, ...inputs.map((v) => ({ kind: 'block', type: 'variables_get', fields: { VAR: { id: v.getId() } } }))];
 });
 
+/** Until the next picture is drawn, which is when Blockly records what has changed. */
+const nextDraw = () => new Promise((ready) => {
+  const then = () => setTimeout(ready, 0);
+  if (globalThis.requestAnimationFrame) requestAnimationFrame(then); else then();
+});
+
+/**
+ * Makes undo and redo wait until the last change is recorded. Without this, a quick undo after deleting a function
+ * brings back only the function, as Blockly deletes the blocks that use it one draw later.
+ */
+export function steadyUndo(workspace) {
+  const undo = workspace.undo.bind(workspace);
+  workspace.undo = async (redo) => {
+    await nextDraw();                    // what the child changed
+    await nextDraw();                    // what Blockly changed because of it
+    undo(redo);
+  };
+}
+
 export function createEditor(element, level) {
   const workspace = Blockly.inject(element, {
     toolbox: toolbox(level),
@@ -651,6 +670,7 @@ export function createEditor(element, level) {
     move: { scrollbars: true, drag: true, wheel: true },
   });
   workspace.registerToolboxCategoryCallback('PROCEDURE', functionMenu);
+  steadyUndo(workspace);
   return workspace;
 }
 
