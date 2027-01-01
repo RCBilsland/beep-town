@@ -2,6 +2,7 @@
 // only do what is listed here and is safe to run on a shared server:
 //   { start: [statement...], tick: [statement...], rules: [{ id, when, do: [statement...] }...], events, functions, auto, metric, language }
 // functions holds the lists of statements that a program has named, by id: { id: [statement...] }
+// A block that uses one gives it its inputs: { op: 'call', fn, inputs: [{ key, name, v: value }...] }
 // Rules apply while their situation lasts. Events are in events.js.
 // With `auto` the car follows its lane by itself. With `metric` its speeds are in km/h.
 // Its choices are explained in `language`.
@@ -157,11 +158,11 @@ const GEARS = { auto: p('use automatic gears'), up: p('change up a gear'), down:
  * command is changed in place, so settings last until the program changes them.
  * memory holds the program's variables, by key, as { name, v }.
  * that: gives the vehicle an event is about. timers: where to put what should happen later.
- * functions: the program's own.
+ * functions: the program's own. inputs: those of the function that these statements are in, as in memory.
  * taken: settings that these statements may not change. count: shared where several lists make one decision.
  * Returns the ids that ran, the reasons for each choice, the actions, and any speech.
  */
-export function run(statements, sensors, command, memory = new Map(), { taken = new Set(), count = { steps: 0 }, that = () => null, timers = new Map(), key = null, place = command.place, functions = {} } = {}) {
+export function run(statements, sensors, command, memory = new Map(), { taken = new Set(), count = { steps: 0 }, that = () => null, timers = new Map(), key = null, place = command.place, functions = {}, inputs = new Map() } = {}) {
   const result = { ran: [], reasons: [], actions: [], said: null, changed: new Set(), notes: [], passed: false };
 
   const t = speaker(sensors.language);
@@ -177,6 +178,9 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
   const step = () => {
     if (++count.steps > STEP_LIMIT) throw new ProgramError(p('This program is too long to finish in one go.'));
   };
+
+  let own = inputs;                      // the inputs of the function running now, which hide variables with the same name
+  const kept = (v) => (typeof v === 'boolean' ? v : number(v));
 
   /** What a variable holds. */
   const inside = (v) => (typeof v === 'boolean' ? t(v ? 'true' : 'false') : tidy(number(v)));
@@ -286,7 +290,7 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
       return { v, t: t(either(CAN[e.way], v)) };
     }
     if (e.op === 'get') {
-      const v = memory.get(e.key)?.v ?? 0;
+      const v = (own.get(e.key) ?? memory.get(e.key))?.v ?? 0;
       return { v, t: `${e.name} (${inside(v)})` };
     }
     if (e.op === 'compare' && Object.hasOwn(COMPARE, e.fn)) {
@@ -353,8 +357,9 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
         }
         case 'set': {
           const { v } = value(s.v);
-          if (!memory.has(s.key) && memory.size >= VARIABLE_LIMIT) throw new ProgramError(p('This program has too many variables.'));
-          memory.set(s.key, { name: String(s.name).slice(0, 30), v: typeof v === 'boolean' ? v : number(v) });
+          const where = own.has(s.key) ? own : memory;
+          if (!where.has(s.key) && where.size >= VARIABLE_LIMIT) throw new ProgramError(p('This program has too many variables.'));
+          where.set(s.key, { name: String(s.name).slice(0, 30), v: kept(v) });
           result.notes.push(t('set {name} to {v}', { name: String(s.name).slice(0, 30), v: inside(v) }));
           break;
         }
@@ -452,7 +457,7 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
           if (s.op === 'after' && waiting) break;          // one at a time, so it can be used in a loop
           if (!waiting && timers.size >= TIMER_LIMIT) throw new ProgramError(p('This program has too many timers.'));
           timers.delete(timer);          // the newest goes last
-          timers.set(timer, { id: s.id, kind: s.op, at: number(sensors.time) + seconds, seconds: inSeconds(seconds, t), do: s.do, key });
+          timers.set(timer, { id: s.id, kind: s.op, at: number(sensors.time) + seconds, seconds: inSeconds(seconds, t), do: s.do, key, inputs: own });
           if (s.op === 'after') result.notes.push(t('wait {seconds}', { seconds: inSeconds(seconds, t) }));
           break;
         }
@@ -470,9 +475,14 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
           if (!Object.hasOwn(functions, s.fn)) throw new ProgramError(`Unknown function: ${s.fn}`);
           if (calls.length >= CALL_LIMIT) throw new ProgramError(p('This program’s functions use each other too many times.'));
           const before = result.ran.push(s.fn);
+          const outside = own;
+          const given = new Map();       // all worked out before any of them is used
+          for (const i of s.inputs ?? []) given.set(i.key, { name: String(i.name).slice(0, 30), v: kept(value(i.v).v) });
+          own = given;
           calls.push(s.id);
           list(functions[s.fn]);
           calls.pop();
+          own = outside;
           if (result.ran.length === before) result.ran.length -= 2;   // it did nothing, so it has not run
           break;
         }
@@ -559,7 +569,7 @@ export function runRules(rules, sensors, base, active, place, memory, { extra = 
     if (stop ? (address ? sensors.lastAddress : sensors.lastStop) !== rule.place : !active.has(rule.when)) continue;
     apply(rule, address ? t('I last stopped at {address}', { address: rule.place.slice(0, 45) }) : stop ? t('I last stopped at the {place}', { place: t(TOWN[rule.place].name) }) : t(SITUATIONS[rule.when][0]));
   }
-  for (const e of extra) apply(e, e.reason, { that: e.that, key: e.key });
+  for (const e of extra) apply(e, e.reason, { that: e.that, key: e.key, inputs: e.inputs });
   return result;
 }
 

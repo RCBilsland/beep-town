@@ -581,10 +581,26 @@ whenever [a vehicle ahead is close]
 ```
 
 - A function can be used in any number of places. Changing it changes them all, and renaming it renames the blocks that use it. Deleting it deletes them too.
-- Functions have no inputs and give nothing back. Use a variable for that.
+- A function can have inputs, so that each block that uses it can give it something different: see below. It gives nothing back. Use a variable for that.
 - A function can use others, or itself, up to 50 deep. The limit on the length of a program counts every block each time it runs.
 - "After" and "for the next (n) seconds" in a function are timed separately for each block that uses it.
-- They are Blockly's own [function blocks](https://docs.blockly.com/guides/create-custom-blocks/procedures/overview/), without the button for adding inputs, and are saved in the same way.
+- They are Blockly's own [function blocks](https://docs.blockly.com/guides/create-custom-blocks/procedures/overview/), and are saved in the same way.
+
+To add an input, press the cog on the function, drag **input name** into **inputs**, and name it. The menu then has a block for the input, to use inside the function:
+
+```text
+to [drive gently] with: speed
+    drive at (speed) mph
+
+when the car starts
+    drive gently with: speed (20)
+```
+
+- An input belongs to its function. Changing it there changes nothing outside, even a variable with the same name, and it starts again each time the function is used.
+- Outside its function, or in another function, the same block is an ordinary variable. It is 0 unless the program has set it.
+- "After" and "for the next (n) seconds" remember the inputs that they started with.
+- A new input is 0 in the blocks that already use the function. Renaming or reordering inputs keeps what was put in them.
+- When the units of a program change, a speed given to an input does not. The page asks the child to check their numbers.
 
 ### Your own indicators
 

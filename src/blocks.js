@@ -599,24 +599,46 @@ Blockly.Blocks.math_arithmetic = {
   },
 };
 
-// Functions are Blockly's own, and are saved as it saves them, but have no inputs or answers.
-const { procedures_defnoreturn: makeFunction } = Blockly.Blocks;
+// Functions are Blockly's own, and are saved as it saves them, but give nothing back.
 const madeSimpler = Symbol.for('beep-town');   // each language defines the same blocks again, in the tests
-const original = makeFunction[madeSimpler] ?? makeFunction;
-Blockly.Blocks.procedures_defnoreturn = {
-  ...original,
-  [madeSimpler]: original,
+const change = (type, changes) => {
+  const original = Blockly.Blocks[type][madeSimpler] ?? Blockly.Blocks[type];
+  Blockly.Blocks[type] = { ...original, [madeSimpler]: original, ...changes(original) };
+};
+change('procedures_defnoreturn', (original) => ({
   init() {
     original.init.call(this);
-    this.setMutator(null);               // the button for adding inputs
     this.setCommentText(null);
     this.setHelpUrl('');
     this.setTooltip(t('Give these blocks a name. Then use the block with that name wherever you want them to run.'));
   },
-};
-const FUNCTIONS = ['procedures_defnoreturn', 'procedures_callnoreturn'];
-/** What is in the Functions menu: a block that makes one, then a block for each one made. */
-export const functionMenu = (workspace) => Blockly.Procedures.flyoutCategory(workspace).filter(({ type }) => FUNCTIONS.includes(type));
+}));
+// Each input of a function has a number in it until something else is put there, as in the other blocks.
+change('procedures_callnoreturn', (original) => ({
+  setProcedureParameters_(names, ids) {
+    const old = [...this.arguments_];
+    if (names.join('\n') === old.join('\n')) return void original.setProcedureParameters_.call(this, names, ids);
+    const numbers = old.map((_, i) => {
+      const { connection } = this.getInput(`ARG${i}`);
+      const number = connection.getShadowState(true);
+      connection.setShadowState(null);   // Blockly looks after the other blocks, but would lose this or leave it in the wrong place
+      return number;
+    });
+    this.numbers = { ...this.numbers, ...Object.fromEntries(old.map((name, i) => [name, numbers[i]])) };   // in case an input comes back
+    original.setProcedureParameters_.call(this, names, ids);
+    names.forEach((name, i) => {
+      const renamed = names.length === old.length && !old.includes(name);
+      this.getInput(`ARG${i}`).connection.setShadowState((renamed ? numbers[i] : this.numbers[name]) ?? num(0).shadow);
+    });
+  },
+}));
+/** What is in the Functions menu: a block that makes one, then for each one made, a block that uses it and its inputs. */
+export const functionMenu = (workspace) => Blockly.Procedures.flyoutCategory(workspace).flatMap((item) => {
+  if (item.type === 'procedures_defnoreturn') return [item];
+  if (item.type !== 'procedures_callnoreturn') return [];
+  const inputs = Blockly.Procedures.getDefinition(item.extraState.name, workspace).getVarModels();
+  return [item, ...inputs.map((v) => ({ kind: 'block', type: 'variables_get', fields: { VAR: { id: v.getId() } } }))];
+});
 
 export function createEditor(element, level) {
   const workspace = Blockly.inject(element, {

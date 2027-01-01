@@ -45,7 +45,10 @@ const STATEMENTS = {
   car_after: (b) => ({ id: b.id, op: 'after', seconds: expr(b, 'SECONDS'), do: stack(b.getInputTargetBlock('DO')) }),
   car_for: (b) => ({ id: b.id, op: 'for', seconds: expr(b, 'SECONDS'), do: stack(b.getInputTargetBlock('DO')) }),
   car_say: (b) => ({ id: b.id, op: 'say', text: b.getFieldValue('TEXT') }),
-  procedures_callnoreturn: (b) => ({ id: b.id, op: 'call', fn: madeBy(b).id }),
+  procedures_callnoreturn: (b) => {
+    const inputs = madeBy(b).getVarModels().map((v, i) => ({ key: v.getId(), name: v.getName(), v: expr(b, `ARG${i}`) }));
+    return { id: b.id, op: 'call', fn: madeBy(b).id, ...(inputs.length && { inputs }) };
+  },
   controls_if: (b) => {
     const branches = [];
     for (let i = 0; b.getInput(`IF${i}`); i++) {

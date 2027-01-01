@@ -84,8 +84,8 @@ export function runEvents(events, sensors, base, state, memory, count, functions
   const result = { because: [], did: [], said: null };
   const taken = new Set();
   const seen = (key) => () => watched.get(key)?.now ?? null;
-  const go = (id, because, list, key) => {
-    const r = run(list, sensors, base, memory, { taken, count, timers, that: seen(key), key, functions });
+  const go = (id, because, list, key, inputs) => {
+    const r = run(list, sensors, base, memory, { taken, count, timers, that: seen(key), key, functions, inputs });
     r.changed.forEach((c) => taken.add(c));
     state.glow.push({ ids: [id, ...r.ran], until: time + GLOW });
     result.because.push(because);
@@ -113,7 +113,7 @@ export function runEvents(events, sensors, base, state, memory, count, functions
   for (const [name, timer] of [...timers]) {
     if (timer.kind === 'after' && time >= timer.at) {
       timers.delete(name);
-      go(timer.id, t('{seconds} passed', { seconds: timer.seconds }), timer.do, timer.key);
+      go(timer.id, t('{seconds} passed', { seconds: timer.seconds }), timer.do, timer.key, timer.inputs);
     } else if (timer.kind === 'for' && time >= timer.at) {
       timers.delete(name);
     }
@@ -124,6 +124,6 @@ export function runEvents(events, sensors, base, state, memory, count, functions
 
 /** The "for the next … seconds" blocks at work, newest first. */
 export const lasting = ({ timers, watched }, language) => [...timers].filter(([, { kind }]) => kind === 'for').reverse()
-  .map(([, { id, seconds, do: list, key }]) => ({
-    id, reason: speaker(language)('for {seconds}', { seconds }), do: list, that: () => watched.get(key)?.now ?? null, key,
+  .map(([, { id, seconds, do: list, key, inputs }]) => ({
+    id, reason: speaker(language)('for {seconds}', { seconds }), do: list, that: () => watched.get(key)?.now ?? null, key, inputs,
   }));
