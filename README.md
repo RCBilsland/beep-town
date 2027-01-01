@@ -59,7 +59,8 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Garage:** 20 vehicles, each with its own top speed, acceleration, brakes and cornering. Press the vehicle's picture beside the controls. The choice is remembered on that device.
 - **Body colours:** 15 of the vehicles can be painted in the garage. Each remembers its colour on that device, and others see it in a shared world. The taxi and the emergency vehicles keep their own colours, so that everyone knows what they are.
 - **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭), Restart (↻) and Different traffic (crossing arrows), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
-- **Menus:** Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app, which version it is, and credits Kenney and Blockly. The number comes from `version` in `package.json`. A **Beta** badge shows beside the title while that number contains `-beta`, such as `1.0.0-beta.1`. The speed test is there too, and a link to the privacy note.
+- **Code:** make several sets of code, each with a name, and download or upload them as files. See [Your code](#your-code).
+- **Menus:** Code, Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app, which version it is, and credits Kenney and Blockly. The number comes from `version` in `package.json`. A **Beta** badge shows beside the title while that number contains `-beta`, such as `1.0.0-beta.1`. The speed test is there too, and a link to the privacy note.
 - **Views:** click the button at the top left of the picture, and choose a view from those that pop out: behind the car, the driver's seat, from above or the whole map. The button then shows the picture of the view in use.
 - **Sizes:** drag the line between the blocks and the world to give either more room, or move to it with Tab and use the arrow keys. Double-click it to put it back. On a narrow page the line runs across, between the world above and the blocks below. The device remembers both places.
 - **Full screen:** the button at the top right of the picture fills the screen with the world and its controls. Press it again, or Escape, to come back. The menus and blocks are out of sight until then. Where a browser cannot use the full screen, as on some phones, it fills the browser's window instead.
@@ -70,7 +71,18 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Advanced blocks:** choose **Advanced** in the Blocks menu for pedals, details of approaching vehicles, and memory. See below.
 - **Challenges:** seventeen in the town, and eleven to thirteen on each larger map but the World circuit, which has one, listed below, each with goals, a hint and a tick when solved. Four are against the clock and two have emergencies.
 
-Changes to the blocks take effect at once. The program is saved in the browser on that device only.
+Changes to the blocks take effect at once. Code is saved in the browser on that device only.
+
+### Your code
+
+- **A new visit starts with no code.** Loading the page again in the same tab keeps what was open, as changing the language or graphics does that.
+- **Name:** type it in the box at the top. It starts as Untitled. A name that is taken gets a number, such as "Untitled 2".
+- **Saving** is by itself, from the first change. An example that is only looked at is not saved. Opening an example, or anything else, never replaces other code.
+- **Saved code**, in the Code menu, lists every set with when it was last opened. Click a name to open it, or download or delete it there. The one that is open cannot be deleted.
+- **Download** makes a `.beeptown.json` file with the name, blocks, level and units. **Upload** opens one as new code, and changes its speeds to the units in use. A file with blocks that this version does not have is refused.
+- A program saved before there could be several becomes the first set, and opens once by itself.
+
+`src/codes.js` has the storage and files, and `src/mycode.js` the page. Each set has its own `lab-code-` key in the browser's storage.
 
 ## How it is made
 
@@ -369,8 +381,8 @@ A real map also needs the other places, unless it is a circuit, set back at leas
 
 `projects.html` is a separate page with the learning path: six projects, from the town up to a map that children make. It never loads Beep Town, so it opens quickly, and it can stay open in another tab or on another device. It follows the [3-2-1 structure of the Raspberry Pi Foundation's paths](https://www.raspberrypi.org/blog/free-coding-resources-children-young-people-digital-making-independence/): three Explore projects, two Design projects and one Invent project.
 
-- All six are written in full: **First drive**, **Rules of the road**, **Special delivery**, **Station taxi**, **City driver** and **Your own service**. The last one has no map, challenges or starting blocks of its own, so Beep Town keeps the ones a child already has.
-- **Open Beep Town** opens Beep Town in its own tab, on the project's map, with its blocks and first challenge. If a child already has blocks, Beep Town asks before it replaces them. **Projects**, in Beep Town, goes back.
+- All six are written in full: **First drive**, **Rules of the road**, **Special delivery**, **Station taxi**, **City driver** and **Your own service**. The last one has no map, challenges or starting blocks of its own, so Beep Town keeps the ones that are open in its tab.
+- **Open Beep Town** opens Beep Town in its own tab, on the project's map, with its blocks and first challenge. If that tab already has blocks open, or the child has saved some from that project before, those open and Beep Town asks whether to keep them or start with the project's own. Either way, saved code is not lost. **Projects**, in Beep Town, goes back.
 - Opening a project sets **Drive on the** to Left, because the projects are written for that.
 - Ticks for tasks and questions are kept on the device. On the same device and address, the page also shows which of the project's challenges have been solved in Beep Town.
 - **Print** prints every step of a project, without the answers to the quiz.

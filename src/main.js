@@ -2,14 +2,15 @@ import { Sim, TICK, THINK_EVERY, RADAR_LENGTHS, SEE_LENGTHS, NOBODY } from './si
 import { View } from './view.js';
 import { Sound } from './sound.js';
 import { setUpVolume } from './volume.js';
-import { createEditor, showLevel, save, load, reload, setUnits, light, resize, setRoads } from './blocks.js';
+import { createEditor, showLevel, save, load, reload, canOpen, setUnits, light, resize, setRoads } from './blocks.js';
 import { PLACES } from './sim/town.js';
 import { VEHICLES, ratings } from './sim/vehicles.js';
 import { OWN_PAINT, PAINTS, canPaint, paintsFor, readPaints } from './paint.js';
 import { refusal, SharedTown } from './shared.js';
 import { copyText, inviteLink } from './invite.js';
 import { compile } from './compile.js';
-import { EXAMPLES, sameBlocks, sayExample } from './programs.js';
+import { EXAMPLES, sayExample } from './programs.js';
+import { setUpCode } from './mycode.js';
 import { isSolved, projectCalled, readSolved } from './path.js';
 import { challengesOn as englishChallenges, cleanLaps, progress } from './challenges.js';
 import { STARTS, startAfter } from './starts.js';
@@ -92,16 +93,6 @@ function example(key) {
   return sayExample(sim.side === 'right' ? mirrorProgram(inUnits) : inUnits, t);
 }
 
-function openSaved() {
-  try {
-    const saved = JSON.parse(store.get('program'));
-    if (saved) return load(workspace, saved);
-  } catch (e) {
-    console.warn('The saved program could not be opened.', e);
-  }
-  return load(workspace, example(level === 'simple' ? 'rules' : 'first'));
-}
-
 function deploy() {
   car.program = compile(workspace, metric, language);
   car.error = null;
@@ -111,16 +102,26 @@ function deploy() {
 /** The blocks a project starts with, if it has any and the child does not have them already. */
 const STARTERS = import.meta.glob('../projects/*/en/resources/starter.json', { import: 'default' });
 const starter = await STARTERS[`../projects/${project?.id}/en/resources/starter.json`]?.().catch((e) => { console.error(e); });
-const mine = (() => { try { return JSON.parse(store.get('program')); } catch { return null; } })();
-if (starter && !mine) load(workspace, starter);
-else openSaved();
-// any other blocks may be a child's work, even if they are the same as an example, so ask before replacing them
-const offerStarter = Boolean(starter && mine && !sameBlocks(starter, mine));
+const code = setUpCode({
+  now: () => ({ level, metric }),
+  read: () => save(workspace),
+  write: (state) => load(workspace, state),
+  canOpen,
+  notice,
+  opened(text, madeAt) {
+    if (LEVELS.includes(madeAt)) setLevel(madeAt);
+    deploy();
+    restart();
+    notice(text, '', 8);
+  },
+});
+// any other blocks may be a child's work, even if they are the same as an example, so ask before opening the project's
+const offerStarter = code.begin(project, starter);
 deploy();
 workspace.addChangeListener((e) => {
   if (e.isUiEvent) return;
   deploy();
-  if (!workspace.isDragging()) store.set('program', JSON.stringify(save(workspace)));
+  if (!workspace.isDragging()) code.changed();
 });
 
 const levelOf = (e) => (e.simple ? 'simple' : e.advanced ? 'advanced' : 'starter');
@@ -142,11 +143,8 @@ $('level').onchange = (e) => setLevel(e.target.value);
 $('example').onchange = (e) => {
   if (!e.target.value) return;
   const needed = levelOf(EXAMPLES[e.target.value]);
-  if (level === 'simple' ? needed !== 'simple' : needed !== 'starter') setLevel(needed);   // Advanced has every Starter block
-  load(workspace, example(e.target.value));
-  deploy();
-  restart();
-  notice(t('Example opened. Press Ctrl+Z in the blocks to get yours back.'));
+  const change = level === 'simple' ? needed !== 'simple' : needed !== 'starter';   // Advanced has every Starter block
+  code.start({ name: t(EXAMPLES[e.target.value].name), state: example(e.target.value), level: change ? needed : level });
   e.target.value = '';
 };
 
@@ -157,10 +155,7 @@ const latest = project ?? projectCalled(store.get('project'));
 if (latest) $('projects').href += `?project=${latest.id}`;
 $('start-new').onclick = () => {
   $('start-dialog').close();
-  load(workspace, starter);
-  deploy();
-  restart();
-  notice(t('The project’s blocks are open. Press Ctrl+Z in the blocks to get yours back.'), '', 8);
+  code.start({ name: project.title, project: project.id, metric: false, state: starter });
 };
 $('start-keep').onclick = () => $('start-dialog').close();
 
@@ -345,7 +340,7 @@ $('units').onchange = (e) => {
   reload(workspace, state);
   showLevel(workspace, level);
   store.set('units', e.target.value);
-  store.set('program', JSON.stringify(state));
+  code.converted();
   deploy();
   view?.setUnits(metric);
   showGoals();
@@ -1387,7 +1382,7 @@ try {
   showParcels();
   for (const id of ['drive', 'step', 'restart', 'traffic', 'garage-open', 'town-open', 'make-open']) $(id).disabled = false;
   showTraffic();
-  notice(`${describe(challenge)} ${t('Press Drive ▶ to start.')}`, '', 0);
+  notice(`${describe(challenge)} ${code.empty ? t('Add some blocks, or choose some from Examples or Saved code, then press Drive ▶.') : t('Press Drive ▶ to start.')}`, '', 0);
   if (linked !== null) {
     if (isCode(sim.map.id) && sim.map.id === tidyCode(linked)) {
       store.set('map', sim.map.id);
