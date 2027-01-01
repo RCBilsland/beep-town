@@ -155,6 +155,10 @@ events.blocks.blocks.push(...[
   [1140, 'oncoming', 'right', when(compare('LT', value('car_that', { WHAT: 'lengths' }), num(4)), forNext(1, speed(15)), say('Are you crossing my way?'))],
 ].map(([y, FROM, WHAT, block]) => ({ type: 'car_when_vehicle', x: 24, y, fields: { FROM, WHAT }, inputs: { DO: { block } } })));
 
+/** Only follows the lane, with one rule so that it waits for trains. */
+const firstDrive = page(speed(30, { type: 'car_follow' }));
+firstDrive.blocks.blocks.push({ type: 'car_whenever', x: 24, y: 210, fields: { WHEN: 'shut' }, inputs: { DO: { block: stop } } });
+
 export const EXAMPLES = {
   rules: { name: 'My first rule', simple: true, state: rules([speed(25)], ['close', stop], ['shut', stop]) },
   rulesTown: { name: 'Rules for driving into town', simple: true, state: rules([speed(25), turn('left'), exit(2)], ['close', stop], ['shut', stop], ['giveWay', stop]) },
@@ -163,7 +167,7 @@ export const EXAMPLES = {
   signs: { name: 'Obey the road signs', simple: true, state: rules([{ type: 'car_legal' }], ['close', stop], ['shut', stop], ['giveWay', stop], ['bend', speed(20)]) },
   lights: { name: 'Stop at traffic lights', simple: true, state: rules([speed(25), turn('left')], ['close', stop], ['shut', stop], ['light', stop], ['giveWay', stop]) },
   rulesLap: { name: 'Rules for a lap', simple: true, state: rules([speed(35), head('pits')], ['close', stop], ['shut', stop], ['giveWay', stop], ['arriving', stop], ['bend', speed(30)]) },
-  first: { name: 'First drive', state: page(speed(30, { type: 'car_follow' })) },
+  first: { name: 'First drive', state: firstDrive },
   gap: { name: 'Keep a safe gap', state: gapCheck({ type: 'car_follow' }) },
   steer: {
     name: 'Do your own steering',
