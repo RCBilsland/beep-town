@@ -13,6 +13,7 @@ import { squareAt } from './sim/addresses.js';
 const ROW = 64;                           // the picture has rows this high
 const WIDTH = 1024;
 const PLATE = 0.075;                      // how tall a name plate is
+const THICK = 0.008;                      // and how thick
 const NUMBER = 0.07;
 const ALONG = 0.5;                        // how tall the names on the roads are, in the whole map view
 const ASIDE = 0.37;                       // from the middle of a road to a name plate
@@ -90,16 +91,24 @@ export function makeNames(map, flip) {
   };
   paint(flip);
 
-  /** An upright board with one piece of the picture on it. `plain` uses one spot of it. */
-  const board = (id, tall, { wide = null, plain = false } = {}) => {
+  /** Points some corners of a shape at one piece of the picture. `plain` uses one spot of it. */
+  const use = (shape, id, { plain = false, from = 0, to = shape.attributes.uv.count } = {}) => {
     const cell = cells.get(id);
-    const shape = new THREE.PlaneGeometry(wide ?? (tall * cell.w) / ROW, tall);
     const { uv } = shape.attributes;
-    for (let k = 0; k < uv.count; k++) {
+    for (let k = from; k < to; k++) {
       const [u, v] = plain ? [0.5, 0.5] : [uv.getX(k), uv.getY(k)];
       uv.setXY(k, (cell.x + u * cell.w) / WIDTH, 1 - (cell.y + (1 - v) * ROW) / height);
     }
     return shape;
+  };
+  const wideOf = (id, tall) => (tall * cells.get(id).w) / ROW;
+  /** An upright board with one piece of the picture on it. */
+  const board = (id, tall, { wide = null, plain = false } = {}) => use(new THREE.PlaneGeometry(wide ?? wideOf(id, tall), tall), id, { plain });
+  /** A solid plate with the same piece of the picture on its front and back, and plain edges. */
+  const plate = (id, tall) => {
+    const shape = new THREE.BoxGeometry(wideOf(id, tall), tall, THICK);
+    use(shape, 'back', { plain: true, to: 16 });   // a box has its four edges first, then its front and back, with four corners each
+    return use(shape, id, { from: 16 });
   };
   const ground = (x, z) => GRASS_Y + map.heightAt(x, z);
 
@@ -111,7 +120,7 @@ export function makeNames(map, flip) {
     && posts.every(([a, b]) => Math.hypot(a - x, b - z) > space) && map.lights.every((light) => light.posts.every(([a, b]) => Math.hypot(a - x, b - z) > 0.3));
   for (const { name, path } of map.streets) {
     for (const way of [1, -1]) {
-      const wide = (PLATE * cells.get(`plate ${name}`).w) / ROW;
+      const wide = wideOf(`plate ${name}`, PLATE);
       const first = 0.42 + wide / 2;      // just past the corner
       // well away from a road sign if it can be, so that neither hides the other
       const tries = [0.4, 0.2].flatMap((space) => Array.from({ length: Math.max(0, Math.ceil((path.length / 2 - first) / 0.1)) }, (_, i) => [first + i * 0.1, space]));
@@ -122,8 +131,7 @@ export function makeNames(map, flip) {
         const at = [x + dz * ASIDE, z - dx * ASIDE];
         if (![-0.5, 0, 0.5].every((part) => clear([at[0] + dx * wide * part, at[1] + dz * wide * part], space))) continue;
         for (const part of [
-          board(`plate ${name}`, PLATE).translate(0, 0.15, 0.004),
-          board(`plate ${name}`, PLATE).rotateY(Math.PI).translate(0, 0.15, -0.004),
+          plate(`plate ${name}`, PLATE).translate(0, 0.15, 0),
           ...[-1, 1].map((side) => board('back', 0.13, { wide: 0.012, plain: true }).translate(side * wide * 0.35, 0.055, 0)),
         ]) near.push(part.rotateY(Math.atan2(-dz, dx)).translate(at[0], ground(...at), at[1]));
         break;
