@@ -11,6 +11,7 @@ import { VERSION } from '../src/sim/generate.js';
 import { writeCode } from '../src/sim/mapcode.js';
 import { Sim } from '../src/sim/sim.js';
 import { CHALLENGES, challengesOn, progress } from '../src/challenges.js';
+import { compileBlocks, compileExample } from './advanced-checks.js';
 import { gap, follow, town as inTown, turn, exit, visit, head, drive, bumps, pushedIn } from './helpers.js';
 
 const MOST_CARS = mapFor('town').most;
@@ -228,6 +229,48 @@ test('rules and events work in a shared world', async (t) => {
   assert.ok(a.car.log.some((entry) => entry.did.includes('drive at 25 mph')));
   assert.equal(a.car.memory.get('v').v, 7);
   for (const bad of [{ rules: 'x' }, { events: 'x' }]) assert.equal((await post('do', { ...a.key, program: bad })).status, 400);
+});
+
+test('functions work in a shared world', async (t) => {
+  const { towns, join } = await open(t);
+  const a = await join();
+  const carOf = (one) => towns.find(a.code).member(one.key).car;
+  const number = (NUM) => ({ block: { type: 'math_number', fields: { NUM } } });
+  // one function uses another, which gives back a value
+  const made = compileBlocks(
+    { type: 'car_start', inputs: { DO: { block: { type: 'procedures_callnoreturn', extraState: { name: 'go' } } } } },
+    { type: 'procedures_defnoreturn', id: 'go', fields: { NAME: 'go' }, inputs: { STACK: { block: { type: 'car_speed', inputs: { MPH: { block: { type: 'procedures_callreturn', extraState: { name: 'gentle' } } } } } } } },
+    { type: 'procedures_defreturn', id: 'gentle', fields: { NAME: 'gentle' }, inputs: { RETURN: number(12) } },
+  );
+  a.car.program = made;
+  a.drive();
+  await until(() => a.driving && a.car.speed > 0.2, 'moving');
+  assert.deepEqual([a.car.error, carOf(a).command.mph], [null, 12]);
+  assert.ok(a.car.log.some((entry) => entry.did.includes('drive at 12 mph')), 'the log explains it');
+  a.program({ ...made, functions: { ...made.functions, gentle: [{ id: 'gentle', op: 'give', v: { op: 'num', v: 20 } }] } });
+  await until(() => carOf(a).command.mph === 20, 'a changed function applies at once');
+  const b = await join(a.code);
+  b.car.program = compileExample('functions');
+  b.drive();
+  await until(() => b.driving && b.car.speed > 0.2, 'the example moves too');
+  assert.equal(b.car.error, null);
+});
+
+test('functions that someone made up do no harm', async (t) => {
+  const { towns, join, post } = await open(t);
+  const a = await join();
+  const call = (fn, id = 'c') => ({ id, op: 'call', fn });
+  const long = 'x'.repeat(101);
+  for (const bad of [
+    ...['x', 5, null, [], { f: 'x' }, { f: null }, { f: {} }, { f: [{ id: long, op: 'follow' }] }].map((functions) => ({ functions })),
+    { tick: [call(long)] }, { tick: [call('f', long)] }, { tick: [call('f', ['x'])] }, { rules: [{ id: 'r', when: 'close', do: [call('f', long)] }] },
+  ]) assert.equal((await post('do', { ...a.key, program: bad })).status, 400, JSON.stringify(bad));
+  const { car } = towns.find(a.code).member(a.key);
+  for (const [fn, functions, error] of [['constructor', {}, /Unknown function/], ['__proto__', {}, /Unknown function/], ['f', { f: [call('f')] }, /too many times/], ['f', { f: [null] }, /./]]) {
+    assert.equal((await post('do', { ...a.key, program: { tick: [call(fn)], functions }, drive: true })).status, 200);
+    await until(() => car.error, fn);
+    assert.match(car.error, error);
+  }
 });
 
 test('a dropped connection is picked up again', async (t) => {
