@@ -9,7 +9,7 @@ const gapCheck = (steering, cruise = speed(30)) => page({
   inputs: {
     IF0: less('car_ahead', 2),
     DO0: { block: { type: 'car_brake' } },
-    IF1: less('car_to_crossing', 3),
+    IF1: less('car_to_crossing', 4),
     DO1: { block: { type: 'car_brake' } },
     ELSE: { block: cruise },
   },
@@ -27,7 +27,7 @@ const careful = (mph) => ({
   inputs: {
     IF0: less('car_ahead', 2),
     DO0: { block: { type: 'car_brake' } },
-    IF1: less('car_to_crossing', 3),
+    IF1: less('car_to_crossing', 4),
     DO1: { block: { type: 'car_brake' } },
     IF2: { block: { type: 'logic_operation', fields: { OP: 'AND' }, inputs: {
       A: less('car_junction', 1),
@@ -67,7 +67,7 @@ const judge = remember(page(chain(
     inputs: {
       IF0: less('car_ahead', 2),
       DO0: { block: { type: 'car_brake' } },
-      IF1: less('car_to_crossing', 3),
+      IF1: less('car_to_crossing', 4),
       DO1: { block: { type: 'car_brake' } },
       IF2: both('AND', less('car_junction', 1), get('must wait')),
       DO2: { block: { type: 'car_brake' } },
