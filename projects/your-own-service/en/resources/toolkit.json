@@ -33,7 +33,7 @@
       {
         "type": "car_whenever",
         "fields": {
-          "WHEN": "giveWay"
+          "WHEN": "shut"
         },
         "x": 24,
         "y": 324,
@@ -48,7 +48,7 @@
       {
         "type": "car_whenever",
         "fields": {
-          "WHEN": "light"
+          "WHEN": "giveWay"
         },
         "x": 24,
         "y": 474,
@@ -63,7 +63,7 @@
       {
         "type": "car_whenever",
         "fields": {
-          "WHEN": "arriving"
+          "WHEN": "light"
         },
         "x": 24,
         "y": 624,
@@ -78,10 +78,25 @@
       {
         "type": "car_whenever",
         "fields": {
-          "WHEN": "junction"
+          "WHEN": "arriving"
         },
         "x": 24,
         "y": 774,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake"
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "junction"
+        },
+        "x": 24,
+        "y": 924,
         "inputs": {
           "DO": {
             "block": {
