@@ -16,39 +16,37 @@ Choose **9. Mind the train** in the challenge list.
 
 **Test:** Click **Restart**, then **Drive**. Watch what your taxi does when the lights flash and the barriers come down.
 
-Your taxi solves the challenge in about a minute, when it has gone over 4 level crossings. Do not stop yet! It may take about three minutes to meet a train.
+Your taxi may solve the challenge in about a minute, when it has gone over 4 level crossings. Do not stop yet! It may take about three minutes to meet a train.
 
 --- /task ---
 
 --- task ---
 
-Look at your blocks while your taxi waits at a barrier. Which rule is glowing?
+Look at the number for **Red lights passed**. What did your taxi do wrong?
 
 --- /task ---
 
 --- collapse ---
 ---
-title: Which rule is it, and why?
+title: Why did my taxi not stop?
 ---
 
-It is `whenever a car ahead is close`{:class="labrules"}.
+None of your rules looks out for a closed level crossing. `whenever a vehicle ahead is close`{:class="labrules"} looks for vehicles, and a barrier is not a vehicle.
 
-Your car uses radar to find out what is in front of it. The radar sees a lowered barrier just as it sees a car, so one rule keeps you safe from both.
+Going past the lights once the barriers are down counts as passing a red light.
 
 --- /collapse ---
 
 --- collapse ---
 ---
-title: My taxi never has to wait for a train
+title: My taxi never meets a train
 ---
 
 The fastest cars can miss the trains for a long time. Choose the **Taxi** for this test, then click **Restart** and **Drive**.
 
 --- /collapse ---
 
-### Tell your passengers
-
-Your taxi is safe, but its passengers may wonder why it has stopped.
+### Stop for the train
 
 --- task ---
 
@@ -58,15 +56,23 @@ From **Rules**, drag a `whenever`{:class="labrules"} block into an empty space a
 
 --- task ---
 
-Put a `say`{:class="labdrive"} block inside it, such as **Waiting for the train**.
+Put a `brake`{:class="labdrive"} block inside it.
 
-You do not need another `brake`{:class="labdrive"} block. Your other rule already stops the taxi.
+--- /task ---
+
+### Tell your passengers
+
+Your passengers may wonder why the taxi has stopped.
+
+--- task ---
+
+Put a `say`{:class="labdrive"} block below `brake`{:class="labdrive"}, such as **Waiting for the train**.
 
 --- /task ---
 
 --- task ---
 
-**Test:** Click **Restart**, then **Drive**. Does your taxi speak when it waits at a barrier, and stop speaking when it sets off?
+**Test:** Click **Restart**, then **Drive**. Does your taxi wait at the barrier and speak, then stop speaking when it sets off?
 
 --- /task ---
 

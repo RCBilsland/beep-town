@@ -167,6 +167,8 @@ test('Station taxi: each step does what its text says', () => {
   const wrong = ({ mistakes }) => Object.values(mistakes).reduce((sum, n) => sum + n, 0);
   assert.deepEqual([watch('resources/starter.json', 40).car.trip.stops, mapFor('railway').railways.crossings.length], [[], 7], 'step 2');
   for (const model of ['taxi', 'van', 'tractor-shovel', 'firetruck']) {
+    const before = watch('solutions/1-catch.json', 200, model).mistakes;
+    assert.ok(before.jumped > 0, `step 4: without the rule it goes past a closed one within about three minutes (${model})`);
     let waited = 0;
     let said = 0;
     // not just any stop near a crossing, as that may be a queue

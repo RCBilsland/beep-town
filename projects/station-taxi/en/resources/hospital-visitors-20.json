@@ -51,10 +51,33 @@
       {
         "type": "car_whenever",
         "fields": {
-          "WHEN": "giveWay"
+          "WHEN": "shut"
         },
         "x": 24,
         "y": 372,
+        "inputs": {
+          "DO": {
+            "block": {
+              "type": "car_brake",
+              "next": {
+                "block": {
+                  "type": "car_say",
+                  "fields": {
+                    "TEXT": "Waiting for the train"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "car_whenever",
+        "fields": {
+          "WHEN": "giveWay"
+        },
+        "x": 24,
+        "y": 570,
         "inputs": {
           "DO": {
             "block": {
@@ -69,7 +92,7 @@
           "WHEN": "junction"
         },
         "x": 24,
-        "y": 522,
+        "y": 720,
         "inputs": {
           "DO": {
             "block": {
@@ -94,7 +117,7 @@
           "WHEN": "arriving"
         },
         "x": 24,
-        "y": 672,
+        "y": 870,
         "inputs": {
           "DO": {
             "block": {
@@ -109,7 +132,7 @@
           "PLACE": "blue"
         },
         "x": 24,
-        "y": 822,
+        "y": 1020,
         "inputs": {
           "DO": {
             "block": {
@@ -127,7 +150,7 @@
           "PLACE": "station"
         },
         "x": 24,
-        "y": 972,
+        "y": 1170,
         "inputs": {
           "DO": {
             "block": {

@@ -17,7 +17,7 @@ Your car can tell when it is nearly there. That is all you need for a new rule.
 
 From **Rules**, drag a `whenever`{:class="labrules"} block into an empty space below your other rules.
 
-Click **a car ahead is close** on the block, and choose **I am near my destination** from the list.
+Click **a vehicle ahead is close** on the block, and choose **I am near my destination** from the list.
 
 --- /task ---
 

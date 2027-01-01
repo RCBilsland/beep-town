@@ -8,7 +8,7 @@ Your car can sense how far away the car in front is. Now you will add a rule tha
 </div>
 <div>
 
-![The first program with a new rule below it: whenever a car ahead is close, brake](images/safe-gap.png){:width="300px"}
+![The first program with a new rule below it: whenever a vehicle ahead is close, brake](images/safe-gap.png){:width="300px"}
 
 </div>
 </div>
@@ -19,7 +19,7 @@ Your car can sense how far away the car in front is. Now you will add a rule tha
 
 --- task ---
 
-Click **Rules** in the blocks menu. Drag `whenever a car ahead is close`{:class="labrules"} into an empty space below your first block.
+Click **Rules** in the blocks menu. Drag `whenever a vehicle ahead is close`{:class="labrules"} into an empty space below your first block.
 
 --- /task ---
 

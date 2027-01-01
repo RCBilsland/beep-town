@@ -35,7 +35,7 @@ const ANSWERS = {
 };
 
 /** Nobody has seen a map from a code, so there are several sensible programs to try on one, as someone would. */
-const slower = { tick: [{ id: 'i', op: 'if', branches: [{ when: less('ahead', 3), do: [brake] }, { when: less('limit', 25), do: [speed(20)] }], else: [speed(25)] }, follow] };
+const slower = { tick: [{ id: 'i', op: 'if', branches: [{ when: { op: 'or', a: less('ahead', 3), b: less('shut', 3) }, do: [brake] }, { when: less('limit', 25), do: [speed(20)] }], else: [speed(25)] }, follow] };
 const lefts = (n) => ({ id: 'w', op: 'if', branches: [{ when: less('passed', n), do: [turn('left')] }], else: [turn('right')] });
 /** Round and round between some places or addresses. */
 const between = (...stops) => visit(25, ...rounds(stops[0], Object.fromEntries(stops.map((stop, i) => [stop, stops[(i + 1) % stops.length]]))));

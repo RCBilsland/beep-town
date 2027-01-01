@@ -105,7 +105,7 @@ export const BLOCKS = [
   },
   {
     type: 'car_that', message0: 'that vehicle : %1', colour: EVENT, output: 'Number',
-    args0: [{ type: 'field_dropdown', name: 'WHAT', options: [['car lengths away', 'lengths'], ['speed in %{BKY_LAB_UNIT}', 'mph'], ['seconds away', 'seconds']] }],
+    args0: [{ type: 'field_dropdown', name: 'WHAT', options: [['vehicle lengths away', 'lengths'], ['speed in %{BKY_LAB_UNIT}', 'mph'], ['seconds away', 'seconds']] }],
     tooltip: 'About the vehicle that caused this event. Seconds away is known only near a junction, for vehicles from the left, right or across.',
   },
   {
@@ -165,8 +165,12 @@ export const BLOCKS = [
     tooltip: 'Shows a speech bubble above your car.',
   },
   {
-    type: 'car_ahead', message0: 'car lengths to car ahead', colour: SENSE, output: 'Number',
-    tooltip: 'Radar: the gap to the next vehicle on the way you are going, in car lengths. It is 8 when nothing is close.',
+    type: 'car_ahead', message0: 'vehicle lengths to vehicle ahead', colour: SENSE, output: 'Number',
+    tooltip: 'Radar: the gap to the next vehicle on the way you are going. One length is the length of a car. It is 8 when no vehicle is close.',
+  },
+  {
+    type: 'car_to_crossing', message0: 'vehicle lengths to closed level crossing', colour: SENSE, output: 'Number',
+    tooltip: 'The distance to where you should stop for the next level crossing, if it is closed. One length is the length of a car. It is 8 when none is close, or when it is open.',
   },
   {
     type: 'car_lane', message0: 'direction to lane centre', colour: SENSE, output: 'Number',
@@ -181,7 +185,7 @@ export const BLOCKS = [
     tooltip: 'The fastest your vehicle can go. It changes when you choose a different vehicle.',
   },
   {
-    type: 'car_junction', message0: 'car lengths to next junction', colour: TRAFFIC, output: 'Number',
+    type: 'car_junction', message0: 'vehicle lengths to next junction', colour: TRAFFIC, output: 'Number',
     tooltip: 'The distance to where you should stop for the next junction or roundabout. It is 8 when none is close.',
   },
   {
@@ -190,7 +194,7 @@ export const BLOCKS = [
   },
   {
     type: 'car_roundabout', message0: 'the roundabout is next', colour: TRAFFIC, output: 'Boolean',
-    tooltip: 'True when the next junction is the roundabout and it is within 8 car lengths.',
+    tooltip: 'True when the next junction is the roundabout and it is within 8 vehicle lengths.',
   },
   {
     type: 'car_passed', message0: 'junctions passed', colour: TRAFFIC, output: 'Number',
@@ -208,12 +212,12 @@ export const BLOCKS = [
   {
     type: 'car_warned', message0: 'the signs warn of %1', colour: SIGN, output: 'Boolean',
     args0: [{ type: 'field_dropdown', name: 'OF', options: Object.entries(WARNINGS).map(([id, name]) => [name, id]) }],
-    tooltip: 'True from 4 car lengths before the warning sign until you have passed what it warns of.',
+    tooltip: 'True from 4 vehicle lengths before the warning sign until you have passed what it warns of.',
   },
   {
     type: 'car_light', message0: 'the traffic light is %1', colour: SIGN, output: 'Boolean',
     args0: [{ type: 'field_dropdown', name: 'IS', options: Object.entries(LIGHTS).map(([id, name]) => [name, id]) }],
-    tooltip: 'Looks at the light at the next junction, once it is within 8 car lengths. False when there is none. Only green means go.',
+    tooltip: 'Looks at the light at the next junction, once it is within 8 vehicle lengths. False when there is none. Only green means go.',
   },
   // ---- advanced ----
   {
@@ -223,10 +227,10 @@ export const BLOCKS = [
   {
     type: 'car_next_sign', message0: 'the next sign is %1', colour: SIGN, output: 'Boolean',
     args0: [{ type: 'field_dropdown', name: 'KIND', options: Object.entries(SIGNS).map(([id, name]) => [name, id]) }],
-    tooltip: 'What the next road sign on your way says. False when there is none within 12 car lengths.',
+    tooltip: 'What the next road sign on your way says. False when there is none within 12 vehicle lengths.',
   },
   {
-    type: 'car_to_sign', message0: 'car lengths to the next sign', colour: SIGN, output: 'Number',
+    type: 'car_to_sign', message0: 'vehicle lengths to the next sign', colour: SIGN, output: 'Number',
     tooltip: 'How far it is to the next road sign on your way. It is 12 when none is closer.',
   },
   {
@@ -242,8 +246,8 @@ export const BLOCKS = [
     tooltip: '0 is no braking, 100 is as hard as possible. Takes your foot off the accelerator.',
   },
   {
-    type: 'car_closing', message0: 'closing speed on car ahead in %{BKY_LAB_UNIT}', colour: SENSE, output: 'Number',
-    tooltip: 'How much faster you are going than the car ahead. Below 0 means it is getting away. It is 0 when nothing is close.',
+    type: 'car_closing', message0: 'closing speed on vehicle ahead in %{BKY_LAB_UNIT}', colour: SENSE, output: 'Number',
+    tooltip: 'How much faster you are going than the vehicle ahead. Below 0 means it is getting away. It is 0 when no vehicle is close.',
   },
   {
     type: 'car_slope', message0: 'steepness of the hill', colour: SENSE, output: 'Number',
@@ -251,7 +255,7 @@ export const BLOCKS = [
   },
   {
     type: 'car_bend', message0: 'bend in the road ahead', colour: SENSE, output: 'Number',
-    tooltip: 'The sharpest bend in the next few car lengths: -100 is a tight left, 0 is straight and 100 is a tight right.',
+    tooltip: 'The sharpest bend in the next few vehicle lengths: -100 is a tight left, 0 is straight and 100 is a tight right.',
   },
   {
     type: 'car_time', message0: 'seconds since the start', colour: SENSE, output: 'Number',
@@ -262,9 +266,9 @@ export const BLOCKS = [
     args0: [
       { type: 'field_dropdown', name: 'N', options: PLACES },
       { type: 'field_dropdown', name: 'FROM', options: SIDES },
-      { type: 'field_dropdown', name: 'WHAT', options: [['seconds away', 'seconds'], ['car lengths away', 'lengths'], ['speed in %{BKY_LAB_UNIT}', 'mph']] },
+      { type: 'field_dropdown', name: 'WHAT', options: [['seconds away', 'seconds'], ['vehicle lengths away', 'lengths'], ['speed in %{BKY_LAB_UNIT}', 'mph']] },
     ],
-    tooltip: 'A vehicle coming to the junction or roundabout you are near. It is 0 away while crossing. With nobody there, it is 10 seconds or 12 car lengths away. A stopped vehicle is 10 seconds away.',
+    tooltip: 'A vehicle coming to the junction or roundabout you are near. It is 0 away while crossing. With nobody there, it is 10 seconds or 12 vehicle lengths away. A stopped vehicle is 10 seconds away.',
   },
   {
     type: 'car_other_signal', message0: '%1 vehicle from %2 is %3', colour: TRAFFIC, output: 'Boolean',
@@ -279,9 +283,9 @@ export const BLOCKS = [
     type: 'car_near', message0: 'vehicle %1 : %2', colour: VEHICLE, output: 'Number',
     args0: [
       { type: 'field_dropdown', name: 'FROM', options: NEAR },
-      { type: 'field_dropdown', name: 'WHAT', options: [['car lengths away', 'lengths'], ['speed in %{BKY_LAB_UNIT}', 'mph']] },
+      { type: 'field_dropdown', name: 'WHAT', options: [['vehicle lengths away', 'lengths'], ['speed in %{BKY_LAB_UNIT}', 'mph']] },
     ],
-    tooltip: 'The nearest vehicle within 8 car lengths in front of you in your lane, behind you, or on the other side of the road. With nobody there, it is 8 car lengths away at 0 %{BKY_LAB_UNIT}.',
+    tooltip: 'The nearest vehicle within 8 vehicle lengths in front of you in your lane, behind you, or on the other side of the road. With nobody there, it is 8 vehicle lengths away at 0 %{BKY_LAB_UNIT}.',
   },
   {
     type: 'car_near_is', message0: 'vehicle %1 is %2', colour: VEHICLE, output: 'Boolean',
@@ -292,7 +296,7 @@ export const BLOCKS = [
     tooltip: 'What a vehicle near you is doing, or what it is. False when there is no such vehicle.',
   },
   {
-    type: 'car_flashing', message0: 'car lengths to nearest flashing lights', colour: VEHICLE, output: 'Number',
+    type: 'car_flashing', message0: 'vehicle lengths to nearest flashing lights', colour: VEHICLE, output: 'Number',
     tooltip: 'How far away the nearest emergency vehicle with its lights flashing is, in any direction. It is 12 when there are none closer.',
   },
   {
@@ -324,7 +328,7 @@ export const BLOCKS = [
     tooltip: 'True while your car is on this road. It is false on a roundabout.',
   },
   {
-    type: 'car_to_place', message0: 'car lengths to my destination', colour: TOWN_COLOUR, output: 'Number',
+    type: 'car_to_place', message0: 'vehicle lengths to my destination', colour: TOWN_COLOUR, output: 'Number',
     tooltip: 'How far you still have to drive, along the roads. It is 0 just after you reach the place, and 100 when you have not chosen one.',
   },
   {
@@ -342,7 +346,7 @@ export const BLOCKS = [
     tooltip: 'Calls come to the police car, police tractor, ambulance and fire engine when Emergencies is ticked. To answer one, stop beside the warning sign for 3 seconds with your lights flashing.',
   },
   {
-    type: 'car_to_emergency', message0: 'car lengths to the emergency', colour: EMERGENCY, output: 'Number',
+    type: 'car_to_emergency', message0: 'vehicle lengths to the emergency', colour: EMERGENCY, output: 'Number',
     tooltip: 'How far you still have to drive, along the roads. It is 0 beside the warning sign, and 100 when you have not been called.',
   },
   {
@@ -392,7 +396,7 @@ export const BLOCKS = [
   {
     type: 'car_way', message0: 'at the next junction I can %1', colour: TRAFFIC, output: 'Boolean',
     args0: [{ type: 'field_dropdown', name: 'WAY', options: [['turn left', 'left'], ['go straight on', 'straight'], ['turn right', 'right']] }],
-    tooltip: 'True when the next junction is within 8 car lengths and has that way.',
+    tooltip: 'True when the next junction is within 8 vehicle lengths and has that way.',
   },
   {
     type: 'math_choose', message0: '%1 of %2 and %3', inputsInline: true, output: 'Number', style: 'math_blocks',
@@ -502,6 +506,7 @@ const fullToolbox = (advanced) => ({
     ] }),
     { kind: 'category', name: 'Sense', colour: SENSE, contents: [
       { kind: 'block', type: 'car_ahead' },
+      { kind: 'block', type: 'car_to_crossing' },
       { kind: 'block', type: 'car_lane' },
       { kind: 'block', type: 'car_mph' },
       { kind: 'block', type: 'car_top' },

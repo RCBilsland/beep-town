@@ -20,6 +20,6 @@ title: An example of a finished project
 
 This is **School link**, at the careful speed. Yours will be different, because it is your design.
 
-![A finished program: four rules for driving and stopping, and three that choose the next stop and tell the passengers about it](images/finished.png){:width="300px"}
+![A finished program: five rules for driving and stopping, and three that choose the next stop and tell the passengers about it](images/finished.png){:width="300px"}
 
 --- /collapse ---
