@@ -659,6 +659,7 @@ export default {
   'True when the next junction is within 8 vehicle lengths and has that way.': 'Vrai quand la prochaine intersection est à moins de 8 longueurs de véhicule et a cette direction.',
   'Give these blocks a name. Then use the block with that name wherever you want them to run.': 'Donne un nom à ces blocs. Utilise ensuite le bloc qui porte ce nom partout où tu veux qu’ils s’exécutent.',
   'Give this a name, and what to work out. Then use the block with that name wherever you want the result.': 'Donne un nom à ceci, et ce qu’il faut calculer. Utilise ensuite le bloc qui porte ce nom partout où tu veux le résultat.',
+  'Put this inside a function. If it is true, the function stops there and gives back the value, if it has one.': 'Mets ceci dans une fonction. Si c’est vrai, la fonction s’arrête là et renvoie la valeur, s’il y en a une.',
   '%1 of %2 and %3': '%1 de %2 et %3',
   'Gives back one of the two numbers. Useful for setting a limit.': 'Renvoie l’un des deux nombres. Utile pour fixer une limite.',
   'smaller': 'le plus petit',

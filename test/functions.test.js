@@ -126,10 +126,10 @@ test('gear blocks in a function that is used mean manual gears', () => {
 
 test('the menu offers the blocks that make a function, then those made', () => {
   const types = (workspace) => functionMenu(workspace).map(({ type }) => type);
-  assert.deepEqual(types(open()), ['procedures_defnoreturn', 'procedures_defreturn']);
+  assert.deepEqual(types(open()), ['procedures_defnoreturn', 'procedures_defreturn', 'procedures_ifreturn']);
   const workspace = open(make('slow'), make('wave'));
-  assert.deepEqual(types(workspace), ['procedures_defnoreturn', 'procedures_defreturn', 'procedures_callnoreturn', 'procedures_callnoreturn']);
-  assert.deepEqual(functionMenu(workspace).slice(2).map((b) => b.extraState.name), ['slow', 'wave']);
+  assert.deepEqual(types(workspace), ['procedures_defnoreturn', 'procedures_defreturn', 'procedures_ifreturn', 'procedures_callnoreturn', 'procedures_callnoreturn']);
+  assert.deepEqual(functionMenu(workspace).slice(3).map((b) => b.extraState.name), ['slow', 'wave']);
 });
 
 test('renaming a function renames its uses, and no two have the same name', () => {
@@ -261,7 +261,7 @@ test('each input keeps its number when others are added, moved, renamed or taken
 
 test('the menu has the inputs of each function after it', () => {
   const menu = functionMenu(open(withInputs('go', ['speed', 'time']), make('stop')));
-  assert.deepEqual(menu.map((b) => b.fields?.VAR?.id ?? b.extraState?.name ?? b.type), ['procedures_defnoreturn', 'procedures_defreturn', 'go', 'speed', 'time', 'stop']);
+  assert.deepEqual(menu.map((b) => b.fields?.VAR?.id ?? b.extraState?.name ?? b.type), ['procedures_defnoreturn', 'procedures_defreturn', 'procedures_ifreturn', 'go', 'speed', 'time', 'stop']);
 });
 
 test('a program with inputs is the same after saving, and its speeds are left for the child when the units change', () => {
@@ -355,7 +355,7 @@ test('inputs of a function that gives back a value keep their numbers, and the m
   const workspace = open(start(speedOf(asks('f', { a: number(1), b: number(2) }))), returns('f', ['a', 'b']));
   setInputs(workspace, 'f', 'b');
   assert.deepEqual(numbers(workspace, 'ask f'), [['b', 2]]);
-  assert.deepEqual(functionMenu(workspace).slice(2).map(({ type }) => type), ['procedures_callreturn', 'variables_get']);
+  assert.deepEqual(functionMenu(workspace).slice(3).map(({ type }) => type), ['procedures_callreturn', 'variables_get']);
 });
 
 test('a program with values given back is the same after saving, and the child is asked about speeds when the units change', () => {
@@ -366,4 +366,66 @@ test('a program with values given back is the same after saving, and the child i
   assert.equal(convertProgram(saved, true).sure, false);
   const sensed = save(open(returns('f', [], block('car_mph'))));
   assert.equal(convertProgram(sensed, true).sure, false);
+});
+
+// ---- stopping early ----
+
+const truth = (v) => ({ op: 'bool', v });
+const leave = (when, v, id = 'leave') => ({ id, op: 'leave', when, ...(v !== undefined && { v }) });
+const less = (key, than) => ({ op: 'compare', fn: 'LT', a: get(key), b: n(than) });
+
+test('"if … return" stops the function and gives back its value, only when true', () => {
+  const functions = { f: [leave(less('x', 2), n(1), 'first'), leave(less('x', 4), n(3), 'second'), put('late', n(9)), back(get('x'))] };
+  for (const [x, speed, late] of [[0, 1, false], [3, 3, false], [8, 8, true]]) {
+    const { command, memory } = runWith(functions, [goAt(ask('f', { x: n(x) }))]);
+    assert.equal(command.mph, speed);
+    assert.equal(memory.has('late'), late);
+  }
+  assert.equal(runWith({ f: [leave(truth(true), null), back(n(5))] }, [goAt(ask('f'))]).command.mph, 0, 'nothing put in it');
+});
+
+test('it stops the function from inside an "if", but not what used the function', () => {
+  const inIf = { id: 'if', op: 'if', branches: [{ when: truth(true), do: [leave(truth(true)), goAt(n(40), 'no')] }] };
+  const functions = { inner: [inIf, goAt(n(50), 'never')], outer: [call('inner'), say('after inner')] };
+  const { command, said, ran } = runWith(functions, [goAt(n(5), 'yes'), call('outer'), put('end', n(1))]);
+  assert.equal(command.mph, 5);
+  assert.equal(said, 'after inner');
+  assert.ok(ran.includes('set end') && ran.includes('leave') && !ran.includes('no') && !ran.includes('never'));
+});
+
+test('a value worked out by a function that stops early leaves the one using it running', () => {
+  const functions = { quick: [leave(truth(true), n(2)), back(n(9))], f: [leave({ op: 'compare', fn: 'GT', a: ask('quick'), b: n(5) }, n(1)), back(sum('ADD', ask('quick'), n(10)))] };
+  assert.equal(runWith(functions, [goAt(ask('f'))]).command.mph, 12);
+});
+
+test('inside "after" it stops only the blocks in there', () => {
+  const functions = { f: [{ id: 'wait', op: 'after', seconds: n(1), do: [say('one'), leave(truth(true)), goAt(n(50), 'no')] }, goAt(n(7), 'now')] };
+  const state = freshEvents();
+  const base = {};
+  const at = (time) => runEvents([{ id: 'e', when: truth(true), do: [call('f')] }], { time }, base, state, new Map(), { steps: 0 }, functions).said;
+  assert.equal(at(0), null);
+  assert.equal(at(1.1), 'one');
+  assert.equal(base.mph, 7);
+});
+
+test('the block has a place for a value only in a function that gives one back, and is left out elsewhere', async () => {
+  const early = (id, value) => ({ type: 'procedures_ifreturn', id, inputs: { CONDITION: block('logic_boolean', { fields: { BOOL: 'TRUE' } }), ...(value && { VALUE: value }) } });
+  const workspace = open(
+    start(use('stop'), speedOf(asks('f')), early('outside')),
+    make('stop', early('plain'), speed(30)),
+    returns('f', [], number(9), early('valued', number(4))),
+  );
+  await new Promise((ready) => { setTimeout(ready, 50); });   // Blockly looks at where the block is when told that it is there
+  const { start: list, functions } = compile(workspace);
+  assert.deepEqual(list.map(({ op }) => op), ['call', 'speed']);
+  assert.equal('v' in functions.stop[0], false);
+  assert.equal(functions.f[0].v.v, 4);
+  const { command, ran } = runWith(functions, list);
+  assert.equal(command.mph, 4);
+  assert.ok(!ran.includes('speed30'));
+  const saved = JSON.parse(JSON.stringify(save(workspace)));
+  const again = new Blockly.Workspace();
+  Blockly.serialization.workspaces.load(saved, again);
+  assert.deepEqual(compile(again), compile(workspace));
+  assert.equal(convertProgram(save(open(returns('g', [], number(1), early('fast', block('car_mph'))))), true).sure, false);
 });

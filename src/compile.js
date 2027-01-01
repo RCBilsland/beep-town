@@ -57,6 +57,8 @@ const STATEMENTS = {
   car_for: (b) => ({ id: b.id, op: 'for', seconds: expr(b, 'SECONDS'), do: stack(b.getInputTargetBlock('DO')) }),
   car_say: (b) => ({ id: b.id, op: 'say', text: b.getFieldValue('TEXT') }),
   procedures_callnoreturn: (b) => ({ id: b.id, op: 'call', ...given(b) }),
+  // in a function that gives nothing back, it has nowhere to put a value
+  procedures_ifreturn: (b) => ({ id: b.id, op: 'leave', when: expr(b, 'CONDITION'), ...(b.getInput('VALUE').connection && { v: expr(b, 'VALUE') }) }),
   controls_if: (b) => {
     const branches = [];
     for (let i = 0; b.getInput(`IF${i}`); i++) {
