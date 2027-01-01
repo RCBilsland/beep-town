@@ -58,12 +58,13 @@ Beep Town is then at `https://<account>.github.io/<repository>/`, and the projec
 - **Decisions:** if and else, comparisons, and / or / not, and basic sums.
 - **Garage:** 20 vehicles, each with its own top speed, acceleration, brakes and cornering. Press the vehicle's picture beside the controls. The choice is remembered on that device.
 - **Body colours:** 15 of the vehicles can be painted in the garage. Each remembers its colour on that device, and others see it in a shared world. The taxi and the emergency vehicles keep their own colours, so that everyone knows what they are.
-- **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭), Restart (↻) and Different traffic (crossing arrows), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Slow motion**, **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
+- **Tools:** buttons with pictures for Drive or Pause (▶ or ⏸), One decision (⏭), Restart (↻) and Different traffic (crossing arrows), whose names show when you point at them. In a shared world, Pause is Stop (⏹). Tick boxes for **Show sensors** and **Look both ways at junctions** are beside them. Also glowing blocks, and a log that explains each choice.
 - **Menus:** Blocks, Examples, World and Settings along the top. Projects is at the right, then languages under the globe. **About**, at the bottom of Settings, says who made the app, which version it is, and credits Kenney and Blockly. The number comes from `version` in `package.json`. A **Beta** badge shows beside the title while that number contains `-beta`, such as `1.0.0-beta.1`. The speed test is there too, and a link to the privacy note.
 - **Views:** click the button at the top left of the picture, and choose a view from those that pop out: behind the car, the driver's seat, from above or the whole map. The button then shows the picture of the view in use.
 - **Sizes:** drag the line between the blocks and the world to give either more room, or move to it with Tab and use the arrow keys. Double-click it to put it back. On a narrow page the line runs across, between the world above and the blocks below. The device remembers both places.
 - **Full screen:** the button at the top right of the picture fills the screen with the world and its controls. Press it again, or Escape, to come back. The menus and blocks are out of sight until then. Where a browser cannot use the full screen, as on some phones, it fills the browser's window instead.
-- **Live values:** with Advanced blocks, click the **Live values** tab at the left of the picture to slide out a panel of what the car senses and remembers. Click it again to put it away.
+- **Live values:** with Advanced blocks, click the **Live values** tab at the left of the picture to slide out a panel of what the car senses and remembers, with the frames a second at the bottom. Click it again to put it away.
+- **Challenge and readings:** click this bar under the controls to open the readings, the challenge and "Why did it do that?". Click it again to put them away. It starts closed, and the device remembers if it is open.
 - **Local map:** click the tab at the right of the picture to slide out a map of the roads around the car. The car stays in the middle, pointing up, and the map turns round it. The small compass shows which way is north. Zoom with **+** and **−**, or by scrolling over it. It shows road names, places, parcels still to deliver and the other vehicles. Someone who is only watching sees the car they follow. The device remembers which tabs are out, and the zoom.
 - **Simple blocks:** choose **Simple** in the Blocks menu for rules such as "whenever a vehicle ahead is close, brake". New users start here. See below.
 - **Advanced blocks:** choose **Advanced** in the Blocks menu for pedals, details of approaching vehicles, and memory. See below.
@@ -461,7 +462,7 @@ Against the clock, in the town, with a 30 mph speed limit (not in shared worlds)
 | Mind the gap | Go through 10 junctions where you may have to give way | 68 s | Using gaps that "the way is clear" refuses |
 | Ten right turns | Turn right 10 times at T-junctions | 95 s | Judging gaps from more than one side |
 
-- The speed limit makes better decisions count, not faster driving. The clock uses simulated time, so a slow computer, Slow motion and Pause make no difference.
+- The speed limit makes better decisions count, not faster driving. The clock uses simulated time, so a slow computer and Pause make no difference.
 - After each Restart the traffic starts in the same place, so the same program and vehicle always take the same time. The target and the best clean time count only from the usual start. The best time is kept on that device.
 - The target times came from test runs. In the starting position the page uses, a program that relies on "the way is clear" at 30 mph takes about 76 seconds for "Mind the gap" and 99 for "Ten right turns". One that judges gaps takes about 66 and 89.
 - "Judge the gap yourself" is a good starting point for "Mind the gap", but is too slow until it is improved.
@@ -722,7 +723,7 @@ Several people can drive their own cars in the same world. This is how it works 
 - The host stays the host after closing the page, by joining again with the number in the same browser.
 - A world in the town holds up to 12 drivers as well as the usual traffic, and one on a larger map holds up to 20, so a class of 30 needs two larger ones. A map from a code holds from 7 to 20, shown when it is chosen. One computer can run up to 30 worlds, although this many busy at once has not been tested. Cars sense, give way to and bump into each other as they do with traffic.
 - Everyone who joins a world with a map from a code gets the map without typing its code. It stays in their World menu after they leave, unless they were already using another made map.
-- Emergencies, slow motion, **One decision** and the speed test are switched off, because they would affect everyone.
+- Emergencies, **One decision** and the speed test are switched off, because they would affect everyone.
 - A car that stands still for 30 seconds is taken off the road, so that it does not block others. In a full world this can also happen to a car in a long queue, mostly in the Big city: press Drive to go again.
 - Cars start away from the places others stop at while there is room. The starting place differs, so challenges against the clock would not be fair and are not offered in a shared world.
 - Drivers do not type a name: cars are given names such as Lucky Rabbit. Speech blocks are shown only to the person who wrote them, and programs are not sent to other people.

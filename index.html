@@ -208,44 +208,45 @@
         <button id="traffic" type="button" class="icon" aria-label="Different traffic" title="Different traffic" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="line" d="M2 7h4c5 0 7 10 12 10h1M2 17h4c2 0 3.4-1.6 4.7-3.6M13.3 10.6C14.6 8.6 16 7 18 7h1"/><path d="M18 3l5 4-5 4zM18 13l5 4-5 4z"/></svg></button>
         <button id="garage-open" type="button" disabled><img id="my-picture" alt=""><span id="my-vehicle"></span></button>
         <div id="ticks">
-          <label><input type="checkbox" id="slow"> Slow motion</label>
           <label><input type="checkbox" id="sensors" checked> Show sensors</label>
           <label><input type="checkbox" id="glance" checked> Look both ways at junctions</label>
         </div>
-        <span id="fps"></span>
       </div>
-      <div id="panel" class="driving">
-        <dl id="readings">
-          <div><dt>Vehicle ahead</dt><dd id="r-ahead">–</dd></div>
-          <div id="r-crossing-row" hidden><dt>Level crossing ahead</dt><dd id="r-crossing">–</dd></div>
-          <div><dt>Lane centre</dt><dd id="r-lane">–</dd></div>
-          <div><dt>My speed</dt><dd id="r-mph">–</dd></div>
-          <div><dt id="r-junction-name">Junction</dt><dd id="r-junction">–</dd></div>
-          <div><dt>At the line</dt><dd id="r-clear">–</dd></div>
-          <div><dt>Speed limit</dt><dd id="r-limit">–</dd></div>
-        </dl>
-        <div id="challenge">
-          <div id="challenge-head">
-            <select id="challenge-pick" aria-label="Challenge"></select>
-            <button id="hint" type="button">Hint</button>
+      <div id="details" class="driving">
+        <button id="details-tab" type="button" aria-expanded="false" aria-controls="panel">Challenge and readings</button>
+        <div id="panel">
+          <dl id="readings">
+            <div><dt>Vehicle ahead</dt><dd id="r-ahead">–</dd></div>
+            <div id="r-crossing-row" hidden><dt>Level crossing ahead</dt><dd id="r-crossing">–</dd></div>
+            <div><dt>Lane centre</dt><dd id="r-lane">–</dd></div>
+            <div><dt>My speed</dt><dd id="r-mph">–</dd></div>
+            <div><dt id="r-junction-name">Junction</dt><dd id="r-junction">–</dd></div>
+            <div><dt>At the line</dt><dd id="r-clear">–</dd></div>
+            <div><dt>Speed limit</dt><dd id="r-limit">–</dd></div>
+          </dl>
+          <div id="challenge">
+            <div id="challenge-head">
+              <select id="challenge-pick" aria-label="Challenge"></select>
+              <button id="hint" type="button">Hint</button>
+            </div>
+            <div>
+              <ul id="goals"></ul>
+              <ul id="clock"><li id="g-time">Time <b></b></li><li id="g-last">Last lap <b></b></li><li id="g-best">Best <b></b></li></ul>
+            </div>
+            <ul id="faults">
+              <li id="g-bumps">Bumps <b></b></li>
+              <li id="g-give">Pushed in <b></b></li>
+              <li id="g-road">Off the road <b></b></li>
+              <li id="g-held">Held up <b></b></li>
+              <li id="g-jumped">Red lights passed <b></b></li>
+              <li id="g-limit">Over the limit <b></b></li>
+              <li id="g-speed"><span></span> <b></b></li>
+            </ul>
           </div>
-          <div>
-            <ul id="goals"></ul>
-            <ul id="clock"><li id="g-time">Time <b></b></li><li id="g-last">Last lap <b></b></li><li id="g-best">Best <b></b></li></ul>
+          <div id="why">
+            <h2>Why did it do that?</h2>
+            <ol id="log"></ol>
           </div>
-          <ul id="faults">
-            <li id="g-bumps">Bumps <b></b></li>
-            <li id="g-give">Pushed in <b></b></li>
-            <li id="g-road">Off the road <b></b></li>
-            <li id="g-held">Held up <b></b></li>
-            <li id="g-jumped">Red lights passed <b></b></li>
-            <li id="g-limit">Over the limit <b></b></li>
-            <li id="g-speed"><span></span> <b></b></li>
-          </ul>
-        </div>
-        <div id="why">
-          <h2>Why did it do that?</h2>
-          <ol id="log"></ol>
         </div>
       </div>
     </section>

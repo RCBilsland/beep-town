@@ -8,7 +8,7 @@ The car is safe. Now make it quick. It has three places to visit, and they can b
 
 --- task ---
 
-Choose **9. City errands** in the challenge list.
+Choose **9. City errands** in the challenge list, under **Challenge and readings**.
 
 --- /task ---
 

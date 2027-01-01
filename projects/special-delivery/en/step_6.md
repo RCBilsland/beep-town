@@ -15,7 +15,7 @@ One rule gave your car a second stop. More rules can make a whole round. This ti
 
 --- task ---
 
-Choose **9. Camping trip** in the challenge list. Some campers need food from the shop.
+Choose **9. Camping trip** in the challenge list, under **Challenge and readings**. Some campers need food from the shop.
 
 --- /task ---
 

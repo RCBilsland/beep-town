@@ -4,7 +4,7 @@ A passenger at the **blue house** has a train to catch. You have solved a proble
 
 --- task ---
 
-Check that **10. Catch the train** is chosen in the list under the map.
+Click **Challenge and readings** under the map to open it. Check that **10. Catch the train** is chosen in the list.
 
 --- /task ---
 

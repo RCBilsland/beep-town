@@ -8,7 +8,7 @@ You did not add a rule for level crossings. Is your taxi safe when a train comes
 
 --- task ---
 
-Choose **9. Mind the train** in the challenge list.
+Choose **9. Mind the train** in the challenge list, under **Challenge and readings**.
 
 --- /task ---
 

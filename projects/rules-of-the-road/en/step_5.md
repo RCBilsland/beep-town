@@ -15,7 +15,7 @@ On the main road, everybody else has to wait for you. On the side roads, it is y
 
 --- task ---
 
-Choose **3. Good manners** in the challenge list. Your car has to go through 10 junctions where it may have to give way.
+Choose **3. Good manners** in the challenge list, under **Challenge and readings**. Your car has to go through 10 junctions where it may have to give way.
 
 --- /task ---
 

@@ -4,7 +4,7 @@ Does your service meet the brief? Test it like an engineer, then ask a user.
 
 --- task ---
 
-**Test:** Click **Restart**, then **Drive**, and let your service work for three minutes. Write down any **Bumps**, **Pushed in** or **Red lights passed**.
+**Test:** Click **Restart**, then **Drive**, and let your service work for three minutes. Open **Challenge and readings** under the map, and write down any **Bumps**, **Pushed in** or **Red lights passed**.
 
 --- /task ---
 

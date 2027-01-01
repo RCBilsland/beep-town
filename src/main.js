@@ -69,9 +69,9 @@ const workspace = createEditor($('editor'), level);
 const sound = new Sound(store.get('sound') !== 'off');
 let view;
 let running = false;
-let slow = false;
 let behind = 0;                          // simulated time still to run
 let last = 0;
+let fps = 0;                             // pictures drawn in the last second
 let test = null;
 let finished = false;
 let finishedAt = 0;                      // the challenge clock stops here
@@ -253,7 +253,6 @@ $('step').onclick = () => {
   setRunning(false);
   for (let i = 0; i < THINK_EVERY; i++) sim.tick();
 };
-$('slow').onchange = (e) => { slow = e.target.checked; };
 /** Emergencies happen when the box is ticked, or when the challenge needs them. */
 function setEmergencies() {
   if (town) {                            // a shared town has none
@@ -276,12 +275,12 @@ $('emergency').onchange = (e) => {
 };
 $('sensors').onchange = (e) => { view.showSensors = e.target.checked; };
 
-// ---- drawers at the sides of the picture ----
+// ---- drawers at the sides of the picture, and below the controls ----
 
-/** A tab that slides its panel into view. Whether it is out is remembered on this device. */
+/** A tab that brings its panel into view. Whether it is out is remembered on this device. */
 function setUpDrawer(id, key) {
   const drawer = $(id);
-  const tab = drawer.querySelector('.drawer-tab');
+  const tab = drawer.querySelector('[aria-expanded]');
   const show = (on) => {
     drawer.classList.toggle('open', on);
     tab.setAttribute('aria-expanded', String(on));
@@ -296,6 +295,7 @@ setUpDivider(document.querySelector('main'), $('divider'), store);
 setUpFullScreen($('world'), $('full'), [document.querySelector('header'), $('editor'), $('divider')]);
 setUpDrawer('values-drawer', 'live');
 setUpDrawer('map-drawer', 'local-map');
+setUpDrawer('details', 'details');
 
 const localMap = new LocalMap($('local-map'));
 function setZoom(zoom) {
@@ -884,6 +884,7 @@ function showValues() {
     ...(sim.map.flat ? [] : [`${t('Steepness')}: ${Math.round(slope) || 0}`]),
     `${t('Closing speed')}: ${speedText(closing, metric)}`,
     ...[...car.memory.values()].map(({ name, v }) => `${name} = ${typeof v === 'number' ? Math.round(v * 10) / 10 : v ? t('true') : t('false')}`),
+    `${t('Frames a second')}: ${fps}`,
   ];
   const list = $('values');
   while (list.children.length < lines.length) list.append(document.createElement('li'));
@@ -1003,7 +1004,7 @@ async function enter(next) {
   showVehicle();
   listChallenges();
   showGoals();
-  $('step').disabled = $('slow').disabled = $('test').disabled = Boolean(next);
+  $('step').disabled = $('test').disabled = Boolean(next);
   if (next) {
     $('emergency').disabled = true;
     $('emergency').checked = false;
@@ -1324,7 +1325,7 @@ function frame(now) {
     listDrivers();
     text('town-here', `${t('{n} of {total} drivers', { n: town.here, total: town.most })}${town.locked ? `, ${t('locked')}` : ''}`);
   } else if (running) {
-    behind += slow ? dt / 4 : dt;
+    behind += dt;
     while (behind >= TICK) {
       sim.tick();
       behind -= TICK;
@@ -1338,7 +1339,7 @@ function frame(now) {
   if (!inside) looking.ahead();
   const moving = running || Boolean(town);
   const waiting = inside && moving && $('glance').checked && !looking.way && !shown.off ? waitingAt(sim.map, shown) : null;
-  view.looking = looking.way ?? glancing.look(waiting, sim.side === 'right', slow && !town ? dt / 4 : dt);
+  view.looking = looking.way ?? glancing.look(waiting, sim.side === 'right', dt);
   for (const [way, button] of Object.entries(LOOKS)) {
     button.hidden = !inside;
     button.setAttribute('aria-pressed', String(looking.way === way));
@@ -1366,7 +1367,7 @@ function frame(now) {
   }
   fpsFrames++;
   if (now - fpsSince > 1000) {
-    text('fps', t('{n} frames a second', { n: Math.round((fpsFrames * 1000) / (now - fpsSince)) }));
+    fps = Math.round((fpsFrames * 1000) / (now - fpsSince));
     fpsFrames = 0;
     fpsSince = now;
   }

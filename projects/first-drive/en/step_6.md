@@ -15,7 +15,7 @@ So far your car has stayed on the main road. Now you will send it through the to
 
 --- task ---
 
-Choose **3. Into town** in the challenge list.
+Choose **3. Into town** in the challenge list, under **Challenge and readings**.
 
 --- /task ---
 

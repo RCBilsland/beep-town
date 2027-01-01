@@ -39,7 +39,7 @@ Read the program. What will the car do? What will it do when it gets close to an
 
 --- task ---
 
-Check that **2. Read the signs** is chosen in the list under the map.
+Click **Challenge and readings** under the map to open it. Check that **2. Read the signs** is chosen in the list.
 
 --- /task ---
 

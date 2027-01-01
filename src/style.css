@@ -90,13 +90,17 @@ button.icon svg { fill: currentColor; }
 button.icon .line { fill: none; stroke: currentColor; stroke-width: 2.6; }
 #drive { width: 72px; }
 #drive:not([data-does="drive"]) .drive, #drive:not([data-does="pause"]) .pause, #drive:not([data-does="stop"]) .stop { display: none; }
-#fps { margin-left: auto; color: var(--soft); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 #ticks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 #ticks label { white-space: nowrap; cursor: pointer; }
 #ticks input { flex: none; margin: 0; }
-#ticks label:has(:disabled) { opacity: 0.5; cursor: default; }
 @container (max-width: 960px) { #ticks { order: 1; flex-basis: 100%; } }   /* a row of their own */
-@container (max-width: 480px) { #fps { display: none; } }
+#details { flex: none; background: #fff; }
+#details-tab { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 12px; border: 0; border-radius: 0; background: none; font-size: 0.85rem; }
+#details-tab::after { content: ""; border: 5px solid transparent; border-bottom-color: currentColor; border-top: 0; }   /* it opens upwards */
+#details.open #details-tab::after { border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; }
+#details-tab:hover { background: #e6eaf5; }
+#details-tab:focus-visible { outline-offset: -3px; }
+#details:not(.open) #panel { display: none; }
 #panel { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(150px, 1fr); gap: 0 20px; height: 162px; padding: 10px 12px; background: #fff; }
 #readings { display: grid; grid-template: repeat(3, auto) / repeat(2, 92px); grid-auto-flow: column; gap: 4px 10px; align-content: start; }
 dt { font-size: 0.78rem; color: var(--soft); line-height: 1.2; }

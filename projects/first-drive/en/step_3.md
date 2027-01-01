@@ -37,7 +37,7 @@ Your car should set off along the road. It follows the bends by itself.
 
 Keep watching for about 10 seconds. What happens when your car catches up with the car in front?
 
-Look at **Bumps** under the town. Every bump is counted.
+Click **Challenge and readings** under the town to open it, then look at **Bumps**. Every bump is counted.
 
 --- /task ---
 

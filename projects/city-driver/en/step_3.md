@@ -8,7 +8,7 @@ You have a car that somebody else programmed. Before you change anything, find o
 
 --- task ---
 
-Check that **3. Green for go** is chosen in the list under the map.
+Click **Challenge and readings** under the map to open it. Check that **3. Green for go** is chosen in the list.
 
 --- /task ---
 

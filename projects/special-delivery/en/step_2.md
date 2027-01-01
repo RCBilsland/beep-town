@@ -25,7 +25,7 @@ If it asks about blocks you already have, choose **Use the project’s blocks** 
 
 --- task ---
 
-Check that **7. School run** is chosen in the list under the map.
+Click **Challenge and readings** under the map to open it. Check that **7. School run** is chosen in the list.
 
 --- /task ---
 
