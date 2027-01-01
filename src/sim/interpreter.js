@@ -4,6 +4,7 @@
 // functions holds the lists of statements that a program has named, by id: { id: [statement...] }
 // A block that uses one gives it its inputs: { op: 'call', fn, inputs: [{ key, name, v: value }...] }
 // A function that gives back a value ends with { op: 'give', v: value }, and is used as a value: { op: 'ask', name, fn, inputs }
+// { op: 'leave', when: value, v: value } stops a function early, and v is what it gives back.
 // Rules apply while their situation lasts. Events are in events.js.
 // With `auto` the car follows its lane by itself. With `metric` its speeds are in km/h.
 // Its choices are explained in `language`.
@@ -193,6 +194,7 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
 
   const calls = [];                      // the blocks whose functions are running now, outermost first
   let answer = 0;                        // what the function running now gives back
+  let left = false;                      // whether it has stopped early
   /** Runs the function that a block uses, and returns what it gives back. */
   const use = (block) => {
     if (!Object.hasOwn(functions, block.fn)) throw new ProgramError(`Unknown function: ${block.fn}`);
@@ -202,11 +204,13 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
     const outside = [own, answer];
     own = given;
     answer = 0;
+    left = false;
     calls.push(block.id);
     list(functions[block.fn]);
     calls.pop();
     const back = answer;
     [own, answer] = outside;
+    left = false;                        // only one that is still running can use another
     return back;
   };
 
@@ -339,6 +343,7 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
 
   const list = (items) => {
     for (const s of items ?? []) {
+      if (left) return;
       step();
       const changes = Object.hasOwn(CHANGES, s.op) ? CHANGES[s.op] : [];
       if (changes.some((c) => taken.has(c))) continue;
@@ -503,6 +508,14 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
         case 'give':
           answer = kept(value(s.v).v);
           break;
+        case 'leave': {                  // in "after" or "for the next", it stops only the blocks in there
+          const c = value(s.when);
+          result.reasons.push(c.t);
+          if (!c.v) break;
+          if (s.v !== undefined) answer = kept(value(s.v).v);
+          left = true;
+          break;
+        }
         case 'if': {
           let done = false;
           for (const branch of s.branches ?? []) {

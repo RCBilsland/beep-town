@@ -569,7 +569,7 @@ when [the vehicle ahead] [slows down]
 
 ### Functions
 
-The **Functions** menu has two blocks to start with. Put blocks inside the first and give it a name, and the menu gains a block with that name:
+The **Functions** menu has three blocks to start with. Put blocks inside the first and give it a name, and the menu gains a block with that name:
 
 ```text
 to [slow down]
@@ -612,10 +612,23 @@ again and again
     drive at (safe speed with: gap (vehicle lengths to vehicle ahead)) mph
 ```
 
-- It can have blocks above **return**, which run first. They are for working things out, but can drive the car too. To give back different things at different times, set a variable or an input there and return that.
+- It can have blocks above **return**, which run first. They are for working things out, but can drive the car too. To give back different things at different times, use **if … return**, or set a variable or an input there and return that.
 - If nothing is put next to **return**, it gives back 0. So does a block whose function is switched off.
 - In "when … becomes true", the function only works out its value, many times a second. Blocks in it that drive the car, speak or wait do nothing there, but variables do change.
 - The log shows what it gave back, such as "safe speed (20)".
+
+The third block, **if … return**, goes inside a function. When its condition is true, the function stops there:
+
+```text
+to [safe speed] with: gap
+    if (gap) < (2) return (0)
+    return (gap) × (10)
+```
+
+- In a function that gives nothing back, it has no place for a value, and only stops the function.
+- The program carries on after the block that used the function. Other functions in use are not stopped.
+- Inside "after" or "for the next (n) seconds", it stops only the blocks in there, as the function itself has finished by then.
+- Outside a function it is switched off, with a warning.
 
 ### Your own indicators
 

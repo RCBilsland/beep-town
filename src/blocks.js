@@ -619,6 +619,13 @@ for (const [type, tooltip] of Object.entries(MAKERS)) {
     },
   }));
 }
+change('procedures_ifreturn', (original) => ({
+  init() {
+    original.init.call(this);
+    this.setHelpUrl('');
+    this.setTooltip(t('Put this inside a function. If it is true, the function stops there and gives back the value, if it has one.'));
+  },
+}));
 // Each input of a function has a number in it until something else is put there, as in the other blocks.
 const withNumbers = (original) => ({
   setProcedureParameters_(names, ids) {
@@ -640,9 +647,9 @@ const withNumbers = (original) => ({
 });
 const USERS = ['procedures_callnoreturn', 'procedures_callreturn'];
 for (const type of USERS) change(type, withNumbers);
-/** What is in the Functions menu: the blocks that make one, then for each one made, a block that uses it and its inputs. */
+/** What is in the Functions menu: the blocks that make one, and one to stop it early, then for each one made, a block that uses it and its inputs. */
 export const functionMenu = (workspace) => Blockly.Procedures.flyoutCategory(workspace).flatMap((item) => {
-  if (Object.hasOwn(MAKERS, item.type)) return [item];
+  if (Object.hasOwn(MAKERS, item.type) || item.type === 'procedures_ifreturn') return [item];
   if (!USERS.includes(item.type)) return [];
   const inputs = Blockly.Procedures.getDefinition(item.extraState.name, workspace).getVarModels();
   return [item, ...inputs.map((v) => ({ kind: 'block', type: 'variables_get', fields: { VAR: { id: v.getId() } } }))];
