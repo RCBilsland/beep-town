@@ -15,6 +15,17 @@ const tab = {
   set(what) { try { sessionStorage.setItem(OPEN, JSON.stringify(what)); } catch { /* storage is blocked */ } },
 };
 const button = (text, onclick, more = {}) => Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick, ...more });
+const ICONS = {
+  download: 'M12 4v11M7 10.5l5 5 5-5M4.5 20h15',
+  delete: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13',
+};
+/** A button with a picture. `title` is shown when it is pointed at, and `label` is read out. */
+function iconButton(icon, title, label, onclick) {
+  const b = button('', onclick, { className: 'icon', title });
+  b.setAttribute('aria-label', label);
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="line" d="${ICONS[icon]}"/></svg>`;
+  return b;
+}
 
 /**
  * `now` gives { level, metric } in use, `read` and `write` get and set the blocks, and `canOpen` says if some are ones
@@ -181,7 +192,7 @@ export function setUpCode({ now, read, write, canOpen, opened, notice }) {
       $('saved-dialog').close();
       if (!isOpen) open(code, code.id) && keep();
     }, { className: 'name' }));
-    const remove = button(t('Delete'), () => {
+    const remove = iconButton('delete', t('Delete'), t('Delete {name}', { name: code.name }), () => {
       const no = button(t('Keep'), () => {
         tools.replaceChildren(...usual);
         remove.focus();
@@ -195,9 +206,7 @@ export function setUpCode({ now, read, write, canOpen, opened, notice }) {
       tools.replaceChildren(t('Delete for good?'), ' ', no, ' ', yes);
       no.focus();
     });
-    remove.setAttribute('aria-label', t('Delete {name}', { name: code.name }));
-    const get = button(t('Download'), () => download(code));
-    get.setAttribute('aria-label', t('Download {name}', { name: code.name }));
+    const get = iconButton('download', t('Download'), t('Download {name}', { name: code.name }), () => download(code));
     const usual = [get, ' ', isOpen ? Object.assign(document.createElement('span'), { className: 'now', textContent: t('Open now') }) : remove];
     tools.append(...usual);
     line.append(title, Object.assign(document.createElement('td'), { textContent: when.format(code.opened) }), tools);

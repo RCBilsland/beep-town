@@ -373,7 +373,7 @@ export default {
   'Saved code': 'Cod wedi’i gadw',
   'Upload': 'Uwchlwytho',
   'Download': 'Lawrlwytho',
-  'Name of this code': 'Enw’r cod hwn',
+  'Code name': 'Enw’r cod',
   'Name': 'Enw',
   'Last opened': 'Agorwyd ddiwethaf',
   'This code is saved in this browser only. Download any that you want to keep somewhere else.': 'Yn y porwr hwn yn unig mae’r cod hwn wedi’i gadw. Lawrlwytha unrhyw god rwyt ti am ei gadw yn rhywle arall.',

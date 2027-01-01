@@ -373,7 +373,7 @@ export default {
   'Saved code': 'Code enregistré',
   'Upload': 'Importer',
   'Download': 'Télécharger',
-  'Name of this code': 'Nom de ce code',
+  'Code name': 'Nom du code',
   'Name': 'Nom',
   'Last opened': 'Dernière ouverture',
   'This code is saved in this browser only. Download any that you want to keep somewhere else.': 'Ce code est enregistré dans ce navigateur seulement. Télécharge celui que tu veux garder ailleurs.',

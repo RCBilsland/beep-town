@@ -64,7 +64,7 @@
   <link rel="stylesheet" href="./src/style.css">
   <header id="bar" inert>
     <h1><img src="./src/images/logo.svg" alt="Beep Town" width="162" height="36"></h1>
-    <input id="code-name" class="driving" aria-label="Name of this code" autocomplete="off" spellcheck="false">
+    <label id="code-label" class="driving"><span>Code name</span> <input id="code-name" autocomplete="off" spellcheck="false"></label>
     <nav id="menus" aria-label="Menus">
       <div class="menu driving">
         <button type="button" aria-haspopup="menu" aria-expanded="false">Code</button>
@@ -283,7 +283,7 @@
         <tbody id="saved-list"></tbody>
       </table>
     </div>
-    <form method="dialog" class="end"><button id="saved-upload" type="button">Upload</button> <button class="primary">Close</button></form>
+    <form method="dialog" class="end"><button id="saved-upload" type="button" class="icon" aria-label="Upload" title="Upload"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="line" d="M12 15.5V4.5M7 9l5-5 5 5M4.5 20h15"/></svg></button> <button class="primary">Close</button></form>
   </dialog>
   <dialog id="start-dialog" aria-labelledby="start-title">
     <h2 id="start-title">Start the project</h2>
