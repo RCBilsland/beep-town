@@ -118,6 +118,26 @@ test('the Starter and Advanced examples wait at a closed level crossing, in mph 
   }
 });
 
+test('the Simple examples wait at a closed level crossing, and carry on after the train', () => {
+  const names = Object.keys(EXAMPLES).filter((name) => EXAMPLES[name].simple);
+  assert.ok(names.length >= 7);
+  for (const name of names) {
+    for (const model of ['taxi', 'firetruck']) {
+      for (const late of [0, 1.5]) {
+        const { sim, car, edge, rail } = approach('railway', { tick: [speed(0)] }, model, 0, 'left');
+        drive(sim, late);
+        car.program = compileExample(name);
+        const what = `${name} ${model} ${late}`;
+        let waited = false;
+        drive(sim, 16, () => { if (car.edge === edge && car.s < rail.s && car.active.has('shut') && car.speed < 0.05) waited = true; });
+        assert.deepEqual([bumps(car), jumped(car), car.error], [0, 0, null], what);
+        if (late) assert.ok(waited, `${what} did not wait`);
+        assert.ok(car.edge !== edge || car.s > rail.s, `${what} never got across`);
+      }
+    }
+  }
+});
+
 test('a car ahead does not count as a closed level crossing', () => {
   const { sim, car, rail, edge } = approach('railway', { tick: [speed(0)] }, 'taxi', 0, 'left');
   while (crossingAt(rail.crossing, sim.time).state !== 'open') sim.tick();

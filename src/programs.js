@@ -143,8 +143,8 @@ const stop = { type: 'car_brake' };
 const head = (PLACE) => ({ type: 'car_head', fields: { PLACE } });
 
 const toAddress = (n, ROAD) => ({ type: 'car_head_address', fields: { ROAD }, inputs: { NUMBER: num(n) } });
-const delivery = rules([speed(25), head('shop')], ['close', stop], ['giveWay', stop], ['arriving', stop]);
-delivery.blocks.blocks.push({ type: 'car_whenever_stopped', x: 24, y: 672, fields: { PLACE: 'shop' }, inputs: { DO: { block: toAddress(5, 'Mill Lane') } } });
+const delivery = rules([speed(25), head('shop')], ['close', stop], ['shut', stop], ['giveWay', stop], ['arriving', stop]);
+delivery.blocks.blocks.push({ type: 'car_whenever_stopped', x: 24, y: 822, fields: { PLACE: 'shop' }, inputs: { DO: { block: toAddress(5, 'Mill Lane') } } });
 
 /** Rules for safety, and events for what other vehicles do. */
 const forNext = (n, ...then) => ({ type: 'car_for', inputs: { SECONDS: num(n), DO: { block: chain(...then) } } });
@@ -156,13 +156,13 @@ events.blocks.blocks.push(...[
 ].map(([y, FROM, WHAT, block]) => ({ type: 'car_when_vehicle', x: 24, y, fields: { FROM, WHAT }, inputs: { DO: { block } } })));
 
 export const EXAMPLES = {
-  rules: { name: 'My first rule', simple: true, state: rules([speed(25)], ['close', stop]) },
-  rulesTown: { name: 'Rules for driving into town', simple: true, state: rules([speed(25), turn('left'), exit(2)], ['close', stop], ['giveWay', stop]) },
+  rules: { name: 'My first rule', simple: true, state: rules([speed(25)], ['close', stop], ['shut', stop]) },
+  rulesTown: { name: 'Rules for driving into town', simple: true, state: rules([speed(25), turn('left'), exit(2)], ['close', stop], ['shut', stop], ['giveWay', stop]) },
   rulesPlace: { name: 'Rules for reaching a place', simple: true, state: rules([speed(25), head('hospital')], ['close', stop], ['shut', stop], ['giveWay', stop], ['arriving', stop]) },
   rulesDelivery: { name: 'Rules for a delivery', simple: true, state: delivery },
   signs: { name: 'Obey the road signs', simple: true, state: rules([{ type: 'car_legal' }], ['close', stop], ['shut', stop], ['giveWay', stop], ['bend', speed(20)]) },
-  lights: { name: 'Stop at traffic lights', simple: true, state: rules([speed(25), turn('left')], ['close', stop], ['light', stop], ['giveWay', stop]) },
-  rulesLap: { name: 'Rules for a lap', simple: true, state: rules([speed(35), head('pits')], ['close', stop], ['giveWay', stop], ['arriving', stop], ['bend', speed(30)]) },
+  lights: { name: 'Stop at traffic lights', simple: true, state: rules([speed(25), turn('left')], ['close', stop], ['shut', stop], ['light', stop], ['giveWay', stop]) },
+  rulesLap: { name: 'Rules for a lap', simple: true, state: rules([speed(35), head('pits')], ['close', stop], ['shut', stop], ['giveWay', stop], ['arriving', stop], ['bend', speed(30)]) },
   first: { name: 'First drive', state: page(speed(30, { type: 'car_follow' })) },
   gap: { name: 'Keep a safe gap', state: gapCheck({ type: 'car_follow' }) },
   steer: {
