@@ -70,6 +70,7 @@ const STATEMENTS = {
 STATEMENTS.controls_ifelse = STATEMENTS.controls_if;
 
 const VALUES = {
+  car_arrow: (b) => ({ op: 'arrow', arrow: b.getFieldValue('ARROW') }),
   car_ahead: () => ({ op: 'ahead' }),
   car_to_crossing: () => ({ op: 'shut' }),
   car_lane: () => ({ op: 'lane' }),
@@ -119,6 +120,10 @@ const VALUES = {
   logic_boolean: (b) => ({ op: 'bool', v: b.getFieldValue('BOOL') === 'TRUE' }),
 };
 
+/** The arrows that a part of a program uses. */
+const arrowsIn = (part) => (part === null || typeof part !== 'object' ? []
+  : [...(part.op === 'arrow' ? [part.arrow] : []), ...Object.values(part).flatMap(arrowsIn)]);
+
 /** metric: whether the speeds in the blocks are in km/h. language: for explaining what the program does. */
 export function compile(workspace, metric = false, language = 'en') {
   const program = { start: [], tick: [], rules: [], events: [], auto: true, metric, language };
@@ -143,5 +148,7 @@ export function compile(workspace, metric = false, language = 'en') {
     for (const id of fresh) functions[id] = inside(workspace.getBlockById(id));
   }
   if (Object.keys(functions).length) program.functions = functions;
+  const arrows = [...new Set(arrowsIn(program))];
+  if (arrows.length) program.arrows = arrows;    // it is driven by hand
   return program;
 }

@@ -192,8 +192,18 @@
         </div>
         <p id="bubble" hidden></p>
         <p id="where" hidden></p>
-        <button id="look-left" class="look" type="button" aria-label="Look left" title="Look left (left arrow key)" aria-keyshortcuts="ArrowLeft" hidden>◀</button>
-        <button id="look-right" class="look" type="button" aria-label="Look right" title="Look right (right arrow key)" aria-keyshortcuts="ArrowRight" hidden>▶</button>
+        <button id="look-left" class="look" type="button" aria-label="Look left" title="Look left (Q key)" aria-keyshortcuts="Q" hidden>◀</button>
+        <button id="look-right" class="look" type="button" aria-label="Look right" title="Look right (E key)" aria-keyshortcuts="E" hidden>▶</button>
+        <div id="arrows" role="group" aria-label="Arrows for driving" hidden>
+          <div>
+            <button id="arrow-left" type="button" aria-label="Left arrow" aria-keyshortcuts="ArrowLeft">◀</button>
+            <button id="arrow-right" type="button" aria-label="Right arrow" aria-keyshortcuts="ArrowRight">▶</button>
+          </div>
+          <div>
+            <button id="arrow-up" type="button" aria-label="Up arrow" aria-keyshortcuts="ArrowUp">▲</button>
+            <button id="arrow-down" type="button" aria-label="Down arrow" aria-keyshortcuts="ArrowDown">▼</button>
+          </div>
+        </div>
         <div id="fly" role="group" aria-label="Fly the camera" hidden>
           <button id="fly-turnLeft" type="button" aria-label="Turn left" title="Turn left">◀</button>
           <button id="fly-forward" type="button" aria-label="Fly forwards" title="Fly forwards">▲</button>
@@ -235,6 +245,7 @@
             <div><dt>Speed limit</dt><dd id="r-limit">–</dd></div>
           </dl>
           <div id="challenge">
+            <p id="by-hand">You are driving by hand, so challenges are off and you can explore. To do a challenge, take out the arrow blocks and press Restart ↻.</p>
             <div id="challenge-head">
               <select id="challenge-pick" aria-label="Challenge"></select>
               <button id="hint" type="button">Hint</button>

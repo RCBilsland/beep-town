@@ -252,6 +252,16 @@ test('rules and events work in a shared world', async (t) => {
   for (const bad of [{ rules: 'x' }, { events: 'x' }]) assert.equal((await post('do', { ...a.key, program: bad })).status, 400);
 });
 
+test('nobody can drive by hand in a shared world', async (t) => {
+  const { join } = await open(t);
+  const a = await join();
+  a.car.program = compileExample('arrows');
+  a.drive();
+  await until(() => a.driving && a.car.log.length, 'its first decision');
+  assert.deepEqual([a.car.error, a.car.speed, a.car.arrows], [null, 0, undefined]);
+  assert.match(a.car.log[0].because.join(), /only in your own world/);
+});
+
 test('functions work in a shared world', async (t) => {
   const { towns, join } = await open(t);
   const a = await join();

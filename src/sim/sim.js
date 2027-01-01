@@ -109,7 +109,7 @@ const towards = (v, target, by) => (Math.abs(target - v) <= by ? target : v + Ma
 
 /** Counts of what a programmed car has done since it was last restarted, for the challenges. */
 export const newTrip = () => ({
-  turnedOff: 0, rejoined: 0, giveWays: 0, rights: 0, exits: [], sides: [], fastest: 0, letPast: 0, answered: 0, greens: 0, rails: 0, oneWays: 0, narrows: 0, stops: [],
+  turnedOff: 0, rejoined: 0, giveWays: 0, rights: 0, exits: [], sides: [], fastest: 0, letPast: 0, answered: 0, greens: 0, rails: 0, oneWays: 0, narrows: 0, stops: [], byHand: false,
 });
 
 export class Sim {
@@ -1097,6 +1097,8 @@ export class Sim {
     }
     car.sensors.metric = car.program.metric === true;
     car.sensors.language = car.program.language;
+    car.sensors.arrows = car.arrows?.read() ?? null;      // only the page gives a car arrows, in the child's own world
+    if (car.arrows && car.program.arrows) car.trip.byHand = true;   // until it starts again, so that no challenge counts
     let first = null;
     // a car that follows its lane by itself has nothing to repeat, so changes to how it starts apply at once
     const { timers } = car.events;

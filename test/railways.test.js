@@ -98,7 +98,7 @@ test('the rule for closed level crossings starts early enough for heavy vehicles
 });
 
 test('the Starter and Advanced examples wait at a closed level crossing, in mph and km/h', () => {
-  const names = Object.keys(EXAMPLES).filter((name) => !EXAMPLES[name].simple);
+  const names = Object.keys(EXAMPLES).filter((name) => !EXAMPLES[name].simple && !EXAMPLES[name].byHand);
   for (const name of names) {
     for (const [model, metric] of [['taxi', false], ['taxi', true], ['race-future', false], ['firetruck', false]]) {
       for (const late of [0, 1.5]) {

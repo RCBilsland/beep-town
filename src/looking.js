@@ -1,13 +1,15 @@
 // Which way the driver is looking. A quick press of a button keeps looking that way until it is pressed again.
-// Holding a button, or an arrow key, looks that way only until it is let go.
+// Holding a button, or its key, looks that way only until it is let go.
 // While the car waits to give way, the driver can also look both ways without being asked.
 
 import { CAR_LENGTH } from './sim/sim.js';
 import { VEHICLES } from './sim/vehicles.js';
 
 const QUICK = 350;                       // milliseconds
-const WAYS = { ArrowLeft: 'left', ArrowRight: 'right' };
-/** Where the arrow keys already do something else. */
+/** The keys, by their letters, so that they match the words on the buttons. The arrow keys are for driving: see arrows.js. */
+const WAYS = { q: 'left', e: 'right' };
+const wayOf = (e) => WAYS[e.key?.toLowerCase()];
+/** Where letters already do something else. */
 const BUSY = '#editor, #bar, .items, select, input, textarea, dialog, .blocklyWidgetDiv, .blocklyDropDownDiv';
 
 const SLOW = 0.1;                        // squares a second: as good as stopped
@@ -75,7 +77,7 @@ export class Looking {
   ahead() { this.#kept = this.#held = null; }
 }
 
-/** Connects the two buttons and the arrow keys. `active` says whether the driver's view is showing. */
+/** Connects the two buttons and their keys. `active` says whether the driver's view is showing. */
 export function setUpLooking(buttons, active) {
   const looking = new Looking();
   for (const [way, button] of Object.entries(buttons)) {
@@ -90,12 +92,12 @@ export function setUpLooking(buttons, active) {
     button.onclick = (e) => { if (!e.detail) looking.toggle(way); };   // pressed with the keyboard
   }
   addEventListener('keydown', (e) => {
-    const way = WAYS[e.key];
+    const way = wayOf(e);
     if (!way || !active() || e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (e.target.closest?.(BUSY) || document.querySelector('dialog[open]')) return;
     looking.press(way, e.timeStamp);
   });
-  addEventListener('keyup', (e) => { if (WAYS[e.key]) looking.letGo(WAYS[e.key]); });
+  addEventListener('keyup', (e) => { if (wayOf(e)) looking.letGo(wayOf(e)); });
   addEventListener('blur', () => looking.letGo(looking.way));
   return looking;
 }

@@ -25,6 +25,10 @@ export function setUnits(kmh) {
 }
 setUnits(false);
 
+let arrows = true;
+/** Whether the menu offers the arrows, which work only in the child's own world. Show the menu again after this. */
+export function setArrows(on) { arrows = on; }
+
 const PLACES = [['1st', '1'], ['2nd', '2'], ['3rd', '3']];
 const NEAR = [['ahead of me', 'ahead'], ['behind me', 'behind'], ['coming towards me', 'oncoming']];
 const STATES = [
@@ -183,6 +187,11 @@ export const BLOCKS = [
   {
     type: 'car_top', message0: 'my top speed in %{BKY_LAB_UNIT}', colour: SENSE, output: 'Number',
     tooltip: 'The fastest your vehicle can go. It changes when you choose a different vehicle.',
+  },
+  {
+    type: 'car_arrow', message0: 'the %1 arrow is pressed', colour: SENSE, output: 'Boolean',
+    args0: [{ type: 'field_dropdown', name: 'ARROW', options: [['up', 'ArrowUp'], ['down', 'ArrowDown'], ['left', 'ArrowLeft'], ['right', 'ArrowRight']] }],
+    tooltip: 'Lets you drive by hand, with the arrow keys or the arrows on the picture. Only for exploring your own world: challenges are off while you use it, and it does nothing in a shared world.',
   },
   {
     type: 'car_junction', message0: 'vehicle lengths to next junction', colour: TRAFFIC, output: 'Number',
@@ -510,6 +519,7 @@ const fullToolbox = (advanced) => ({
       { kind: 'block', type: 'car_lane' },
       { kind: 'block', type: 'car_mph' },
       { kind: 'block', type: 'car_top' },
+      ...(arrows ? [{ kind: 'block', type: 'car_arrow' }] : []),
       ...more(advanced,
         { kind: 'block', type: 'car_closing' },
         { kind: 'block', type: 'car_bend' },

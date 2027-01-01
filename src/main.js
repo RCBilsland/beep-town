@@ -2,7 +2,7 @@ import { Sim, TICK, THINK_EVERY, RADAR_LENGTHS, SEE_LENGTHS, NOBODY } from './si
 import { View } from './view.js';
 import { Sound } from './sound.js';
 import { setUpVolume } from './volume.js';
-import { createEditor, showLevel, save, load, reload, canOpen, setUnits, light, resize, setRoads } from './blocks.js';
+import { createEditor, showLevel, save, load, reload, canOpen, setUnits, light, resize, setArrows, setRoads } from './blocks.js';
 import { PLACES } from './sim/town.js';
 import { VEHICLES, ratings } from './sim/vehicles.js';
 import { OWN_PAINT, PAINTS, canPaint, paintsFor, readPaints } from './paint.js';
@@ -33,6 +33,7 @@ import { lettering } from './look.js';
 import { setUpDivider, setUpFullScreen } from './layout.js';
 import { setUpFlying } from './flying.js';
 import { Glancing, setUpLooking, waitingAt } from './looking.js';
+import { setUpArrows } from './arrows.js';
 import { version } from '../package.json';
 
 const $ = (id) => document.getElementById(id);
@@ -57,6 +58,8 @@ let town = null;
 const saved = store.get('vehicle');
 let ownCar = alone.addCar({ name: 'My car', model: Object.hasOwn(VEHICLES, saved ?? '') ? saved : 'sedan-cockpit' });
 let car = ownCar;
+const TOUCH = { ArrowUp: $('arrow-up'), ArrowDown: $('arrow-down'), ArrowLeft: $('arrow-left'), ArrowRight: $('arrow-right') };
+const arrows = ownCar.arrows = setUpArrows(TOUCH);   // a car in a shared world has none
 const LEVELS = ['simple', 'starter', 'advanced'];
 // someone new starts with Simple; a program from before there were levels opens as it was
 let level = project ? project.level : LEVELS.includes(store.get('level')) ? store.get('level') : store.get('program') ? 'starter' : 'simple';
@@ -100,7 +103,14 @@ function deploy() {
   car.program = compile(workspace, metric, language);
   car.error = null;
   town?.program(car.program);
+  const byArrows = car.program.arrows ?? [];
+  arrows.use(town ? [] : byArrows);
+  for (const [arrow, button] of Object.entries(TOUCH)) button.hidden = !arrows.uses(arrow);
+  $('arrows').hidden = Boolean(town) || !byArrows.length;
 }
+
+/** Whether the child drives by hand, or has since the last restart. Challenges are then off. */
+const byHand = () => !town && Boolean(car.program.arrows || car.trip.byHand);
 
 /** The blocks a project starts with, if it has any and the child does not have them already. */
 const STARTERS = import.meta.glob('../projects/*/en/resources/starter.json', { import: 'default' });
@@ -227,7 +237,11 @@ function restart() {
   behind = 0;
 }
 
-$('drive').onclick = () => { notice(''); setRunning(!running); };
+$('drive').onclick = () => {
+  notice('');
+  setRunning(!running);
+  if (running && byHand()) notice($('by-hand').textContent, '', 8);
+};
 $('restart').onclick = restart;
 /** Moves the other cars to their next start, or to the one where the program has just gone wrong. */
 $('traffic').onclick = () => {
@@ -248,7 +262,7 @@ function setEmergencies() {
     restart();
     return;
   }
-  const needed = Boolean(challenge.emergencies);
+  const needed = Boolean(challenge.emergencies) && !byHand();
   $('emergency').disabled = needed || Boolean(sim.map.circuit);   // a race track has only its lap times
   $('emergency').checked = needed || (wantEmergencies && !sim.map.circuit);
   // where the challenge is to make way, the traffic answers the calls whatever the child drives
@@ -318,6 +332,7 @@ function showView() {
 $('view').onchange = () => {
   showView();
   if (!town?.watching) view.mode = $('view').value;
+  if (byHand()) $('canvas').focus();     // so that the arrow keys drive, and do not open the menu again
 };
 showView();
 const LOOKS = { left: $('look-left'), right: $('look-right') };
@@ -443,6 +458,7 @@ async function changeWorld({ map = alone.map.id, side = alone.side, empty = alon
     const all = challengesIn(next);
     const wanted = all.find((c) => c.id === challenge.id) ?? all.find((c) => c.maps) ?? all[0];
     const nextCar = next.addCar({ name: 'My car', model: modelFor(wanted), program: car.program });
+    nextCar.arrows = arrows;
     await Promise.all([view.fetchMap(next.map), ...next.vehicles.map((v) => view.prepare(v.model))]);
     await view.setMap(next.map);         // last, so that everything below changes at the same moment as the picture
     sim = alone = next;
@@ -510,7 +526,7 @@ const isEmergency = (model) => Boolean(VEHICLES[model].beacons);
 function modelFor(c) {
   const saved = store.get('vehicle');
   const own = Object.hasOwn(VEHICLES, saved ?? '') ? saved : 'sedan-cockpit';
-  return c.vehicle && !isEmergency(own) ? c.vehicle : own;
+  return c.vehicle && !byHand() && !isEmergency(own) ? c.vehicle : own;
 }
 
 /** Shows a vehicle's picture. A painted one is made from its model, and the old picture stays until it is ready. */
@@ -592,7 +608,7 @@ $('garage-open').onclick = () => {
     if ((picture.dataset.shows ?? `${model} null`) !== wanted) showPicture(picture, model, trying[model]);
   }
   showProfile(car.model);
-  for (const input of $('vehicles').querySelectorAll('input')) input.disabled = Boolean(challenge.vehicle) && !isEmergency(input.value);
+  for (const input of $('vehicles').querySelectorAll('input')) input.disabled = Boolean(challenge.vehicle) && !byHand() && !isEmergency(input.value);
   $('vehicles').querySelector(`[value="${car.model}"]`).checked = true;
   $('garage').showModal();
 };
@@ -662,7 +678,20 @@ const best = (c) => Number(store.get(bestKey(c))) || 0;
 
 /** A board on the map for each parcel to deliver. Someone who only watches has none. */
 function showParcels() {
-  if (view?.map === sim.map) view.setParcels(town?.watching ? [] : challenge.addresses ?? []);
+  if (view?.map === sim.map) view.setParcels(town?.watching || byHand() ? [] : challenge.addresses ?? []);
+}
+
+let shownByHand = false;
+/** Puts the challenge away while the child drives by hand, and brings it back after. */
+function showByHand() {
+  if (byHand() === shownByHand) return;
+  shownByHand = !shownByHand;
+  $('challenge').classList.toggle('by-hand', shownByHand);
+  showParcels();
+  if (!challenge.emergencies || town) return;
+  // such a challenge decides about emergencies, and may lend a vehicle
+  if (shownByHand) $('emergency').disabled = Boolean(sim.map.circuit);
+  else $('challenge-pick').onchange({ target: $('challenge-pick') });
 }
 
 function showGoals() {
@@ -693,7 +722,7 @@ function checkLaps() {
   if (car.laps.length === shownLaps) return;
   const more = car.laps.length > shownLaps;
   shownLaps = car.laps.length;
-  if (!more || !challenge.laps) return;
+  if (!more || !challenge.laps || byHand()) return;
   const lap = car.laps.at(-1);
   const says = { n: shownLaps, time: lapText(lap.seconds) };
   if (!cleanLaps(car).includes(lap)) {
@@ -749,7 +778,7 @@ $('hint').onclick = () => notice(challenge.hint, '', 12);
 const clock = () => sim.time - car.since;
 
 function checkFinished({ done, clean, faults }) {
-  if (!done || finished) return;
+  if (!done || finished || byHand()) return;
   finished = true;
   finishedAt = clock();
   if (challenge.laps) {
@@ -883,6 +912,7 @@ function showValues() {
 }
 
 function showReadings() {
+  showByHand();
   const { ahead, shut, lane, mph } = car.sensors;
   text('r-ahead', ahead >= RADAR_LENGTHS ? t('clear|gap') : t('{n} lengths', { n: ahead.toFixed(1) }));
   $('r-crossing-row').hidden = !sim.map.railways.crossings.length;
@@ -983,6 +1013,7 @@ async function enter(next) {
   const wanted = next ? challenge.id : store.get('challenge') ?? challenge.id;   // after leaving, back to the one chosen before
   challenge = usable().find((c) => c.id === wanted) ?? usable()[0];
   car.model = modelFor(challenge);
+  setArrows(!next);
   showRoads();
   view.show(sim);
   setWatching(Boolean(next?.watching));
@@ -1206,7 +1237,7 @@ async function join(which) {
     const welcome = town.side === 'left' ? p('Welcome to {title}. The map is {map}, driving on the left.') : p('Welcome to {title}. The map is {map}, driving on the right.');
     notice(`${which.title === undefined ? t(welcome, { title: town.title, map: t(town.map.name) }) : t('{title} is ready. Its number is {code}.', town)} ${town.watching
       ? t('You are watching. Choose a car at the top to follow it.') : town.empty ? `${t('Your car is called {name}.', town)} ${t('Press Drive ▶ to start.')}`
-        : t('Your car is called {name}. Press Drive ▶ to join the traffic.', town)}${town.empty ? ` ${t('The only vehicles here are the ones people drive.')}` : ''}`, '', town.watching ? 12 : 0);
+        : t('Your car is called {name}. Press Drive ▶ to join the traffic.', town)}${town.empty ? ` ${t('The only vehicles here are the ones people drive.')}` : ''}${car.program.arrows && !town.watching ? ` ${t('The arrow blocks in your program do nothing in a shared world.')}` : ''}`, '', town.watching ? 12 : 0);
   } catch (e) {
     if (!e.refused) console.error(e);
     if (!$('town-dialog').open) $('town-dialog').showModal();
@@ -1322,6 +1353,8 @@ function frame(now) {
       behind -= TICK;
     }
   }
+  const { held } = arrows;
+  for (const [arrow, button] of Object.entries(TOUCH)) button.classList.toggle('held', held.has(arrow));
   const shown = carToShow();
   const inside = view.mode === 'driver';
   const aloft = view.mode === 'fly';
@@ -1377,7 +1410,7 @@ try {
   showParcels();
   for (const id of ['drive', 'step', 'restart', 'traffic', 'garage-open', 'town-open', 'make-open']) $(id).disabled = false;
   showTraffic();
-  notice(`${describe(challenge)} ${code.empty ? t('Add some blocks, or choose some from Examples or Saved code, then press Drive ▶.') : t('Press Drive ▶ to start.')}`, '', 0);
+  notice(`${byHand() ? '' : describe(challenge)} ${code.empty ? t('Add some blocks, or choose some from Examples or Saved code, then press Drive ▶.') : t('Press Drive ▶ to start.')}`, '', 0);
   if (linked !== null) {
     if (isCode(sim.map.id) && sim.map.id === tidyCode(linked)) {
       store.set('map', sim.map.id);

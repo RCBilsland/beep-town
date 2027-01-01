@@ -52,6 +52,13 @@ const FACTS = {
   room: [p('there is room to pull over'), p('there is no room to pull over')],
   roundabout: [p('the roundabout is next'), p('the roundabout is not next')],
 };
+// the arrows a child can drive with. There are none in a shared world
+const ARROWS = {
+  ArrowUp: [p('the up arrow is pressed'), p('the up arrow is not pressed')],
+  ArrowDown: [p('the down arrow is pressed'), p('the down arrow is not pressed')],
+  ArrowLeft: [p('the left arrow is pressed'), p('the left arrow is not pressed')],
+  ArrowRight: [p('the right arrow is pressed'), p('the right arrow is not pressed')],
+};
 const either = ([yes, no], v) => (v ? yes : no);
 
 const TURNS = { left: p('turn left'), straight: p('go straight on'), right: p('turn right') };
@@ -240,6 +247,10 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
     if (Object.hasOwn(FACTS, e.op)) {
       const v = Boolean(sensors[e.op]);
       return { v, t: t(either(FACTS[e.op], v)) };
+    }
+    if (e.op === 'arrow' && Object.hasOwn(ARROWS, e.arrow)) {
+      const v = Boolean(sensors.arrows?.has(e.arrow));
+      return { v, t: sensors.arrows ? t(either(ARROWS[e.arrow], v)) : t('the arrows work only in your own world') };
     }
     if (e.op === 'light' && Object.hasOwn(LIGHTS, e.is)) {
       const v = sensors.light?.state === e.is;
