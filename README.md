@@ -76,9 +76,9 @@ Changes to the blocks take effect at once. Code is saved in the browser on that 
 ### Your code
 
 - **A new visit starts with no code.** Loading the page again in the same tab keeps what was open, as changing the language or graphics does that.
-- **Name:** type it in the box at the top. It starts as Untitled. A name that is taken gets a number, such as "Untitled 2".
+- **Name:** type it in the **Code name** box at the top. It starts as Untitled. A name that is taken gets a number, such as "Untitled 2".
 - **Saving** is by itself, from the first change. An example that is only looked at is not saved. Opening an example, or anything else, never replaces other code.
-- **Saved code**, in the Code menu, lists every set with when it was last opened. Click a name to open it, or download or delete it there. The one that is open cannot be deleted.
+- **Saved code**, in the Code menu, lists every set with when it was last opened. Click a name to open it, or use the icons beside it to download or delete it. The one that is open cannot be deleted.
 - **Download** makes a `.beeptown.json` file with the name, blocks, level and units. **Upload** opens one as new code, and changes its speeds to the units in use. A file with blocks that this version does not have is refused.
 - A program saved before there could be several becomes the first set, and opens once by itself.
 
