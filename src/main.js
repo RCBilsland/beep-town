@@ -6,7 +6,7 @@ import { createEditor, showLevel, save, load, reload, setUnits, light, resize, s
 import { PLACES } from './sim/town.js';
 import { VEHICLES, ratings } from './sim/vehicles.js';
 import { OWN_PAINT, PAINTS, canPaint, paintsFor, readPaints } from './paint.js';
-import { SharedTown } from './shared.js';
+import { refusal, SharedTown } from './shared.js';
 import { copyText, inviteLink } from './invite.js';
 import { compile } from './compile.js';
 import { EXAMPLES, sameBlocks, sayExample } from './programs.js';
@@ -1192,12 +1192,17 @@ const townEvents = {
   },
 };
 
+/** Publishing an update removes the old version's files, so a page that is already open fetches this one before it is needed. */
+const fetchPeers = () => import('./peers.js').catch(() => {
+  throw refusal({ text: p('Part of the page is missing. Beep Town may have been updated. Load the page again, then try again.'), gaps: {} });
+});
+
 async function join(which) {
   $('town-problem').textContent = '';
   $('town-new').disabled = $('town-join').disabled = true;
   try {
     const host = hostKeys().find((h) => h.code === which.code)?.key;
-    const link = DIRECT ? (await import('./peers.js')).direct(which) : undefined;
+    const link = DIRECT ? (await fetchPeers()).direct(which) : undefined;
     const joined = await SharedTown.join({ ...myPlace(which.code), ...which, host, watch: $('town-watch').checked }, ownCar, townEvents, link);
     $('town-dialog').close();            // or it would hide the loading screen
     await enter(joined);
@@ -1407,6 +1412,7 @@ try {
     fpsSince = now;
     requestAnimationFrame((next) => { closeSplash(); frame(next); });   // it fades as the first picture is drawn
   });
+  if (DIRECT) setTimeout(() => fetchPeers().catch(() => {}), 1000);   // joining says if it is missing
 } catch (e) {
   console.error(e);
   if (view && !arrived) failSplash(t('The page could not be loaded. Check the connection, then load the page again.'));
