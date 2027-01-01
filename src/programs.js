@@ -5,10 +5,12 @@ const speed = (n, next) => ({ type: 'car_speed', inputs: { MPH: num(n) }, ...(ne
 const page = (block) => ({ blocks: { languageVersion: 0, blocks: [{ type: 'car_tick', x: 24, y: 24, deletable: false, inputs: { DO: { block } } }] } });
 const gapCheck = (steering, cruise = speed(30)) => page({
   type: 'controls_if',
-  extraState: { hasElse: true },
+  extraState: { elseIfCount: 1, hasElse: true },
   inputs: {
-    IF0: { block: { type: 'logic_compare', fields: { OP: 'LT' }, inputs: { A: { block: { type: 'car_ahead' } }, B: num(2) } } },
+    IF0: less('car_ahead', 2),
     DO0: { block: { type: 'car_brake' } },
+    IF1: less('car_to_crossing', 3),
+    DO1: { block: { type: 'car_brake' } },
     ELSE: { block: cruise },
   },
   next: { block: steering },
@@ -18,18 +20,20 @@ const chain = (...blocks) => blocks.reduceRight((next, b) => ({ ...b, ...(next &
 const less = (type, n) => ({ block: { type: 'logic_compare', fields: { OP: 'LT' }, inputs: { A: { block: { type } }, B: num(n) } } });
 const turn = (way) => ({ type: 'car_turn', fields: { WAY: way } });
 const exit = (n) => ({ type: 'car_exit', fields: { EXIT: String(n) } });
-/** Brakes for the vehicle ahead, and at a junction until the way is clear. */
+/** Brakes for the vehicle ahead, at a closed level crossing, and at a junction until the way is clear. */
 const careful = (mph) => ({
   type: 'controls_if',
-  extraState: { elseIfCount: 1, hasElse: true },
+  extraState: { elseIfCount: 2, hasElse: true },
   inputs: {
     IF0: less('car_ahead', 2),
     DO0: { block: { type: 'car_brake' } },
-    IF1: { block: { type: 'logic_operation', fields: { OP: 'AND' }, inputs: {
+    IF1: less('car_to_crossing', 3),
+    DO1: { block: { type: 'car_brake' } },
+    IF2: { block: { type: 'logic_operation', fields: { OP: 'AND' }, inputs: {
       A: less('car_junction', 1),
       B: { block: { type: 'logic_negate', inputs: { BOOL: { block: { type: 'car_clear' } } } } },
     } } },
-    DO1: { block: { type: 'car_brake' } },
+    DO2: { block: { type: 'car_brake' } },
     ELSE: { block: speed(mph) },
   },
 });
@@ -48,7 +52,6 @@ const signal = (FROM, WAY) => value('car_other_signal', { N: '1', FROM, WAY });
 const get = (id) => value('variables_get', { VAR: { id } });
 const set = (id, VALUE) => ({ type: 'variables_set', fields: { VAR: { id } }, inputs: { VALUE } });
 const remember = (state, ...names) => ({ ...state, variables: names.map((name) => ({ name, id: name })) });
-const choose = (test, then, otherwise) => ({ type: 'controls_if', extraState: { hasElse: true }, inputs: { IF0: test, DO0: { block: then }, ELSE: { block: otherwise } } });
 
 /** Works out for itself when to give way. Written for turning left at junctions. */
 const yes = value('logic_boolean', { BOOL: 'TRUE' });
@@ -60,12 +63,14 @@ const judge = remember(page(chain(
   when(compare('LT', other('left', 'seconds'), num(1.5)), when(signal('left', 'right'), set('must wait', yes))),
   {
     type: 'controls_if',
-    extraState: { elseIfCount: 1, hasElse: true },
+    extraState: { elseIfCount: 2, hasElse: true },
     inputs: {
       IF0: less('car_ahead', 2),
       DO0: { block: { type: 'car_brake' } },
-      IF1: both('AND', less('car_junction', 1), get('must wait')),
+      IF1: less('car_to_crossing', 3),
       DO1: { block: { type: 'car_brake' } },
+      IF2: both('AND', less('car_junction', 1), get('must wait')),
+      DO2: { block: { type: 'car_brake' } },
       ELSE: { block: speed(25) },
     },
   },
@@ -76,11 +81,17 @@ const judge = remember(page(chain(
 const pedals = (fastest, ease, lengths, press) => remember(page(chain(
   set('sharpness', value('math_choose', { OP: 'MAX' }, { A: value('car_bend'), B: math('MINUS', num(0), value('car_bend')) })),
   set('target speed', math('MINUS', num(fastest), math('DIVIDE', get('sharpness'), num(ease)))),
-  choose(
-    compare('LT', value('car_ahead'), math('ADD', num(2), math('DIVIDE', value('car_closing'), num(lengths)))),
-    { type: 'car_brake_pedal', inputs: { PRESS: num(80) } },
-    { type: 'car_accelerator', inputs: { PRESS: math('MULTIPLY', math('MINUS', get('target speed'), value('car_mph')), num(press)) } },
-  ),
+  {
+    type: 'controls_if',
+    extraState: { elseIfCount: 1, hasElse: true },
+    inputs: {
+      IF0: compare('LT', value('car_ahead'), math('ADD', num(2), math('DIVIDE', value('car_closing'), num(lengths)))),
+      DO0: { block: { type: 'car_brake_pedal', inputs: { PRESS: num(80) } } },
+      IF1: compare('LT', value('car_to_crossing'), math('ADD', num(2), math('DIVIDE', value('car_mph'), num(lengths)))),
+      DO1: { block: { type: 'car_brake_pedal', inputs: { PRESS: num(80) } } },
+      ELSE: { block: { type: 'car_accelerator', inputs: { PRESS: math('MULTIPLY', math('MINUS', get('target speed'), value('car_mph')), num(press)) } } },
+    },
+  },
   { type: 'car_follow' },
 )), 'sharpness', 'target speed');
 
@@ -100,8 +111,8 @@ const say = (TEXT) => ({ type: 'car_say', fields: { TEXT } });
 const cautious = careful(25);
 const easeOff = {
   ...cautious,
-  extraState: { elseIfCount: 2, hasElse: true },
-  inputs: { ...cautious.inputs, IF2: nearIs('ahead', 'slowing'), DO2: { block: speed(15) } },
+  extraState: { elseIfCount: 3, hasElse: true },
+  inputs: { ...cautious.inputs, IF3: nearIs('ahead', 'slowing'), DO3: { block: speed(15) } },
 };
 const lookout = page(chain(
   easeOff,
@@ -137,11 +148,11 @@ delivery.blocks.blocks.push({ type: 'car_whenever_stopped', x: 24, y: 672, field
 
 /** Rules for safety, and events for what other vehicles do. */
 const forNext = (n, ...then) => ({ type: 'car_for', inputs: { SECONDS: num(n), DO: { block: chain(...then) } } });
-const events = rules([speed(25), turn('left'), exit(2)], ['close', stop], ['giveWay', stop]);
+const events = rules([speed(25), turn('left'), exit(2)], ['close', stop], ['shut', stop], ['giveWay', stop]);
 events.blocks.blocks.push(...[
-  [570, 'ahead', 'slowing', forNext(2, speed(12), say('Slowing down with you'))],
-  [840, 'ahead', 'left', say('You are turning left')],
-  [990, 'oncoming', 'right', when(compare('LT', value('car_that', { WHAT: 'lengths' }), num(4)), forNext(1, speed(15)), say('Are you crossing my way?'))],
+  [720, 'ahead', 'slowing', forNext(2, speed(12), say('Slowing down with you'))],
+  [990, 'ahead', 'left', say('You are turning left')],
+  [1140, 'oncoming', 'right', when(compare('LT', value('car_that', { WHAT: 'lengths' }), num(4)), forNext(1, speed(15)), say('Are you crossing my way?'))],
 ].map(([y, FROM, WHAT, block]) => ({ type: 'car_when_vehicle', x: 24, y, fields: { FROM, WHAT }, inputs: { DO: { block } } })));
 
 export const EXAMPLES = {

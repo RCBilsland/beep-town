@@ -7,6 +7,8 @@ import { MAP_LIST, mapFor } from '../src/sim/maps.js';
 import { crossingAt } from '../src/sim/railways.js';
 import { VEHICLES } from '../src/sim/vehicles.js';
 import { checkRailways } from './railway-checks.js';
+import { EXAMPLES } from '../src/programs.js';
+import { compileExample } from './advanced-checks.js';
 import { brake, bumps, drive, follow, gap, jumped, less, speed } from './helpers.js';
 
 const maps = MAP_LIST.map(({ id }) => mapFor(id));
@@ -74,6 +76,27 @@ test('a rule for closed level crossings stops there, says why, and sets off agai
           assert.ok(waited, `${what} did not wait`);
           assert.ok(car.log.some(({ because }) => because.includes('a level crossing is closed')), `${what} did not say why`);
         }
+      }
+    }
+  }
+});
+
+test('the Starter and Advanced examples wait at a closed level crossing, in mph and km/h', () => {
+  // the first one only follows the lane, and looks out for nothing
+  const names = Object.keys(EXAMPLES).filter((name) => !EXAMPLES[name].simple && name !== 'first');
+  for (const name of names) {
+    for (const [model, metric] of [['taxi', false], ['taxi', true], ['race-future', false], ['firetruck', false]]) {
+      for (const late of [0, 1.5]) {
+        const { sim, car, edge, rail } = approach('railway', { tick: [speed(0)] }, model, 0, 'left');
+        drive(sim, late);
+        car.program = compileExample(name, undefined, metric);
+        const what = `${name} ${model} ${late} ${metric ? 'km/h' : 'mph'}`;
+        let waited = false;
+        drive(sim, 16, () => { if (car.edge === edge && car.s < rail.s && car.sensors.shut < 4 && car.speed < 0.05) waited = true; });
+        assert.deepEqual([bumps(car), jumped(car), car.error], [0, 0, null], what);
+        // one that arrives as the lights start to flash may have no room to stop, and goes over before the barriers are down
+        if (late) assert.ok(waited, `${what} did not wait`);
+        assert.ok(car.edge !== edge || car.s > rail.s, `${what} never got across`);
       }
     }
   }
