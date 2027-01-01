@@ -64,7 +64,17 @@
   <link rel="stylesheet" href="./src/style.css">
   <header id="bar" inert>
     <h1><img src="./src/images/logo.svg" alt="Beep Town" width="162" height="36"></h1>
+    <input id="code-name" class="driving" aria-label="Name of this code" autocomplete="off" spellcheck="false">
     <nav id="menus" aria-label="Menus">
+      <div class="menu driving">
+        <button type="button" aria-haspopup="menu" aria-expanded="false">Code</button>
+        <div class="items" role="menu" aria-label="Code" hidden>
+          <button id="code-new" type="button" role="menuitem" class="item">New</button>
+          <button id="code-saved" type="button" role="menuitem" class="item">Saved code</button>
+          <button id="code-upload" type="button" role="menuitem" class="item apart">Upload</button>
+          <button id="code-download" type="button" role="menuitem" class="item">Download</button>
+        </div>
+      </div>
       <div class="menu driving">
         <button type="button" aria-haspopup="menu" aria-expanded="false">Blocks</button>
         <div class="items" role="menu" aria-label="Blocks" hidden>
@@ -251,6 +261,19 @@
       </div>
     </section>
   </main>
+  <input id="code-file" type="file" accept=".json,application/json" aria-label="Upload" hidden>
+  <dialog id="saved-dialog" aria-labelledby="saved-title">
+    <h2 id="saved-title" tabindex="-1">Saved code</h2>
+    <p>This code is saved in this browser only. Download any that you want to keep somewhere else.</p>
+    <p id="saved-none">Nothing is saved yet. Code is saved here by itself once you change it.</p>
+    <div id="saved-scroll">
+      <table id="saved-table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Last opened</th><td></td></tr></thead>
+        <tbody id="saved-list"></tbody>
+      </table>
+    </div>
+    <form method="dialog" class="end"><button id="saved-upload" type="button">Upload</button> <button class="primary">Close</button></form>
+  </dialog>
   <dialog id="start-dialog" aria-labelledby="start-title">
     <h2 id="start-title">Start the project</h2>
     <p>You already have some blocks here. Do you want to keep them, or start with the project’s own blocks?</p>

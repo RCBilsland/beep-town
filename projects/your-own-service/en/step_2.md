@@ -44,7 +44,7 @@ Map code: **2JG00-CS1AF**
 
 --- task ---
 
-Click **Open Beep Town** at the top of this page. Your blocks from the last project will still be there.
+Click **Open Beep Town** at the top of this page. If your blocks from the last project are not there, choose **Saved code** from the **Code** menu and open them.
 
 --- /task ---
 

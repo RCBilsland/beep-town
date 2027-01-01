@@ -691,13 +691,24 @@ export function createEditor(element, level) {
 
 export const save = (workspace) => Blockly.serialization.workspaces.save(workspace);
 
-export function load(workspace, state) {
-  Blockly.Events.setGroup(true);
+/** Whether every block in a saved program is one that can be opened. Blockly stops part of the way through one that is not. */
+export function canOpen(state) {
+  const trial = new Blockly.Workspace();
+  Blockly.Events.disable();
   try {
-    Blockly.serialization.workspaces.load(state, workspace, { recordUndo: true });
+    Blockly.serialization.workspaces.load(state, trial);
+    return true;
+  } catch {
+    return false;
   } finally {
-    Blockly.Events.setGroup(false);
+    trial.dispose();
+    Blockly.Events.enable();
   }
+}
+
+/** Opens a program in place of another. Undo does not go back to the other one, which is saved by itself. */
+export function load(workspace, state) {
+  reload(workspace, state);
   Blockly.renderManagement.finishQueuedRenders().then(() => {   // sizes are known only once drawn
     spread(workspace);
     showAll(workspace);
