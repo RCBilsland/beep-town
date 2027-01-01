@@ -59,6 +59,17 @@ test('"Drive with the pedals" gives clean laps', () => {
   assert.ok(results(compileExample('pedals'), 80).every((r) => r.laps >= 2));
 });
 
+test('"Make your own functions" drives cleanly, and slower when the roundabout is next', () => {
+  const program = compileExample('functions');
+  assert.deepEqual(Object.keys(program.functions).sort(), ['I must stop', 'drive carefully']);
+  assert.ok(results(program, 120).every((r) => r.passed >= 12));
+  const sim = new Sim();
+  const car = sim.addCar({ name: 'a', program });
+  const speeds = { true: new Set(), false: new Set() };
+  drive(sim, 120, () => { if (car.sensors && !car.command.brake) speeds[car.sensors.roundabout].add(car.command.mph); });
+  assert.deepEqual([[...speeds.true], [...speeds.false]], [[15], [25]]);
+});
+
 test('the emergency blocks compile to what the car understands', () => {
   const program = compileBlocks({ type: 'car_tick', inputs: { DO: { block: {
     type: 'controls_if',

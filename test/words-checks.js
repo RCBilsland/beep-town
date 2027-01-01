@@ -48,6 +48,7 @@ function examples() {
     for (const one of [state, mirrorProgram(state), ...(metric ? [metric] : [])]) {
       JSON.stringify(one, (key, v) => {
         if (key === 'TEXT') found.push(v);
+        if (key === 'fields' && v.NAME) found.push(v.NAME);
         if (key === 'variables') found.push(...v.map((variable) => variable.name));
         return v;
       });

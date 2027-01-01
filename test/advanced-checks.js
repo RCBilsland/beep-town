@@ -11,6 +11,10 @@ registerHooks({
     : next(name, context)),
 });
 const Blockly = await import('blockly/core');
+// placeholder ("shadow") blocks need a web page, and so do functions with inputs. Blockly comes with one to use outside a browser
+const { JSDOM } = await import('jsdom');
+const { document, DOMParser, XMLSerializer } = new JSDOM().window;
+Blockly.utils.xml.injectDependencies({ document, DOMParser, XMLSerializer });
 await import('../src/blocks.js');
 const { compile } = await import('../src/compile.js');
 
