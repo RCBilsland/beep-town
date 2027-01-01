@@ -143,6 +143,7 @@ export default {
   'You are watching. Choose a car at the top to follow it.': 'Estás mirando. Elige un coche arriba para seguirlo.',
   'Your car is called {name}. Press Drive ▶ to join the traffic.': 'Tu coche se llama {name}. Pulsa Conducir ▶ para unirte al tráfico.',
   'The world could not be reached. Please try again.': 'No se ha podido conectar con el mundo. Inténtalo de nuevo.',
+  'Part of the page is missing. Beep Town may have been updated. Load the page again, then try again.': 'Falta una parte de la página. Puede que Beep Town se haya actualizado. Vuelve a cargar la página e inténtalo de nuevo.',
   'You are back in your own world.': 'Has vuelto a tu propio mundo.',
   'Speed test running for 20 seconds. Please leave this page in front.': 'Prueba de velocidad en marcha durante 20 segundos. Deja esta página delante.',
   'Speed test stopped because the page was hidden.': 'La prueba de velocidad se ha detenido porque la página estaba oculta.',

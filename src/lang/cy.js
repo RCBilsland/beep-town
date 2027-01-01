@@ -143,6 +143,7 @@ export default {
   'You are watching. Choose a car at the top to follow it.': 'Rwyt ti’n gwylio. Dewisa gar ar y brig i’w ddilyn.',
   'Your car is called {name}. Press Drive ▶ to join the traffic.': 'Enw dy gar yw {name}. Pwysa Gyrru ▶ i ymuno â’r traffig.',
   'The world could not be reached. Please try again.': 'Doedd dim modd cyrraedd y byd. Rho gynnig arall arni.',
+  'Part of the page is missing. Beep Town may have been updated. Load the page again, then try again.': 'Mae rhan o’r dudalen ar goll. Efallai fod Beep Town wedi’i ddiweddaru. Llwytha’r dudalen eto, yna rho gynnig arall arni.',
   'You are back in your own world.': 'Rwyt ti’n ôl yn dy fyd dy hun.',
   'Speed test running for 20 seconds. Please leave this page in front.': 'Mae’r prawf cyflymder yn rhedeg am 20 eiliad. Gad y dudalen hon ar y blaen.',
   'Speed test stopped because the page was hidden.': 'Stopiodd y prawf cyflymder am fod y dudalen wedi’i chuddio.',
