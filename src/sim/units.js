@@ -96,6 +96,7 @@ export function convertProgram(saved, metric) {
         sure = false;
       }
     }
+    if (b.type === 'procedures_defreturn' && hasSpeed(inside(b.inputs?.RETURN))) sure = false;   // it may be compared with a number anywhere
     for (const input of Object.values(b.inputs ?? {})) if (inside(input)) walkOn(inside(input));
     if (inside(b.next)) walk(inside(b.next));
   };

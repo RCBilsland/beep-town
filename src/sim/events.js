@@ -104,7 +104,7 @@ export function runEvents(events, sensors, base, state, memory, count, functions
       if (n) go(e.id, t(HAPPENINGS[e.what][1], { who: t(WATCHED[e.from][0]) }), e.do, n.key);
       continue;
     }
-    const { passed, reasons } = run([{ op: 'test', v: e.when }], sensors, {}, memory, { count, place: base.place });
+    const { passed, reasons } = run([{ op: 'test', v: e.when }], sensors, {}, memory, { count, place: base.place, functions });
     const before = state.true.get(e.id);
     state.true.set(e.id, { passed, at: passed ? time : before?.at });
     if (passed && !before?.passed && !(time - before?.at < SETTLE)) go(e.id, reasons[0], e.do);
