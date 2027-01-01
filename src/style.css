@@ -93,6 +93,7 @@ button.icon .line { fill: none; stroke: currentColor; stroke-width: 2.6; }
 #ticks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 #ticks label { white-space: nowrap; cursor: pointer; }
 #ticks input { flex: none; margin: 0; }
+#ticks label:has(:disabled) { opacity: 0.5; cursor: default; }
 @container (max-width: 960px) { #ticks { order: 1; flex-basis: 100%; } }   /* a row of their own */
 #details { flex: none; background: #fff; }
 #details-tab { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 12px; border: 0; border-radius: 0; background: none; font-size: 0.85rem; }

@@ -318,12 +318,13 @@ $('map-panel').addEventListener('wheel', (e) => {
   wheeled = 0;
 }, { passive: false });
 
-/** The button for the views has the picture of the one in use. */
+/** The button for the views has the picture of the one in use. Looking both ways is only seen from the driver's seat. */
 function showView() {
   const { value, selectedOptions: [{ text: name }] } = $('view');
   for (const picture of $('view-open').querySelectorAll('svg')) picture.toggleAttribute('hidden', picture.dataset.for !== value);
   $('view-open').title = `${t('View')}: ${name}`;
   $('view-open').setAttribute('aria-label', $('view-open').title);
+  $('glance').disabled = value !== 'driver';
 }
 $('view').onchange = () => {
   showView();
