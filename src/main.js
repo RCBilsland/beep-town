@@ -28,6 +28,7 @@ import { setUpMaking, whyNot } from './making.js';
 import { FIRST_ZOOM, LocalMap, ZOOMS, nextZoom } from './localmap.js';
 import { isAddress, squareAt } from './sim/addresses.js';
 import { setUpMenus } from './menus.js';
+import { Notice } from './notice.js';
 import { lettering } from './look.js';
 import { setUpDivider, setUpFullScreen } from './layout.js';
 import { setUpFlying } from './flying.js';
@@ -83,7 +84,8 @@ let shownLog = null;
 let wantEmergencies = false;
 let shownCall = null;
 let shownStops = 0;
-let toTell = '';                         // about code just opened, for when the shared world has started the car again
+const message = new Notice($('notice'));
+const notice = (...what) => message.show(...what);
 
 // ---- program ----
 
@@ -113,8 +115,7 @@ const code = setUpCode({
     if (LEVELS.includes(madeAt)) setLevel(madeAt);
     deploy();
     restart();
-    notice(text, '', 8);
-    if (town && running) toTell = text;
+    message.opened(text, town && running);
   },
 });
 // any other blocks may be a child's work, even if they are the same as an example, so ask before opening the project's
@@ -162,15 +163,6 @@ $('start-new').onclick = () => {
 $('start-keep').onclick = () => $('start-dialog').close();
 
 // ---- controls ----
-
-let noticeTimer;
-function notice(text, kind = '', seconds = 5) {
-  clearTimeout(noticeTimer);
-  $('notice').textContent = text;
-  $('notice').className = kind;
-  $('notice').hidden = !text;
-  if (text && seconds) noticeTimer = setTimeout(() => { $('notice').hidden = true; }, seconds * 1000);
-}
 
 const SLOW = 4000;                        // milliseconds before saying why it may be taking so long
 /**
@@ -1168,8 +1160,7 @@ const townEvents = {
     setRunning(true, false);             // the host may have started it
     finished = false;
     view.resetCamera();
-    notice(toTell, '', 8);
-    toTell = '';
+    message.started();
   },
   waiting(on) {
     if (!on) return;
@@ -1178,7 +1169,7 @@ const townEvents = {
   },
   stopped(why) {
     setRunning(false, false);
-    toTell = '';
+    message.stopped();
     if (why === 'host') notice(t('The host has stopped your car. Press Drive ▶ when you are ready to go again.'), '', 0);
     if (why === 'lost') notice(t('Your connection dropped, so your car was taken off the road. You are back in the world. Press Drive ▶ to go again.'), '', 0);
     if (why === 'still') notice(t('Your car stood still for 30 seconds, so it was taken off the road to let others past. Press Drive ▶ to go again.'), '', 0);
