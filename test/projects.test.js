@@ -173,7 +173,7 @@ test('Station taxi: each step does what its text says', () => {
     let said = 0;
     // not just any stop near a crossing, as that may be a queue
     const taxi = watch('resources/crossing-message.json', 200, model, (sim, car) => {
-      if (car.sensors.shut < 2 && car.speed < 0.05) waited ||= sim.time;
+      if (car.active.has('shut') && car.speed < 0.05) waited ||= sim.time;
       if (car.said === 'Waiting for the train') said ||= sim.time;
     });
     assert.ok(taxi.solved.catch <= 65, `step 3: about a minute (${model})`);
