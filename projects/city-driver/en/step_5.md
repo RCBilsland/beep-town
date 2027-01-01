@@ -75,7 +75,7 @@ title: Which is the quickest?
 
 School, town hall, hospital. It takes about 45 seconds. Your car sets off close to the school, so it makes sense to go there first.
 
-The slowest order takes more than twice as long, and it visits exactly the same places.
+The slowest order takes about half a minute longer, and it visits exactly the same places.
 
 --- /collapse ---
 
