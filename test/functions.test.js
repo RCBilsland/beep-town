@@ -12,10 +12,6 @@ import { drive, n } from './helpers.js';
 const Blockly = await import('blockly/core');
 const { functionMenu, save } = await import('../src/blocks.js');
 const { compile } = await import('../src/compile.js');
-// inputs hold numbers in placeholder ("shadow") blocks, which need a web page. Blockly comes with one to use outside a browser
-const { JSDOM } = await import('jsdom');
-const { document, DOMParser, XMLSerializer } = new JSDOM().window;
-Blockly.utils.xml.injectDependencies({ document, DOMParser, XMLSerializer });
 
 const stack = (...blocks) => blocks.reduceRight((next, block) => ({ ...block, ...(next && { next: { block: next } }) }), null);
 const speed = (mph, id = `speed${mph}`) => ({ type: 'car_speed', id, inputs: { MPH: { block: { type: 'math_number', fields: { NUM: mph } } } } });

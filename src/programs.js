@@ -131,6 +131,41 @@ const lookout = page(chain(
   turn('left'), exit(2), { type: 'car_follow' },
 ));
 
+/** One function answers a question and the other uses it. That one is used twice, with a different speed each time. */
+const TARGET = 'target speed';
+const brakeIf = (test) => ({ type: 'procedures_ifreturn', inputs: { CONDITION: test, VALUE: yes } });
+const carefully = (mph) => ({ block: { type: 'procedures_callnoreturn', extraState: { name: 'drive carefully', params: [TARGET] }, inputs: { ARG0: num(mph) } } });
+const functions = (slow, fast) => {
+  const state = page(chain(
+    {
+      type: 'controls_if',
+      extraState: { hasElse: true },
+      inputs: { IF0: value('car_roundabout'), DO0: carefully(slow), ELSE: carefully(fast) },
+    },
+    turn('left'), exit(2), { type: 'car_follow' },
+  ));
+  state.blocks.blocks.push({
+    type: 'procedures_defnoreturn', id: 'drive carefully', x: 24, y: 340, fields: { NAME: 'drive carefully' },
+    extraState: { params: [{ name: TARGET, id: TARGET }] },
+    inputs: { STACK: { block: {
+      type: 'controls_if',
+      extraState: { hasElse: true },
+      inputs: {
+        IF0: { block: { type: 'procedures_callreturn', extraState: { name: 'I must stop' } } },
+        DO0: { block: { type: 'car_brake' } },
+        ELSE: { block: { type: 'car_speed', inputs: { MPH: { ...num(fast), ...get(TARGET) } } } },
+      },
+    } } },
+  }, {
+    type: 'procedures_defreturn', id: 'I must stop', x: 24, y: 560, fields: { NAME: 'I must stop' },
+    inputs: {
+      STACK: { block: chain(brakeIf(less('car_ahead', 2)), brakeIf(less('car_to_crossing', 4))) },
+      RETURN: both('AND', less('car_junction', 1), not(value('car_clear'))),
+    },
+  });
+  return remember(state, TARGET);
+};
+
 // ---- simple ----
 
 const RULE_SPACE = 150;
@@ -229,11 +264,18 @@ export const EXAMPLES = {
   gears: { name: 'Change gear yourself', advanced: true, state: gears },
   events: { name: 'React to other vehicles', advanced: true, state: events },
   lookout: { name: 'Watch other vehicles', advanced: true, state: lookout },
+  functions: { name: 'Make your own functions', advanced: true, state: functions(15, 25), metric: functions(25, 40) },
 };
 
-/** An example with its speech and variable names in another language. t: says a phrase. */
-export const sayExample = (state, t) => JSON.parse(JSON.stringify(state), (key, v) => (key === 'TEXT' && typeof v === 'string' ? t(v)
-  : key === 'variables' ? v.map((one) => ({ ...one, name: t(one.name) })) : v));
+/** An example with its speech, and the names of its variables and functions, in another language. t: says a phrase. */
+export const sayExample = (state, t) => JSON.parse(JSON.stringify(state), (key, v) => {
+  if (key === 'TEXT' && typeof v === 'string') return t(v);
+  if (key === 'variables') return v.map((one) => ({ ...one, name: t(one.name) }));
+  if (key === 'fields' && v.NAME) return { ...v, NAME: t(v.NAME) };                  // what makes a function
+  if (key !== 'extraState' || !(v.name || v.params)) return v;
+  // the inputs of a function, or the function that a block uses and its inputs
+  return { ...v, ...(v.name && { name: t(v.name) }), ...(v.params && { params: v.params.map((one) => (typeof one === 'string' ? t(one) : { ...one, name: t(one.name) })) }) };
+});
 
 /** Whether two saved programs have the same blocks, wherever they are on the page. */
 export const sameBlocks = (a, b) => {

@@ -577,7 +577,7 @@ when [the vehicle ahead] [slows down]
 - "Seconds away" assumes the vehicle keeps its speed. It is 0 while the vehicle is crossing, and 10 if it has stopped or nobody is there.
 - The 3D view shows the first vehicle from each side, and every variable.
 - Switching back to Starter hides the extra blocks from the menus. Programs that use them still work.
-- Four examples use them: "Judge the gap yourself", "Drive with the pedals", "Change gear yourself" and "Watch other vehicles".
+- Five examples use them: "Judge the gap yourself", "Drive with the pedals", "Change gear yourself", "Watch other vehicles" and "Make your own functions".
 
 ### Functions
 
@@ -641,6 +641,8 @@ to [safe speed] with: gap
 - The program carries on after the block that used the function. Other functions in use are not stopped.
 - Inside "after" or "for the next (n) seconds", it stops only the blocks in there, as the function itself has finished by then.
 - Outside a function it is switched off, with a warning.
+
+The example "Make your own functions" uses all three blocks. "I must stop" gives back true or false. "Drive carefully" uses it, and is itself used twice, with a slower speed when the roundabout is next. Changing either one changes the driving everywhere.
 
 ### Your own indicators
 
