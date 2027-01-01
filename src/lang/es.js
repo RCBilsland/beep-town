@@ -386,6 +386,7 @@ export default {
   'About': 'Acerca de',
   'About Beep Town': 'Acerca de Beep Town',
   'Version {number}': 'Versión {number}',
+  'Beta': 'Beta',
   'Produced by Robert C Bilsland, CTO of COCO Software. Built using Claude Code.': 'Creado por Robert C Bilsland, director de tecnología (CTO) de COCO Software. Desarrollado con Claude Code.',
   'The 3D assets are from Kenney (www.kenney.nl).': 'Los recursos 3D son de Kenney (www.kenney.nl).',
   'The blocks are built with Blockly (www.blockly.com).': 'Los bloques están creados con Blockly (www.blockly.com).',
