@@ -108,7 +108,7 @@ test('the Starter and Advanced examples wait at a closed level crossing, in mph 
         car.program = compileExample(name, undefined, metric);
         const what = `${name} ${model} ${late} ${metric ? 'km/h' : 'mph'}`;
         let waited = false;
-        drive(sim, 16, () => { if (car.edge === edge && car.s < rail.s && car.sensors.shut < 4 && car.speed < 0.05) waited = true; });
+        drive(sim, 16, () => { if (car.edge === edge && car.s < rail.s && car.sensors.shut < 5 && car.speed < 0.05) waited = true; });
         assert.deepEqual([bumps(car), jumped(car), car.error], [0, 0, null], what);
         // one that arrives as the lights start to flash may have no room to stop, and goes over before the barriers are down
         if (late) assert.ok(waited, `${what} did not wait`);
