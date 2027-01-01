@@ -81,6 +81,22 @@ test('a rule for closed level crossings stops there, says why, and sets off agai
   }
 });
 
+test('the rule for closed level crossings starts early enough for heavy vehicles at up to 40 mph', () => {
+  for (const mph of [30, 35, 40]) {
+    const program = { start: [speed(mph)], tick: [], auto: true, rules: [{ id: 'r', when: 'shut', do: [{ id: 'b', op: 'brake' }] }] };
+    for (const model of ['taxi', 'truck', 'firetruck']) {
+      for (const late of [0, 0.5, 1, 1.5]) {
+        const { sim, car, edge, rail } = approach('railway', { tick: [speed(0)] }, model, 0, 'left');
+        drive(sim, late);
+        car.program = program;
+        let waited = false;
+        drive(sim, 8, () => { if (car.edge === edge && car.s < rail.s && car.active.has('shut') && car.speed < 0.05) waited = true; });
+        assert.deepEqual([waited, bumps(car), jumped(car), car.error], [true, 0, 0, null], `${model} at ${mph} mph, ${late} seconds after the lights start`);
+      }
+    }
+  }
+});
+
 test('the Starter and Advanced examples wait at a closed level crossing, in mph and km/h', () => {
   // the first one only follows the lane, and looks out for nothing
   const names = Object.keys(EXAMPLES).filter((name) => !EXAMPLES[name].simple && name !== 'first');
