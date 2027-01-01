@@ -15,6 +15,7 @@ export const EMERGENCY = '#2b4fb0';
 const LOGIC = '#3d6a96';
 const MATHS = '#5a5fae';
 const MEMORY = '#965072';
+const FUNCTION = '#0b6b57';
 
 /** White pictures, 48 by 48. C stands for the colour behind them. */
 const line = (d, width = 5) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -45,6 +46,7 @@ const PICTURES = {
   choose: line('M24 43V28L10 14M24 28L38 14', 6) + solid('M6 20V8H18Z') + solid('M42 20V8H30Z'),
   sums: line('M13 7V21M6 14H20M28 14H42M8 30L18 40M18 30L8 40M28 31H42M28 39H42', 5),
   memory: solid('M7 7H41V19H7Z') + solid('M10 19H38V42H10Z') + '<path d="M7 19H41" stroke="C" stroke-width="3"/><path d="M19 27H29" stroke="C" stroke-width="5" stroke-linecap="round"/>',
+  steps: solid('M6 7H42V17H16V31H42V41H6Z') + line('M25 24H40', 6),
 };
 export const picture = (name, colour) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${PICTURES[name].replaceAll('"C"', `"${colour}"`)}</svg>`)}`;
 
@@ -59,7 +61,7 @@ export const BLOCK_PICTURES = {
 /** The picture on each button of the menu, by its name in English. */
 export const MENU_PICTURES = {
   Rules: 'flag', Drive: 'wheel', Places: 'pin', Signs: 'sign', Sense: 'eye', Engine: 'gear', Vehicles: 'car', Emergencies: 'siren',
-  Junctions: 'crossroads', Decide: 'choose', Numbers: 'sums', Memory: 'memory',
+  Junctions: 'crossroads', Decide: 'choose', Numbers: 'sums', Memory: 'memory', Functions: 'steps',
 };
 
 // each language defines the same blocks again, in the tests
@@ -78,8 +80,8 @@ const theme = Blockly.Theme.defineTheme('beep-town', {
   base: Blockly.Themes.Classic,
   startHats: true,
   fontStyle: { family: FONT, weight: '700', size: 12 },
-  blockStyles: { logic_blocks: shades(LOGIC), math_blocks: shades(MATHS), variable_blocks: shades(MEMORY) },
-  categoryStyles: { logic_category: { colour: LOGIC }, math_category: { colour: MATHS }, variable_category: { colour: MEMORY } },
+  blockStyles: { logic_blocks: shades(LOGIC), math_blocks: shades(MATHS), variable_blocks: shades(MEMORY), procedure_blocks: shades(FUNCTION) },
+  categoryStyles: { logic_category: { colour: LOGIC }, math_category: { colour: MATHS }, variable_category: { colour: MEMORY }, procedure_category: { colour: FUNCTION } },
   componentStyles: { flyoutBackgroundColour: '#d3e6c3', flyoutOpacity: 0.97, scrollbarColour: '#8fa583' },
 });
 

@@ -575,6 +575,7 @@ const fullToolbox = (advanced) => ({
       ...more(advanced, { kind: 'block', type: 'math_choose', inputs: { A: num(0), B: num(100) } }),
     ] },
     ...more(advanced, { kind: 'category', name: 'Memory', categorystyle: 'variable_category', custom: 'VARIABLE' }),
+    ...more(advanced, { kind: 'category', name: 'Functions', categorystyle: 'procedure_category', custom: 'PROCEDURE' }),
   ],
 });
 
@@ -598,8 +599,27 @@ Blockly.Blocks.math_arithmetic = {
   },
 };
 
+// Functions are Blockly's own, and are saved as it saves them, but have no inputs or answers.
+const { procedures_defnoreturn: makeFunction } = Blockly.Blocks;
+const madeSimpler = Symbol.for('beep-town');   // each language defines the same blocks again, in the tests
+const original = makeFunction[madeSimpler] ?? makeFunction;
+Blockly.Blocks.procedures_defnoreturn = {
+  ...original,
+  [madeSimpler]: original,
+  init() {
+    original.init.call(this);
+    this.setMutator(null);               // the button for adding inputs
+    this.setCommentText(null);
+    this.setHelpUrl('');
+    this.setTooltip(t('Give these blocks a name. Then use the block with that name wherever you want them to run.'));
+  },
+};
+const FUNCTIONS = ['procedures_defnoreturn', 'procedures_callnoreturn'];
+/** What is in the Functions menu: a block that makes one, then a block for each one made. */
+export const functionMenu = (workspace) => Blockly.Procedures.flyoutCategory(workspace).filter(({ type }) => FUNCTIONS.includes(type));
+
 export function createEditor(element, level) {
-  return Blockly.inject(element, {
+  const workspace = Blockly.inject(element, {
     toolbox: toolbox(level),
     media: './blockly-media/',          // served with the page, never from another site
     ...LOOK,
@@ -608,6 +628,8 @@ export function createEditor(element, level) {
     zoom: { controls: true, wheel: false, pinch: true, startScale: NORMAL_SIZE, minScale: 0.4, maxScale: 1.5 },
     move: { scrollbars: true, drag: true, wheel: true },
   });
+  workspace.registerToolboxCategoryCallback('PROCEDURE', functionMenu);
+  return workspace;
 }
 
 export const save = (workspace) => Blockly.serialization.workspaces.save(workspace);

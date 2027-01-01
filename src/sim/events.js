@@ -76,7 +76,7 @@ function look(places, sensors, watched) {
  * Then does what "for the next … seconds" blocks want for now. Those are left to the caller to apply,
  * as rules that come after the program's own.
  */
-export function runEvents(events, sensors, base, state, memory, count) {
+export function runEvents(events, sensors, base, state, memory, count, functions) {
   if (events.length > EVENT_LIMIT) throw new Error(p('This program has too many events.'));
   const { watched, timers } = state;
   const { time } = sensors;
@@ -85,7 +85,7 @@ export function runEvents(events, sensors, base, state, memory, count) {
   const taken = new Set();
   const seen = (key) => () => watched.get(key)?.now ?? null;
   const go = (id, because, list, key) => {
-    const r = run(list, sensors, base, memory, { taken, count, timers, that: seen(key), key });
+    const r = run(list, sensors, base, memory, { taken, count, timers, that: seen(key), key, functions });
     r.changed.forEach((c) => taken.add(c));
     state.glow.push({ ids: [id, ...r.ran], until: time + GLOW });
     result.because.push(because);
@@ -110,12 +110,12 @@ export function runEvents(events, sensors, base, state, memory, count) {
     if (passed && !before?.passed && !(time - before?.at < SETTLE)) go(e.id, reasons[0], e.do);
   }
 
-  for (const [id, timer] of [...timers]) {
+  for (const [name, timer] of [...timers]) {
     if (timer.kind === 'after' && time >= timer.at) {
-      timers.delete(id);
-      go(id, t('{seconds} passed', { seconds: timer.seconds }), timer.do, timer.key);
+      timers.delete(name);
+      go(timer.id, t('{seconds} passed', { seconds: timer.seconds }), timer.do, timer.key);
     } else if (timer.kind === 'for' && time >= timer.at) {
-      timers.delete(id);
+      timers.delete(name);
     }
   }
   state.glow = state.glow.filter((g) => g.until > time);
@@ -124,6 +124,6 @@ export function runEvents(events, sensors, base, state, memory, count) {
 
 /** The "for the next … seconds" blocks at work, newest first. */
 export const lasting = ({ timers, watched }, language) => [...timers].filter(([, { kind }]) => kind === 'for').reverse()
-  .map(([id, { seconds, do: list, key }]) => ({
+  .map(([, { id, seconds, do: list, key }]) => ({
     id, reason: speaker(language)('for {seconds}', { seconds }), do: list, that: () => watched.get(key)?.now ?? null, key,
   }));

@@ -1,6 +1,7 @@
 // Runs a child's program. A program is plain data, never JavaScript, so it can
 // only do what is listed here and is safe to run on a shared server:
-//   { start: [statement...], tick: [statement...], rules: [{ id, when, do: [statement...] }...], events, auto, metric, language }
+//   { start: [statement...], tick: [statement...], rules: [{ id, when, do: [statement...] }...], events, functions, auto, metric, language }
+// functions holds the lists of statements that a program has named, by id: { id: [statement...] }
 // Rules apply while their situation lasts. Events are in events.js.
 // With `auto` the car follows its lane by itself. With `metric` its speeds are in km/h.
 // Its choices are explained in `language`.
@@ -134,6 +135,7 @@ export const SITUATIONS = {
 export const INDICATE = { left: p('indicate left'), right: p('indicate right'), off: p('stop indicating'), auto: p('indicate automatically') };
 const RULE_LIMIT = 50;
 const TIMER_LIMIT = 50;
+const CALL_LIMIT = 50;                  // functions inside functions
 const LONGEST_TIMER = 600;
 // the settings each action changes: where two rules want the same one, the higher rule has it
 const CHANGES = {
@@ -155,10 +157,11 @@ const GEARS = { auto: p('use automatic gears'), up: p('change up a gear'), down:
  * command is changed in place, so settings last until the program changes them.
  * memory holds the program's variables, by key, as { name, v }.
  * that: gives the vehicle an event is about. timers: where to put what should happen later.
+ * functions: the program's own.
  * taken: settings that these statements may not change. count: shared where several lists make one decision.
  * Returns the ids that ran, the reasons for each choice, the actions, and any speech.
  */
-export function run(statements, sensors, command, memory = new Map(), { taken = new Set(), count = { steps: 0 }, that = () => null, timers = new Map(), key = null, place = command.place } = {}) {
+export function run(statements, sensors, command, memory = new Map(), { taken = new Set(), count = { steps: 0 }, that = () => null, timers = new Map(), key = null, place = command.place, functions = {} } = {}) {
   const result = { ran: [], reasons: [], actions: [], said: null, changed: new Set(), notes: [], passed: false };
 
   const t = speaker(sensors.language);
@@ -305,6 +308,8 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
     throw new ProgramError(`Unknown block: ${e.op}`);
   };
 
+  const calls = [];                      // the blocks whose functions are running now, outermost first
+
   const list = (items) => {
     for (const s of items ?? []) {
       step();
@@ -442,11 +447,12 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
         case 'after':
         case 'for': {
           const seconds = limit(number(value(s.seconds).v), 0, LONGEST_TIMER);
-          const waiting = timers.has(s.id);
+          const timer = [...calls, s.id].join(' ');        // each use of a function has its own timers
+          const waiting = timers.has(timer);
           if (s.op === 'after' && waiting) break;          // one at a time, so it can be used in a loop
           if (!waiting && timers.size >= TIMER_LIMIT) throw new ProgramError(p('This program has too many timers.'));
-          timers.delete(s.id);           // the newest goes last
-          timers.set(s.id, { kind: s.op, at: number(sensors.time) + seconds, seconds: inSeconds(seconds, t), do: s.do, key });
+          timers.delete(timer);          // the newest goes last
+          timers.set(timer, { id: s.id, kind: s.op, at: number(sensors.time) + seconds, seconds: inSeconds(seconds, t), do: s.do, key });
           if (s.op === 'after') result.notes.push(t('wait {seconds}', { seconds: inSeconds(seconds, t) }));
           break;
         }
@@ -460,6 +466,16 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
           result.said = String(s.text ?? '').slice(0, 40);
           result.notes.push(t('say “{text}”', { text: result.said }));
           break;
+        case 'call': {
+          if (!Object.hasOwn(functions, s.fn)) throw new ProgramError(`Unknown function: ${s.fn}`);
+          if (calls.length >= CALL_LIMIT) throw new ProgramError(p('This program’s functions use each other too many times.'));
+          const before = result.ran.push(s.fn);
+          calls.push(s.id);
+          list(functions[s.fn]);
+          calls.pop();
+          if (result.ran.length === before) result.ran.length -= 2;   // it did nothing, so it has not run
+          break;
+        }
         case 'if': {
           let done = false;
           for (const branch of s.branches ?? []) {
@@ -484,6 +500,17 @@ export function run(statements, sensors, command, memory = new Map(), { taken = 
   return result;
 }
 
+/** The functions used directly by a part of a program. */
+export const called = (part) => (part === null || typeof part !== 'object' ? []
+  : [...new Set([...(part.op === 'call' ? [part.fn] : []), ...Object.values(part).flatMap(called)])]);
+
+/** A list of statements as text, with the functions it uses, to tell whether what it does has changed. */
+export function written(statements, functions = {}) {
+  const used = new Set(called(statements));
+  for (const id of used) for (const more of called(functions[id] ?? null)) used.add(more);
+  return JSON.stringify(used.size ? [statements, [...used].map((id) => functions[id])] : statements);
+}
+
 /** The speed limit, in mph. A sign in km/h is not quite the same speed. */
 const legalSpeed = ({ limit: mph, metric }) => limitIn(number(mph), metric) / unitOf(metric).per;
 
@@ -502,7 +529,7 @@ export function steerItself(base, sensors) {
  * extra: rules that apply now whatever the situation, below the rest.
  * active holds the situations that are happening, and is changed in place. place is where the car is heading.
  */
-export function runRules(rules, sensors, base, active, place, memory, { extra = [], count = { steps: 0 }, timers } = {}) {
+export function runRules(rules, sensors, base, active, place, memory, { extra = [], count = { steps: 0 }, timers, functions } = {}) {
   const command = { ...base };
   const t = speaker(sensors.language);
   const result = { command, ran: [], reasons: [], actions: [], said: null };
@@ -517,7 +544,7 @@ export function runRules(rules, sensors, base, active, place, memory, { extra = 
   active.clear();
   for (const [when, on] of happening) if (on) active.add(when);
   const apply = (rule, reason, more = {}) => {
-    const r = run(rule.do, sensors, command, memory, { taken, count, timers, place, ...more });
+    const r = run(rule.do, sensors, command, memory, { taken, count, timers, place, functions, ...more });
     if (!r.ran.length) return;           // higher rules have already decided everything it wanted
     r.changed.forEach((c) => taken.add(c));
     result.ran.push(rule.id, ...r.ran);

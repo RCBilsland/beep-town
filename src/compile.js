@@ -1,8 +1,16 @@
 // Turns Blockly blocks into the plain data that sim/interpreter.js runs.
 
+import * as Blockly from 'blockly/core';
+import { called } from './sim/interpreter.js';
+
+/** The block that makes the function a block uses. */
+const madeBy = (block) => Blockly.Procedures.getDefinition(block.getProcedureCall(), block.workspace);
+/** Whether a block uses a function that is not there, or is switched off. */
+const isLost = (block) => block.type === 'procedures_callnoreturn' && !madeBy(block)?.isEnabled();
+
 const stack = (block) => {
   const out = [];
-  for (let b = block; b; b = b.getNextBlock()) if (b.isEnabled()) out.push(STATEMENTS[b.type](b));
+  for (let b = block; b; b = b.getNextBlock()) if (b.isEnabled() && !isLost(b)) out.push(STATEMENTS[b.type](b));
   return out;
 };
 const expr = (block, input) => {
@@ -37,6 +45,7 @@ const STATEMENTS = {
   car_after: (b) => ({ id: b.id, op: 'after', seconds: expr(b, 'SECONDS'), do: stack(b.getInputTargetBlock('DO')) }),
   car_for: (b) => ({ id: b.id, op: 'for', seconds: expr(b, 'SECONDS'), do: stack(b.getInputTargetBlock('DO')) }),
   car_say: (b) => ({ id: b.id, op: 'say', text: b.getFieldValue('TEXT') }),
+  procedures_callnoreturn: (b) => ({ id: b.id, op: 'call', fn: madeBy(b).id }),
   controls_if: (b) => {
     const branches = [];
     for (let i = 0; b.getInput(`IF${i}`); i++) {
@@ -115,5 +124,10 @@ export function compile(workspace, metric = false, language = 'en') {
     }
     if (b.type === 'car_whenever_address') program.rules.push({ id: b.id, when: 'stopped', place: addressOf(b), do: stack(b.getInputTargetBlock('DO')) });
   }
+  const functions = {};                  // only those in use, so that the others change nothing
+  for (let fresh = called(program); fresh.length; fresh = fresh.flatMap((id) => called(functions[id])).filter((id) => !functions[id])) {
+    for (const id of fresh) functions[id] = stack(workspace.getBlockById(id).getInputTargetBlock('STACK'));
+  }
+  if (Object.keys(functions).length) program.functions = functions;
   return program;
 }
