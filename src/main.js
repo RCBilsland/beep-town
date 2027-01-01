@@ -83,6 +83,7 @@ let shownLog = null;
 let wantEmergencies = false;
 let shownCall = null;
 let shownStops = 0;
+let toTell = '';                         // about code just opened, for when the shared world has started the car again
 
 // ---- program ----
 
@@ -113,6 +114,7 @@ const code = setUpCode({
     deploy();
     restart();
     notice(text, '', 8);
+    if (town && running) toTell = text;
   },
 });
 // any other blocks may be a child's work, even if they are the same as an example, so ask before opening the project's
@@ -1166,7 +1168,8 @@ const townEvents = {
     setRunning(true, false);             // the host may have started it
     finished = false;
     view.resetCamera();
-    notice('');
+    notice(toTell, '', 8);
+    toTell = '';
   },
   waiting(on) {
     if (!on) return;
@@ -1175,6 +1178,7 @@ const townEvents = {
   },
   stopped(why) {
     setRunning(false, false);
+    toTell = '';
     if (why === 'host') notice(t('The host has stopped your car. Press Drive ▶ when you are ready to go again.'), '', 0);
     if (why === 'lost') notice(t('Your connection dropped, so your car was taken off the road. You are back in the world. Press Drive ▶ to go again.'), '', 0);
     if (why === 'still') notice(t('Your car stood still for 30 seconds, so it was taken off the road to let others past. Press Drive ▶ to go again.'), '', 0);
