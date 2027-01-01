@@ -9,6 +9,7 @@ You will:
 - Make the car read the speed limit signs
 - Slow down before a bend
 - Stop at junctions and red lights, without pushing in
+- Wait for trains at level crossings
 
 <p style="border-left: solid; border-width:10px; border-color: #0faeb0; background-color: aliceblue; padding: 10px;">
 <span style="color: #08797a">**Reading signs**</span> is something real cars can do. A camera looks at the road ahead, and a program works out what each sign means.

@@ -20,6 +20,6 @@ title: Completed project
 
 Your finished program should look like this. Your car may say something different.
 
-![The finished program: drive at the speed limit and turn left, with rules for a safe gap, bends, giving way and junctions](images/finished.png){:width="300px"}
+![The finished program: drive at the speed limit and turn left, with rules for a safe gap, level crossings, bends, giving way and junctions](images/finished.png){:width="300px"}
 
 --- /collapse ---

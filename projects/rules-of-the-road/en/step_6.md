@@ -8,7 +8,7 @@ Your car starts to brake at the right place, but it is going too fast to stop th
 </div>
 <div>
 
-![The finished program: drive at the speed limit and turn left, with rules for a safe gap, bends, giving way and junctions](images/finished.png){:width="300px"}
+![The finished program: drive at the speed limit and turn left, with rules for a safe gap, level crossings, bends, giving way and junctions](images/finished.png){:width="300px"}
 
 </div>
 </div>
@@ -37,6 +37,24 @@ If two rules want different things, the higher one wins. Stopping matters more t
 
 --- /task ---
 
+### Look out for trains
+
+A railway crosses the road in four places on this map. None of your rules stops for a train, because a barrier is not a vehicle.
+
+--- task ---
+
+From **Rules**, drag a `whenever`{:class="labrules"} block into an empty space. Choose **a level crossing is closed** from its list, and put a `brake`{:class="labdrive"} block inside it.
+
+--- /task ---
+
+--- task ---
+
+Drag `whenever a level crossing is closed`{:class="labrules"} above `whenever the signs warn of a bend`{:class="labrules"}. Move the other rules down if you need more room.
+
+Why does it need to be higher? Think about what each rule tells your car to do.
+
+--- /task ---
+
 --- task ---
 
 **Test:** Click **Restart**, then **Drive**, and let your car go through 10 junctions. This takes about three minutes.
@@ -47,12 +65,19 @@ As you watch, look at which rule glows at each junction. First one, then the oth
 
 When your car has been through 10 junctions with no mistakes, you have solved **Good manners**.
 
+--- task ---
+
+Leave your car driving for two more minutes. Does it wait for a train?
+
+--- /task ---
+
 --- collapse ---
 ---
 title: My car still passes a red light
 ---
 
 - Is **whenever I must give way** above **whenever a junction is near**? If not, drag it by its brown edge to a higher place.
+- Did it go past a closed level crossing? Check that **whenever a level crossing is closed** is above the rule for bends.
 - Is the number in the junction rule 15?
 - Is your vehicle the **Saloon**?
 - Click **Restart** to set the mistakes back to 0, then try again.

@@ -136,6 +136,12 @@ test('Rules of the road: each step does what its text says', () => {
   const manners = watch('solutions/3-good-manners.json', 280);
   assert.ok(manners.solved.manners < 200, 'step 6: Good manners is solved in about three minutes');
   assert.deepEqual([manners.mistakes.bumps, manners.mistakes.pushedIn, manners.mistakes.jumped, manners.mistakes.overLimit], [0, 0, 0, 0]);
+  let waited = 0;
+  const trains = watch('solutions/3-good-manners.json', 600, undefined, (sim, car) => { if (car.active.has('shut') && car.speed < 0.05) waited ||= sim.time; });
+  assert.ok(waited > manners.solved.manners && waited < manners.solved.manners + 120, 'step 6: it waits for a train within two more minutes');
+  assert.deepEqual([trains.mistakes.bumps, trains.mistakes.jumped], [0, 0], 'step 6: it makes no mistakes in ten minutes');
+  const order = program('rules-of-the-road', 'solutions/3-good-manners.json').rules.map(({ when }) => when);
+  assert.ok(order.indexOf('shut') < order.indexOf('bend'), 'step 6: the crossing rule is above the one for bends');
   assert.ok(watch('resources/wrong-order.json', 80).mistakes.jumped > 0, 'quiz and step 8: in the wrong order it passes a red light');
 });
 
@@ -246,6 +252,14 @@ test('Your own service: the example maps and services work', () => {
       assert.deepEqual(car.trip.stops.slice(0, stops.length), stops, `${name} (${model})`);
       assert.ok(Object.values(faults(car)).every((n) => !n), `${name}: three minutes without a mistake (${model})`);
     }
+  }
+});
+
+test('the finished program of every project whose map has level crossings stops at them', () => {
+  const finished = { 'rules-of-the-road': 'solutions/3-good-manners.json', 'station-taxi': 'solutions/2-school-link.json' };
+  assert.deepEqual(PATH.filter(({ map }) => map && mapFor(map).railways?.crossings?.length).map(({ id }) => id), Object.keys(finished));
+  for (const [id, name] of [...Object.entries(finished), ['your-own-service', 'resources/toolkit.json']]) {
+    assert.ok(program(id, name).rules.some(({ when }) => when === 'shut'), id);
   }
 });
 
