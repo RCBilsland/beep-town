@@ -8,7 +8,7 @@ meta_description: Program a self-driving car with blocks. Read the speed limit, 
 version: 1
 listed: false
 copyedit: false
-last_tested: "2026-12-27"
+last_tested: "2026-12-31"
 steps:
   - title: What you will make
   - title: Open Beep Town
