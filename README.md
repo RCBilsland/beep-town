@@ -804,6 +804,7 @@ Several people can drive their own cars in the same world. This is how it works 
 - Emergencies, **One decision** and the speed test are switched off, because they would affect everyone.
 - A car that stands still for 30 seconds is taken off the road, so that it does not block others. In a full world this can also happen to a car in a long queue, mostly in the Big city: press Drive to go again.
 - Cars start away from the places others stop at while there is room. The starting place differs, so challenges against the clock would not be fair and are not offered in a shared world.
+- Programs work as they do alone, functions included.
 - Drivers do not type a name: cars are given names such as Lucky Rabbit. Speech blocks are shown only to the person who wrote them, and programs are not sent to other people.
 - Nothing is stored. If a connection drops, the car is taken off the road and the person's place is kept for one minute. Once they are back, the page tells them to press **Drive** again. An empty world stays for 8 hours, so it can be made before a lesson. Stopping `npm run share` ends every world.
 - There are no accounts and the connection is not encrypted. The number keeps classes apart but is not a password: anyone on the network can make a world, or join one by guessing. Use it behind the school's firewall and do not put it on the internet as it stands.

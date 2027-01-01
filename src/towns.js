@@ -30,6 +30,7 @@ const SEND_EVERY = 6;                   // ticks between pictures: 10 a second
 const STILL_FOR = 30;                   // seconds before a car that is not moving is taken off the road
 const EMPTY_FOR = 8 * 60 * 60_000;       // how long an empty world stays, so it can be made before a lesson
 const LONGEST_TITLE = 30;
+const LONGEST_ID = 100;                 // Blockly's have 20 characters
 const KEEP_FOR = 60_000;                // how long a place is kept for someone whose connection drops
 const MOODS = ['Brave', 'Bright', 'Calm', 'Clever', 'Happy', 'Jolly', 'Kind', 'Lucky', 'Quick', 'Sunny'];
 const ANIMALS = ['Badger', 'Fox', 'Otter', 'Owl', 'Panda', 'Rabbit', 'Robin', 'Seal', 'Tiger', 'Zebra'];
@@ -44,6 +45,27 @@ export class Refused extends Error {
 
 const pick = (list) => list[randomInt(0, list.length)];
 const round = (v) => Math.round(v * 1000) / 1000;
+
+/** Whether the ids in a program are short. A function can run many times, and each time the ids that ran are sent to its car's owner. */
+function hasShortIds(program) {
+  const parts = [program];
+  while (parts.length) {
+    const part = parts.pop();
+    for (const key of ['id', 'fn']) if (Object.hasOwn(part, key) && !(typeof part[key] === 'string' && part[key].length <= LONGEST_ID)) return false;
+    for (const v of Object.values(part)) if (v && typeof v === 'object') parts.push(v);
+  }
+  return true;
+}
+
+/** What is used of a program that someone has sent. The interpreter checks the rest as it runs. */
+function readProgram(program) {
+  const { start = [], tick = [], rules = [], events = [], functions = {}, auto, metric, language } = program ?? {};
+  const named = functions && typeof functions === 'object' && !Array.isArray(functions) && Object.values(functions).every(Array.isArray);
+  // the names of functions are ids too, but are looked up rather than repeated
+  if (!program || typeof program !== 'object' || ![start, tick, rules, events].every(Array.isArray) || !named
+    || ![start, tick, rules, events, ...Object.values(functions)].every(hasShortIds)) throw new Refused(400, p('That is not a program.'));
+  return { start, tick, rules, events, functions, auto: auto === true, metric: metric === true, language: typeof language === 'string' ? language : 'en' };
+}
 
 class Town {
   constructor(code, title, map, side, empty) {
@@ -107,9 +129,7 @@ class Town {
   act(m, { program, model, paint, drive }) {
     if (!m.car) throw new Refused(400, p('You are only watching this world.'));
     if (program !== undefined) {
-      const list = (v) => v === undefined || Array.isArray(v);
-      if (!program || typeof program !== 'object' || !list(program.start) || !list(program.tick) || !list(program.rules) || !list(program.events)) throw new Refused(400, p('That is not a program.'));
-      m.car.program = { start: program.start ?? [], tick: program.tick ?? [], rules: program.rules ?? [], events: program.events ?? [], auto: program.auto === true, metric: program.metric === true, language: typeof program.language === 'string' ? program.language : 'en' };
+      m.car.program = readProgram(program);
       m.car.error = null;
     }
     if (model !== undefined && model !== m.car.model) {
